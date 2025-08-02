@@ -1,0 +1,4 @@
+# Build and test output lives inside each project and is ignored there.
+*.log
+__pycache__/
+.venv/
