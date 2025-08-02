@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-reserved-identifier,
+  -bugprone-macro-parentheses,
+  cert-*,
+  -cert-dcl37-c,
+  -cert-dcl51-cpp,
+  readability-braces-around-statements,
+  readability-misleading-indentation,
+  readability-redundant-declaration
+CheckOptions:
+  - key: bugprone-assert-side-effect.AssertMacros
+    value: 'BM_ASSERT,assert'
+  - key: bugprone-assert-side-effect.CheckFunctionCalls
+    value: 'true'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '(bsp|drivers|services)/.*'

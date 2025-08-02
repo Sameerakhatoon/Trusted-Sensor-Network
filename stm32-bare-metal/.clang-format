@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AlignConsecutiveMacros: Consecutive
+IndentCaseLabels: false
+PointerAlignment: Right
+SortIncludes: Never
+SpaceAfterCStyleCast: false
