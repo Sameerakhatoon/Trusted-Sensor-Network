@@ -148,6 +148,9 @@ SECTIONS
     __ccm_data_end = .;
   } >CCM AT>FLASH :ccmdata
   __ccm_data_load = LOADADDR(.ccm_data);
+  /* End of everything this image stores in flash (the flash driver refuses
+   * to erase or program inside [__vectors_start, __image_end)). */
+  __image_end = LOADADDR(.ccm_data) + SIZEOF(.ccm_data);
 
   .ccm_bss (NOLOAD) :
   {
@@ -207,8 +210,6 @@ SECTIONS
     KEEP(*(.logfmt.first))
     KEEP(*(.logfmt .logfmt.*))
   }
-
-  /DISCARD/ : { *(.ARM.attributes.discard) }
 
   .ARM.attributes 0 : { KEEP(*(.ARM.attributes)) }
 }

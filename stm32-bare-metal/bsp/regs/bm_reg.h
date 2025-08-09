@@ -28,12 +28,14 @@ void *bm_fake_periph(uintptr_t base, uint32_t size);
 
 #else
 
-static inline uint32_t bm_reg_read(const volatile uint32_t *reg)
+/* always_inline: these are used inside .ramfunc code that must not call
+ * into flash while an erase stalls it (BM-FLASH-07). */
+__attribute__((always_inline)) static inline uint32_t bm_reg_read(const volatile uint32_t *reg)
 {
     return *reg;
 }
 
-static inline void bm_reg_write(volatile uint32_t *reg, uint32_t value)
+__attribute__((always_inline)) static inline void bm_reg_write(volatile uint32_t *reg, uint32_t value)
 {
     *reg = value;
 }

@@ -44,7 +44,8 @@ target_include_directories(bm_regs INTERFACE
   ${_r}/bsp/regs ${_r}/bsp/core ${_r}/bsp/board ${_r}/bsp/clock)
 add_library(bm::regs ALIAS bm_regs)
 
-set(BM_BSP_SOURCES ${_r}/bsp/core/bm_sys.c ${_r}/bsp/core/bm_err.c ${_r}/bsp/board/mb997.c)
+set(BM_BSP_SOURCES ${_r}/bsp/core/bm_sys.c ${_r}/bsp/core/bm_err.c ${_r}/bsp/core/bm_ring.c
+  ${_r}/bsp/board/mb997.c)
 if(BM_HOST)
   # On the host the clock module is an ordinary library member, and the
   # register and CPU fakes stand in for the hardware.
@@ -119,13 +120,13 @@ if(TARGET bm_time)
   bm_link_if(bm_time bm_gpio bm_nvic bm_tim)
 endif()
 if(TARGET bm_proto)
-  bm_link_if(bm_proto bm_ring)
+  bm_link_if(bm_proto bm_nvic)
 endif()
 if(TARGET bm_log)
-  bm_link_if(bm_log bm_proto bm_ring)
+  bm_link_if(bm_log bm_proto bm_nvic)
 endif()
 if(TARGET bm_diag)
-  bm_link_if(bm_diag bm_uart bm_flash bm_proto bm_log bm_mpu bm_nvic)
+  bm_link_if(bm_diag bm_uart bm_flash bm_proto bm_log bm_mpu bm_nvic bm_time)
 endif()
 if(TARGET bm_sensors)
   bm_link_if(bm_sensors bm_spi bm_i2c bm_exti bm_gpio)

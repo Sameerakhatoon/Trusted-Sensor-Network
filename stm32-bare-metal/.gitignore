@@ -6,3 +6,6 @@ tests/hil/logs/*/raw/
 /robot_output/
 /renode-logs/
 *.su
+robot_output.xml
+log.html
+report.html
