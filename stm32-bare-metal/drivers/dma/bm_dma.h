@@ -76,6 +76,10 @@ bm_err_t bm_dma_config(const bm_dma_cfg_t *c, volatile void *periph, void *mem, 
                        bm_dma_cb_t cb, void *ctx) BM_MUST_CHECK;
 bm_err_t bm_dma_start(uint8_t ctrl, uint8_t stream) BM_MUST_CHECK;
 bm_err_t bm_dma_stop(uint8_t ctrl, uint8_t stream);
+/* Restart a configured, disabled (or completed) stream with a new memory
+ * address and count, keeping its CR settings. Used for the UART TX chunks and
+ * the re-armed RX fallback. */
+bm_err_t bm_dma_rearm(uint8_t ctrl, uint8_t stream, void *mem, uint16_t count) BM_MUST_CHECK;
 uint16_t bm_dma_remaining(uint8_t ctrl, uint8_t stream);
 bool bm_dma_busy(uint8_t ctrl, uint8_t stream);
 /* Enable the stream's NVIC vector at a level from irq_prio.h. */

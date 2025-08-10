@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "bm_dma.h"
 
+#include <stddef.h>
+
 #include "bm_cpu.h"
 #include "bm_irq.h"
 #include "bm_nvic.h"
@@ -185,6 +187,27 @@ bm_err_t bm_dma_stop(uint8_t ctrl, uint8_t stream)
     const bm_err_t err = bm_wait_reg(&d->STREAM[stream].CR, BM_DMA_SCR_EN, 0U, DMA_EN_TIMEOUT_US);
     clear_flags(d, stream, BM_DMA_FLAG_ALL);
     return err;
+}
+
+bm_err_t bm_dma_rearm(uint8_t ctrl, uint8_t stream, void *mem, uint16_t count)
+{
+    if ((ctrl < 1U) || (ctrl > 2U) || (stream > 7U) || (count == 0U)) {
+        return BM_ERR_BADARG;
+    }
+    bm_dma_stream_regs_t *s = &BM_DMA_REGS(ctrl)->STREAM[stream];
+    if ((BM_RD(s->CR) & BM_DMA_SCR_EN) != 0U) {
+        BM_CLR(s->CR, BM_DMA_SCR_EN);
+        if (bm_wait_reg(&s->CR, BM_DMA_SCR_EN, 0U, DMA_EN_TIMEOUT_US) != BM_OK) {
+            return BM_ERR_TIMEOUT;
+        }
+    }
+    if (mem != NULL) {
+        BM_WR(s->M0AR, (uint32_t)(uintptr_t)mem);
+    }
+    BM_WR(s->NDTR, count);
+    clear_flags(BM_DMA_REGS(ctrl), stream, BM_DMA_FLAG_ALL);
+    BM_SET(s->CR, BM_DMA_SCR_EN);
+    return BM_OK;
 }
 
 uint16_t bm_dma_remaining(uint8_t ctrl, uint8_t stream)
