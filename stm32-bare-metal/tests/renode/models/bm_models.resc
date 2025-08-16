@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: Apache-2.0
+# Models and hooks loaded on top of bm-overlay.repl (05-emulator-first-plan.md,
+# "Models to write for Renode"). Included after LoadPlatformDescription.

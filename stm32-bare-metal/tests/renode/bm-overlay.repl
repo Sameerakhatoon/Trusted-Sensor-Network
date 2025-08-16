@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// Overlay for Renode's STM32F4 Discovery platform (section 7.3).
+// The stock stm32f4.repl lacks CCM RAM, backup SRAM and the DWT, declares
+// SRAM as 256 KB instead of 128 KB, and runs SysTick and the timers from
+// fixed clocks that do not match this firmware's 168 MHz tree. This file
+// fixes the model, never the firmware (05-emulator-first-plan.md rule 2).
+
+using "platforms/boards/stm32f4_discovery-kit.repl"
+
+// SRAM1 + SRAM2: 128 KB at 0x20000000, so an access past 0x2001FFFF faults
+// as on silicon (RM0090 memory map).
+sram:
+    size: 0x20000
+
+// Core-coupled memory, 64 KB at 0x10000000 (D-bus only on silicon).
+ccm: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x10000
+
+// Backup SRAM, 4 KB at 0x40024000. Mapped memory keeps its contents across
+// a machine reset, which is what the battery-backed domain does on silicon.
+bkpsram: Memory.MappedMemory @ sysbus 0x40024000
+    size: 0x1000
+
+// DWT cycle counter. Renode derives CYCCNT from executed instructions at
+// this nominal frequency: not performance data (section 6.7).
+dwt: Miscellaneous.DWT @ sysbus 0xE0001000
+    frequency: 168000000
+
+// SysTick runs from HCLK at 168 MHz after bm_clock_init().
+nvic:
+    systickFrequency: 168000000
+
+// Timer kernel clocks after bm_clock_init(): APB1 timers 84 MHz, APB2 timers
+// 168 MHz (RM0090 clock tree, timers at twice a divided APB clock).
+timer2:
+    frequency: 84000000
+timer3:
+    frequency: 84000000
+timer4:
+    frequency: 84000000
+timer5:
+    frequency: 84000000
+timer8:
+    frequency: 168000000
+
+// USART2_RX is DMA1 stream 5 channel 4 on silicon (RM0090 DMA1 request
+// mapping). The stock platform leaves the USART's DMA request unconnected,
+// so DMA reception never ran. TX needs no request line: Renode's STM32DMA
+// performs a memory-to-peripheral transfer as soon as the stream is enabled.
+usart2:
+    DMARequest -> dma1@5

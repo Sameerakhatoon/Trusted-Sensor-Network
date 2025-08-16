@@ -1,0 +1,14 @@
+:name: stm32-bare-metal node
+:description: STM32F407 Discovery with the bm overlay (CCM, backup SRAM, DWT, clocks, models)
+
+using sysbus
+$name?="node"
+$elf?=@build/fw-debug/apps/test_agent.elf
+$repl?=@tests/renode/bm-overlay.repl
+
+mach create $name
+machine LoadPlatformDescription $repl
+include @tests/renode/models/bm_models.resc
+
+sysbus LoadELF $elf
+cpu VectorTableOffset `sysbus GetSymbolAddress "g_bm_vectors"`
