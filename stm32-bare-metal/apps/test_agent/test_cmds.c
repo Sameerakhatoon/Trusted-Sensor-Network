@@ -16,6 +16,7 @@
 #include "bm_gpio.h"
 #include "bm_irq.h"
 #include "bm_log.h"
+#include "bm_mpu.h"
 #include "bm_nvic.h"
 #include "bm_regs.h"
 #include "bm_sys.h"
@@ -196,10 +197,15 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         bm_log_stats_t s0;
         bm_log_stats_t s1;
         bm_log_get_stats(&s0);
+        bm_ignore(bm_nvic_enable(BM_IRQ_TIM6_DAC, BM_PRIO_TEST));
+        bm_uart_tx_hold(true);
         for (uint32_t i = 0U; i < 400U; i++) {
-            bm_exti_software_trigger(4U);
+            bm_nvic_set_pending(BM_IRQ_TIM6_DAC);
+            bm_dsb();
+            bm_isb();
         }
         bm_log_get_stats(&s1);
+        bm_uart_tx_hold(false);
         bm_put_le32(r, s1.emitted - s0.emitted);
         bm_put_le32(&r[4], s1.dropped - s0.dropped);
         *rl = 8U;
@@ -217,6 +223,48 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         const uint32_t n = bm_log_replay(&((const uint8_t *)BM_PERIPH(uint8_t, BM_BKPSRAM_BASE_ADDR))[0x500],
                                          0x800U, NULL, NULL);
         bm_put_le32(r, n);
+        *rl = 4U;
+        return BM_OK;
+    }
+    case BM_TR_BUTTON:
+        r[0] = bm_button_pressed() ? 1U : 0U;
+        bm_put_le32(&r[1], bm_button_press_count());
+        *rl = 5U;
+        return BM_OK;
+    case BM_TR_MPU_REGIONS:
+        for (uint8_t i = 0U; i < 8U; i++) {
+            bm_mpu_region_t reg;
+            bm_mpu_read_region(i, &reg);
+            bm_put_le32(&r[i * 8U], reg.rbar);
+            bm_put_le32(&r[(i * 8U) + 4U], reg.rasr);
+        }
+        *rl = 64U;
+        return bm_mpu_enabled() ? BM_OK : BM_ERR_STATE;
+    case BM_TR_UART_BURST: {
+        /* Unsolicited frames of type 0x23: index (2) and 240 pattern bytes,
+         * queued through the TX ring as fast as it drains (RN-UART-02). */
+        const uint32_t total = (len >= 5U) ? bm_get_le32(&b[1]) : 65536U;
+        uint8_t body[242];
+        uint32_t sent = 0U;
+        uint16_t idx = 0U;
+        while (sent < total) {
+            const uint32_t n = ((total - sent) > 240U) ? 240U : (total - sent);
+            bm_put_le16(body, idx);
+            for (uint32_t k = 0U; k < n; k++) {
+                body[2U + k] = (uint8_t)(sent + k);
+            }
+            const uint32_t t0 = bm_time_ms();
+            while (bm_proto_send(p, 0x23U, 0U, BM_PROTO_FLAG_UNSOLICITED, body, n + 2U) != BM_OK) {
+                if (bm_deadline_passed(t0, 500U, bm_time_ms())) {
+                    bm_put_le32(r, sent);
+                    *rl = 4U;
+                    return BM_ERR_TIMEOUT;
+                }
+            }
+            sent += n;
+            idx++;
+        }
+        bm_put_le32(r, sent);
         *rl = 4U;
         return BM_OK;
     }
@@ -275,6 +323,15 @@ static bm_err_t cmd_flash_test(bm_proto_t *p, const bm_proto_hdr_t *h, const uin
     }
 }
 
+/* Interrupt used by the log flood test: pended from software through the
+ * NVIC, so the test does not depend on EXTI software triggers. */
+void TIM6_DAC_IRQHandler(void);
+void TIM6_DAC_IRQHandler(void)
+{
+    s_exti_hits++;
+    BM_LOG(BM_LOG_INFO, "isr flood %d", (int32_t)s_exti_hits);
+}
+
 static void log_isr_cb(uint8_t line, void *ctx)
 {
     (void)ctx;
@@ -290,6 +347,7 @@ void bm_test_agent_init(void)
     /* EXTI line 4 on port E (PE4, unused): software-triggered test line. */
     bm_ignore(bm_exti_config(4U, BM_PORT_E, BM_EXTI_RISING, log_isr_cb, NULL));
     bm_ignore(bm_exti_irq_enable(4U, BM_PRIO_TEST));
+    bm_ignore(bm_button_init());
 }
 
 void bm_test_agent_poll(void)

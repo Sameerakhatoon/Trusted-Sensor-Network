@@ -104,7 +104,9 @@ void bm_time_tick_isr(void)
 
 #else /* SysTick backend */
 
-static volatile uint32_t s_ms;
+/* Global so Renode tests can read it by symbol (RN-TIME-01). */
+volatile uint32_t g_bm_time_ms;
+#define s_ms g_bm_time_ms
 
 bm_err_t bm_time_init(void)
 {

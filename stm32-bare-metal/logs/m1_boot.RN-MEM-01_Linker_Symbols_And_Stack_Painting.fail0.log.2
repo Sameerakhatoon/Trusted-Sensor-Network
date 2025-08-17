@@ -1,0 +1,39 @@
+[13:34:20.7192]  [INFO] System bus created.
+[13:34:21.0821]  [INFO] SynopsysEthernetMAC: Bus width not specified, defaulting to Bits32
+[13:34:21.3072]  [INFO] sysbus: Loaded SVD: /tmp/renode-442373/cfd9f0ae-e62a-4abf-bee8-dc4f3eea293b.tmp. Name: STM32F40x. Description: STM32F40x.
+[13:34:21.3411]  [INFO] sysbus: Loading block of 22052 bytes length at 0x8000000.
+[13:34:21.3419]  [INFO] sysbus: Loading block of 1024 bytes length at 0x8005800.
+[13:34:21.3421]  [INFO] sysbus: Loading block of 68 bytes length at 0x8005C00.
+[13:34:21.3421]  [INFO] sysbus: Loading block of 0 bytes length at 0x0.
+[13:34:21.3422]  [INFO] sysbus: Loading block of 13768 bytes length at 0x20000444.
+[13:34:21.3423]  [INFO] sysbus: Loading block of 64 bytes length at 0x8005C44.
+[13:34:21.3423]  [INFO] sysbus: Loading block of 0 bytes length at 0x0.
+[13:34:21.3689]  [INFO] cpu: Guessing VectorTableOffset value to be 0x8000000.
+[13:34:21.3739]  [INFO] cpu: Setting initial values: PC = 0x80001FD, SP = 0x10010000.
+[13:34:21.3761]  [INFO] node: Machine started.
+[13:34:21.3994]  [WARNING] flash_controller: Unhandled write to offset 0x0. Unhandled bits: [11-12] when writing value 0x1800. Tags: ICRST (0x1), DCRST (0x1).
+[13:34:21.3997]  [WARNING] flash_controller: Unhandled write to offset 0x0. Unhandled bits: [8-10] when writing value 0x705. Tags: PRFTEN (0x1), ICEN (0x1), DCEN (0x1).
+[13:34:21.4010]  [WARNING] rcc: Unhandled write to offset 0x0. Unhandled bits: [19] when writing value 0x30B0483. Tags: CSSON (0x1).
+[13:34:21.4032]  [WARNING] nvic: Writing to CCR.DIV_0_TRP, but FilterCcrDiv0Write is set. The field won't be updated.
+[13:34:21.4039]  [WARNING] nvic: Unhandled read from offset 0x8 (RegionNumber).
+[13:34:21.4042]  [WARNING] nvic: Unhandled write to offset 0x8 (RegionNumber), value 0x2.
+[13:34:21.4072]  [WARNING] rcc: Unhandled write to offset 0x74. Unhandled bits: [24] when writing value 0xF000000. Tags: RMVF (0x1).
+[13:34:21.4102]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [6, 8-10] when writing value 0xF40. Tags: CFEIF5 (0x1), CDMEIF5 (0x1), CTEIF5 (0x1), CHTIF5 (0x1).
+[13:34:21.4106]  [WARNING] dma1: Unhandled write to offset 0x9C. Unhandled bits: [7] when writing value 0x80. Tags: FEIE (0x1).
+[13:34:21.4108]  [WARNING] dma1: Unhandled write to offset 0x88. Unhandled bits: [1-3, 8, 17, 27] when writing value 0x802051E. Tags: DMEIE (0x1), TEIE (0x1), HTIE (0x1), CIRC (0x1), PL (0x2), RESERVED (0x4).
+[13:34:21.4113]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [6, 8-10] when writing value 0xF40. Tags: CFEIF5 (0x1), CDMEIF5 (0x1), CTEIF5 (0x1), CHTIF5 (0x1).
+[13:34:21.4118]  [WARNING] dma1: Unhandled write to offset 0x9C. Unhandled bits: [7] when writing value 0x80. Tags: FEIE (0x1).
+[13:34:21.4120]  [WARNING] dma1: Unhandled write to offset 0x88. Unhandled bits: [1-2, 17, 27] when writing value 0x8020416. Tags: DMEIE (0x1), TEIE (0x1), PL (0x2), RESERVED (0x4).
+[13:34:21.4125]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [6, 8-10] when writing value 0xF40. Tags: CFEIF5 (0x1), CDMEIF5 (0x1), CTEIF5 (0x1), CHTIF5 (0x1).
+[13:34:21.4131]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [16, 18-20] when writing value 0x3D0000. Tags: CFEIF6 (0x1), CDMEIF6 (0x1), CTEIF6 (0x1), CHTIF6 (0x1).
+[13:34:21.4133]  [WARNING] dma1: Unhandled write to offset 0xB4. Unhandled bits: [7] when writing value 0x80. Tags: FEIE (0x1).
+[13:34:21.4134]  [WARNING] dma1: Unhandled write to offset 0xA0. Unhandled bits: [1-2, 16, 27] when writing value 0x8010456. Tags: DMEIE (0x1), TEIE (0x1), PL (0x1), RESERVED (0x4).
+[13:34:21.4137]  [WARNING] usart2: Unhandled write to offset 0x14. Unhandled bits: [0, 7] when writing value 0xC1. Tags: EIE (0x1), DMAT (0x1).
+[13:34:21.4151]  [WARNING] sysbus: [cpu: 0x8001802] ReadDoubleWord from an unimplemented register DBG:DBGMCU_IDCODE (0xE0042000), returning a value from SVD: 0x10006411
+[13:34:21.4189]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [16, 18-20] when writing value 0x3D0000. Tags: CFEIF6 (0x1), CDMEIF6 (0x1), CTEIF6 (0x1), CHTIF6 (0x1).
+[13:34:21.4189]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [16, 18-20] when writing value 0x3D0000. Tags: CFEIF6 (0x1), CDMEIF6 (0x1), CTEIF6 (0x1), CHTIF6 (0x1).
+[13:34:21.4309]  [WARNING] sysbus: [cpu: 0x80030DE] ReadDoubleWord from an unimplemented register SYSCFG:EXTICR2 (0x4001380C), returning a value from SVD: 0x0
+[13:34:21.4311]  [WARNING] sysbus: [cpu: 0x80030F0] WriteDoubleWord of value 0x4 to an unimplemented register SYSCFG:EXTICR2 (0x4001380C) generated from SVD
+[13:34:21.4329]  [WARNING] dma1: Unhandled write to offset 0xC. Unhandled bits: [16, 18-20] when writing value 0x3D0000. Tags: CFEIF6 (0x1), CDMEIF6 (0x1), CTEIF6 (0x1), CHTIF6 (0x1).
+[13:34:21.6026]  [INFO] node: Machine paused.
+[13:34:21.6418]  [INFO] node: Disposed.

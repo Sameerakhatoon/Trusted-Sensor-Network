@@ -21,6 +21,9 @@ enum {
     BM_TR_LOG_FLOOD = 8,     /* log from an ISR under load: drops, never blocks */
     BM_TR_EXTI_SW = 9,       /* EXTI software trigger reaches the callback */
     BM_TR_LOG_REPLAY = 10,   /* count backup SRAM ring records */
+    BM_TR_BUTTON = 26,       /* debounced button: pressed state and press count */
+    BM_TR_MPU_REGIONS = 20,  /* RBAR and RASR of regions 0 to 7 */
+    BM_TR_UART_BURST = 27,   /* send n bytes as BURST frames through the TX ring */
 };
 
 void bm_test_agent_init(void);

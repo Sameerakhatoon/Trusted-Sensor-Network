@@ -6,6 +6,7 @@
 #include "bm_core_regs.h"
 #include "bm_cpu.h"
 #include "bm_crc.h"
+#include "bm_mpu.h"
 #include "bm_nvic.h"
 #include "bm_regs.h"
 #include "bm_sys.h"
@@ -298,6 +299,7 @@ bm_err_t bm_flash_program(uint32_t addr, const void *data, size_t len)
     }
     BM_MOD(BM_FLASHIF->CR, BM_FLASH_CR_PSIZE_Msk | BM_FLASH_CR_SER | BM_FLASH_CR_SNB_Msk,
            BM_FIELD(s_psize, BM_FLASH_CR_PSIZE_Pos) | BM_FLASH_CR_PG);
+    bm_mpu_flash_writable(true); /* MPU region 0 is read-only otherwise */
     for (size_t i = 0U; (i < len) && (err == BM_OK); i += 4U) {
         uint32_t word;
         memcpy(&word, &src[i], 4U);
@@ -327,6 +329,7 @@ bm_err_t bm_flash_program(uint32_t addr, const void *data, size_t len)
         }
         s_stats.words_programmed++;
     }
+    bm_mpu_flash_writable(false);
     return finish(err);
 }
 
@@ -376,6 +379,7 @@ bm_err_t bm_flash_test_raw_program(uint32_t addr, uint32_t word, uint32_t psize,
         cr |= BM_FLASH_CR_SER | BM_FIELD(BM_FLASH_TEST_SECTOR, BM_FLASH_CR_SNB_Pos);
     }
     BM_WR(BM_FLASHIF->CR, cr);
+    bm_mpu_flash_writable(true);
     const uint32_t prim = bm_crit_enter_all();
 #if defined(BM_HOST) && BM_HOST
     (void)word;
@@ -384,6 +388,7 @@ bm_err_t bm_flash_test_raw_program(uint32_t addr, uint32_t word, uint32_t psize,
 #endif
     const uint32_t timed_out = wait_not_busy_ram(us_to_cycles(PROGRAM_TIMEOUT_US));
     bm_crit_exit_all(prim);
+    bm_mpu_flash_writable(false);
     return finish((timed_out != 0U) ? BM_ERR_TIMEOUT : BM_OK);
 }
 #endif

@@ -12,6 +12,7 @@
 #include "bm_fmt.h"
 #include "bm_gpio.h"
 #include "bm_log.h"
+#include "bm_mpu.h"
 #include "bm_nvic.h"
 #include "bm_regs.h"
 #include "bm_sys.h"
@@ -85,6 +86,9 @@ bm_err_t bm_app_init(const bm_app_cfg_t *cfg)
     board_pins();
     bm_err_t err = bm_time_init();
     const bm_err_t derr = bm_diag_init();
+    if (err == BM_OK) {
+        err = bm_mpu_init(NULL); /* NULL guard, XN RAM, stack guard (BM-MPU-01) */
+    }
 
     uint32_t n = 0U;
     for (uint32_t i = 0U; (i < g_bm_core_cmd_count) && (n < MAX_CMDS); i++) {

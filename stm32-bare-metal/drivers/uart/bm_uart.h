@@ -70,6 +70,11 @@ void bm_uart_get_stats(bm_uart_stats_t *out);
 /* 1 ms backstop (BM-UART-03); register as a time hook. */
 void bm_uart_poll(void);
 
+/* Test hook: while held, no new TX chunk starts, so the ring fills as it
+ * would behind a slow line. Used to force log overload (RN-LOG-01,
+ * HIL-LOG-02); Renode's DMA otherwise drains the ring instantly. */
+void bm_uart_tx_hold(bool hold);
+
 /* Interrupt bodies, exported for host tests. */
 void bm_uart_rx_process(void);
 void bm_uart_usart_isr(void);

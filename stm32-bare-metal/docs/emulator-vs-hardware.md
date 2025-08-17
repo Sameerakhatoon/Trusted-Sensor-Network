@@ -14,8 +14,21 @@ Every place where Renode and the STM32F407 Discovery differ, how it was found, a
 | 8 | Erase and program complete instantly | Spec research | Timeouts are sized from DS8626 Table 40 maximums anyway (rule 5). HIL-FLASH-01 measures the real times. | pending hardware |
 | 9 | No ADC model on this platform | Spec research | Python ADC stub (`tests/renode/models/adc_stub.py`). | modelled (logic only) |
 | 10 | No WWDG model | Spec research | Python WWDG stub. | modelled (registers and EWI only) |
-| 11 | RCC_CSR reset flags not modelled | Spec research | A bus hook in `bm_models.resc` keeps the flags in the monitor and sets them on reset. | modelled |
-| 12 | STM32DMA drops CIRC and HTIE | Spec research (lab `23-gap-robust-drivers/01-dma`) | See the DMA entry once measured. | to be confirmed |
+| 11 | RCC_CSR reset flags not modelled: every boot looked like a power-on reset | Spec research; seen as `reset POR` after a fault | `bm_models.resc` keeps the flags in Python state: a watchpoint on AIRCR marks a software reset, any other machine reset counts as IWDG, PINRSTF accompanies both, RMVF clears. The NVIC model has no register hooks, so the AIRCR side uses a sysbus watchpoint. | modelled |
+| 12 | STM32DMA drops CIRC and HTIE ("unhandled bits" in the log) | Spec research; confirmed by RN-DMA-01 (`dma_circ` returns BM_ERR_HW) | The UART driver detects it through the BM-DMA-03 read-back and re-arms a normal-mode transfer from the TC interrupt. STATS reports `rx_circular = 0`. Fixing the model is stretch goal 1. | worked around, named hook |
 | 13 | LSI frequency is a constant in Renode; silicon is 17 to 47 kHz | DS8626 Table 35 | Watchdog and RTC timeouts are computed from the measured LSI on hardware. | pending hardware |
 | 14 | CAN model has no error counters, bus-off or bit timing | Spec research | Error-confinement tests are hardware-only (HIL-CAN-03, FI-CAN-*). | pending hardware |
 | 15 | No current measurement | by nature | `docs/power/budget.md` uses DS8626 typicals until HIL-PWR-05. | pending hardware |
+| 16 | USART2's DMA request output is not connected to the DMA controller in the stock platform, so DMA reception never ran (every request timed out) | RN-PROTO-01 first run | Overlay connects `usart2 DMARequest -> dma1@5`, as wired on silicon (RM0090 DMA1 request mapping). | modelled |
+| 17 | The USART model ignores DMAT and EIE; Renode's STM32DMA performs a memory-to-peripheral transfer as soon as the stream is enabled, without a request handshake | First test_agent run log | TX works anyway. Transfer timing is not real, which is why the log-flood test holds the TX ring to force overload. | known gap |
+| 18 | Nothing is mapped at 0x00000000, so after a firmware-requested reset (SYSRESETREQ) the core loaded PC = 0, SP = 0 and locked up | RN-FLT-01: no boot banner after a fault | The machine's `reset` macro points VTOR at 0x08000000, modelling the BOOT0-low flash alias (RM0090 boot configuration). | modelled |
+| 19 | The EXTI model raises the interrupt from a SWIER write but never sets PR, so a software-triggered line interrupts forever | RN-IRQ-01: test agent stuck in `bm_exti_dispatch` | Tests use NVIC-pended interrupts instead of SWIER; GPIO-driven EXTI lines are used for the accelerometer. A corrected EXTI model is a stretch item. EXTI software triggers are covered by HIL-IRQ-01 on hardware. | known gap |
+| 20 | CCR.DIV_0_TRP is filtered by default | Renode warning on boot | `sysbus.nvic FilterCcrDiv0Write false` in `bm_models.resc`. | modelled |
+| 21 | Stacking into unmapped memory does not fault (writes to non-existent peripherals are only logged) | FI-FLT-08 in Renode | The corrupt-MSP test accepts USAGEFAULT in emulation and checks FRAME_INVALID; silicon gives a stacking BusFault escalated to HardFault. | pending hardware |
+| 22 | SYSCFG is not modelled (EXTICR writes are only logged), so every port drives every EXTI line | Renode warnings | No test depends on port selection in emulation; BM-IRQ-05 is checked by UT-IRQ-03. | known gap |
+| 23 | DBGMCU_IDCODE returns the SVD reset value 0x10006411 (DEV_ID 0x411); silicon reads 0x413 for the F405/407 | First banner in Renode | Banner and GET_INFO print what the part reports; HIL-BOOT-01 records the real value. | pending hardware |
+
+## Firmware bugs found in emulation
+
+- The fault emergency stack was 256 bytes as the spec suggested. The fault path needs 264 (`-fstack-usage`: `bm_fault_c` 96, `panic_summary` 112, `bm_uart_panic_write` 24, `bm_wait_reg` 32), so it overflowed below CCM into unmapped memory and the fault handler faulted. It is now 512 bytes.
+- GCC's `alias` attribute cannot point at a symbol defined in assembly; the weak handler aliases moved into `fault_entry.S`.

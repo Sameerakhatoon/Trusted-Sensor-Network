@@ -26,6 +26,7 @@ static uint8_t s_tx_mem[BM_UART_TX_RING_SIZE] __attribute__((section(".dma_bss")
 
 static bm_ring_t s_tx;
 static volatile bool s_tx_busy;
+static volatile bool s_tx_hold;
 static uint32_t s_tx_chunk;
 
 static bm_uart_rx_cb_t s_rx_cb;
@@ -137,6 +138,10 @@ static void rx_dma_cb(bm_dma_event_t ev, void *ctx)
 static void tx_start_chunk(void)
 {
     const uint8_t *p = NULL;
+    if (s_tx_hold) {
+        s_tx_busy = false;
+        return;
+    }
     const uint32_t n = bm_ring_peek_contig(&s_tx, &p);
     if (n == 0U) {
         s_tx_busy = false;
@@ -299,6 +304,16 @@ void bm_uart_panic_write(const void *data, size_t len)
         BM_WR(u->DR, p[i]);
     }
     bm_ignore(bm_wait_reg(&u->SR, BM_USART_SR_TC, BM_USART_SR_TC, 1000U));
+}
+
+void bm_uart_tx_hold(bool hold)
+{
+    const uint32_t prev = bm_crit_enter();
+    s_tx_hold = hold;
+    if (!hold && !s_tx_busy) {
+        tx_start_chunk();
+    }
+    bm_crit_exit(prev);
 }
 
 void bm_uart_get_stats(bm_uart_stats_t *out)

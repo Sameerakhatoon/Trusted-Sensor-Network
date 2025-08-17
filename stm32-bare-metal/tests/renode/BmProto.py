@@ -134,6 +134,31 @@ class BmProto:
             sent += n
         return sent
 
+    def burst_frames_should_be_complete(self, total, timeout=10):
+        """Collect BURST frames (type 0x23) and check order and content."""
+        total = int(total)
+        got = 0
+        expect_idx = 0
+        deadline = time.monotonic() + float(timeout)
+        while got < total and time.monotonic() < deadline:
+            try:
+                fr = self.cl.unsolicited.get(timeout=0.2)
+            except Exception:
+                continue
+            if fr.type != 0x23:
+                continue
+            idx = int.from_bytes(fr.body[:2], "little")
+            if idx != expect_idx:
+                raise AssertionError(f"burst frame {idx}, expected {expect_idx}")
+            data = fr.body[2:]
+            want = bytes((got + k) & 0xFF for k in range(len(data)))
+            if data != want:
+                raise AssertionError(f"burst frame {idx} content differs")
+            got += len(data)
+            expect_idx += 1
+        if got != total:
+            raise AssertionError(f"received {got} of {total} burst bytes")
+
     def device_should_have_reset(self, timeout=5):
         t = self.cl.wait_text("stm32-bare-metal", float(timeout))
         if t is None:

@@ -21,7 +21,12 @@ __image_header_size = @IMAGE_HEADER_SIZE@;
 __stack_size = @STACK_SIZE@;
 __heap_size = @HEAP_SIZE@;
 __guard_size = 256;
-__fault_stack_size = 256;
+/* Emergency stack for the fault handler. The spec suggested 256 bytes; the
+ * measured worst case (-fstack-usage: bm_fault_c 96 + panic_summary 112 +
+ * bm_uart_panic_write 24 + bm_wait_reg 32) is 264, so 256 overflowed into
+ * unmapped memory below CCM and the fault handler faulted (found in Renode,
+ * RN-FLT-01). 512 leaves margin. */
+__fault_stack_size = 512;
 __ramfunc_size = 1024;
 
 MEMORY
