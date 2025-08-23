@@ -129,6 +129,13 @@ static void rx_dma_cb(bm_dma_event_t ev, void *ctx)
         return;
     }
     s_rx_events++;
+    /* Half transfer only counts the boundary; delivery happens on transfer
+     * complete, IDLE or the 1 ms poll. When interrupts were masked long
+     * enough for both HT and TC to be pending, both are counted before the
+     * single process call, so a lapped reader is detected. */
+    if (ev == BM_DMA_EV_HALF) {
+        return;
+    }
     bm_uart_rx_process();
     if ((ev == BM_DMA_EV_DONE) && !s_rx_circular) {
         bm_ignore(bm_dma_rearm(RX_DMA_CTRL, RX_DMA_STREAM, s_rx_buf, BM_UART_RX_BUF_SIZE));
