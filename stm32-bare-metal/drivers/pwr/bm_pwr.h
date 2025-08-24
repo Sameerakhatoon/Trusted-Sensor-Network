@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Low-power modes and the programmable voltage detector (sections 6.21 and
+ * 6.23, RM0090 PWR chapter, AN4365).
+ *
+ * Sleep: WFI with SLEEPDEEP = 0. Stop: SLEEPDEEP = 1, PDDS = 0, optional
+ * low-power regulator (LPDS) and flash power-down (FPDS); the core wakes on
+ * HSI, so the clock tree is restored after WFI. Standby: SLEEPDEEP = 1,
+ * PDDS = 1; wake-up is a reset, detected at boot through PWR_CSR SBF.
+ *
+ * Standby entry order is the ES0182 2.2.6 workaround for several wake-up
+ * sources: disable every source, clear the flags (CWUF and the RTC flags),
+ * re-enable the chosen sources, then SLEEPDEEP and PDDS, then WFI.
+ *
+ * Debugging with DBG_STOP set lets SysTick wake the core from Stop
+ * (ES0182 2.2.3): Stop entry masks the SysTick interrupt while it sleeps.
+ * Release builds clear DBG_SLEEP, DBG_STOP and DBG_STANDBY because debug
+ * support keeps clocks running and distorts current (BM-PWR-06).
+ */
+#ifndef BM_PWR_H
+#define BM_PWR_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bm_err.h"
+
+typedef enum {
+    BM_WAKE_NONE = 0,
+    BM_WAKE_RTC = 1 << 0,     /* RTC wake-up timer, EXTI 22 */
+    BM_WAKE_ACC = 1 << 1,     /* accelerometer motion, EXTI 1 on PE1 */
+    BM_WAKE_UART = 1 << 2,    /* USART2 RX line edge, EXTI 3 on PA3 */
+    BM_WAKE_WKUP_PIN = 1 << 3, /* PA0 WKUP (Standby only) */
+    BM_WAKE_ALARM = 1 << 4,   /* RTC alarm A, EXTI 17 */
+} bm_wake_src_t;
+
+typedef struct {
+    bool low_power_regulator; /* LPDS */
+    bool flash_power_down;    /* FPDS */
+    uint32_t wake_mask;       /* bm_wake_src_t bits */
+} bm_pwr_stop_cfg_t;
+
+typedef struct {
+    uint32_t sleeps;
+    uint32_t stops;
+    uint32_t pvd_events;
+    uint32_t last_wake;
+} bm_pwr_stats_t;
+
+void bm_pwr_sleep(bool sleep_on_exit);
+/* Flushes the UART, enters Stop, restores the clocks and the RTC shadow
+ * registers after wake-up, and reports which source woke it. */
+bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by) BM_MUST_CHECK;
+_Noreturn void bm_pwr_standby(uint32_t wake_mask);
+/* True when this boot is a wake from Standby (SBF); clears SBF (BM-PWR-05). */
+bool bm_pwr_woke_from_standby(void);
+
+/* PVD on EXTI 16, falling supply (BM-RST-03). The callback runs in the
+ * interrupt (priority 13): it should set a flag and stop new flash work. */
+typedef void (*bm_pwr_pvd_cb_t)(void *ctx);
+bm_err_t bm_pwr_pvd_enable(uint8_t pls, bm_pwr_pvd_cb_t cb, void *ctx) BM_MUST_CHECK;
+bool bm_pwr_pvd_low(void);
+
+/* Debug bits in DBGMCU_CR (BM-PWR-06). */
+void bm_pwr_debug_lowpower(bool keep_debug);
+
+void bm_pwr_get_stats(bm_pwr_stats_t *out);
+/* Hooks the Stop path uses, overridable by the board or application. */
+void bm_pwr_before_stop(void);
+void bm_pwr_after_stop(void);
+
+/* PVD threshold used by the firmware: PLS = 110, 2.93 V falling typical
+ * (DS8626 Table 19), the closest level above the spec's 2.9 V. */
+#define BM_PWR_PLS_2V9 6U
+
+#endif /* BM_PWR_H */

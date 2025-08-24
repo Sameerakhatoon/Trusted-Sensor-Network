@@ -12,6 +12,7 @@
 #include "bm_sys.h"
 #include "bm_time.h"
 #include "bm_uart.h"
+#include "bm_wdg.h"
 
 typedef struct {
     uint8_t b[BM_BKPSRAM_SIZE];
@@ -185,6 +186,14 @@ void bm_diag_record_now(bm_crash_reason_t reason, const uint32_t *frame, uint32_
     fill_ctx(&ctx);
     bm_crash_build(r, frame, (uintptr_t)frame, exc_return, (uint32_t)reason, &ctx);
     finish_record(r);
+}
+
+/* WWDG early wake-up (priority 2): record where the code was stuck, with
+ * the interrupted frame's PC, then let the watchdog reset (BM-WDG-06). */
+void bm_wwdg_early_hook(const uint32_t *frame, uint32_t exc_return)
+{
+    bm_diag_record_now(BM_CRASH_WDG_EARLY, frame, exc_return);
+    bm_bkp_write(BM_BKP_REG_RESET_REASON, BM_RESET_REASON_MARK | (uint32_t)BM_SWRESET_WDG_EARLY);
 }
 
 /* Assert storm tracking in BKP7R high half: bits 16 to 23 count assert
