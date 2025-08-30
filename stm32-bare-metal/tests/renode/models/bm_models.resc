@@ -29,3 +29,23 @@ macro reset
     cpu VectorTableOffset 0x08000000
     python "import sys; sys.bm_csr = sys.bm_next; sys.bm_next = 0x24000000"
 """
+
+# Factory calibration words in system memory (DS8626 Tables 70 and 73),
+# typical values: VREFINT_CAL for 1.20 V at 3.3 V, TS_CAL1 (30 degC) and
+# TS_CAL2 (110 degC) from the typical 2.5 mV/degC slope.
+sysbus WriteWord 0x1FFF7A2A 1489
+sysbus WriteWord 0x1FFF7A2C 958
+sysbus WriteWord 0x1FFF7A2E 1207
+
+# I2C1 bus lines and fault injection (05-emulator-first-plan.md, "I2C fault
+# injection"). The board has external pull-ups on PB6 (SCL) and PB9 (SDA);
+# Renode's GPIO inputs default low, which made the driver's init-time check
+# see a stuck bus on every boot. Drive both high here.
+sysbus.gpioPortB OnGPIO 6 true
+sysbus.gpioPortB OnGPIO 9 true
+# Stuck SDA: Renode's I2C model ignores pin levels, so a held SDA is modelled
+# by suppressing START requests (a master cannot create START while a slave
+# holds SDA low) and by reading PB9 low. Set sys.bm_sda_stuck from a test:
+#   python "import sys; sys.bm_sda_stuck = True"; sysbus.gpioPortB OnGPIO 9 false
+python "import sys; sys.bm_sda_stuck = False"
+sysbus.i2c1 AddBeforeWriteDoubleWordHook 0x0 "import sys; value = (value & ~0x100) if sys.bm_sda_stuck else value"

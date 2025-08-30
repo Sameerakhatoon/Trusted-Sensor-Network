@@ -4,7 +4,8 @@ Library           BmProto.py
 
 *** Variables ***
 ${ROOT}           ${CURDIR}/../..
-${OVERLAY}        ${CURDIR}/bm-overlay.repl
+${OVERLAY}        ${CURDIR}/bm-node.repl
+${TYPES}          ${CURDIR}/models/bm_types.resc
 ${MODELS}         ${CURDIR}/models/bm_models.resc
 ${AGENT}          ${ROOT}/build/fw-debug/apps/test_agent.elf
 ${UART_PORT}      34561
@@ -12,6 +13,7 @@ ${UART_PORT}      34561
 *** Keywords ***
 Create Node
     [Arguments]    ${elf}=${AGENT}    ${port}=${UART_PORT}    ${name}=node
+    Execute Command    include @${TYPES}
     Execute Command    mach create "${name}"
     Execute Command    machine LoadPlatformDescription @${OVERLAY}
     Execute Command    include @${MODELS}

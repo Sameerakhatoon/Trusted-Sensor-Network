@@ -50,3 +50,8 @@ timer8:
 // performs a memory-to-peripheral transfer as soon as the stream is enabled.
 usart2:
     DMARequest -> dma1@5
+
+// SPI1_RX is DMA2 stream 2 channel 3 on silicon (RM0090 DMA2 request
+// mapping); the stock platform wires only SPI2's receive request.
+spi1:
+    DMAReceive -> dma2@2

@@ -28,6 +28,14 @@ Every place where Renode and the STM32F407 Discovery differ, how it was found, a
 | 22 | SYSCFG is not modelled (EXTICR writes are only logged), so every port drives every EXTI line | Renode warnings | No test depends on port selection in emulation; BM-IRQ-05 is checked by UT-IRQ-03. | known gap |
 | 23 | DBGMCU_IDCODE returns the SVD reset value 0x10006411 (DEV_ID 0x411); silicon reads 0x413 for the F405/407 | First banner in Renode | Banner and GET_INFO print what the part reports; HIL-BOOT-01 records the real value. | pending hardware |
 
+| 24 | SPI1's DMA receive request is not wired in the stock platform (only SPI2's is), so SPI DMA reads never completed and the driver stayed busy | RN-ACC-01: SPI_XFER returned BUSY after the first data-ready burst | Overlay connects `spi1 DMAReceive -> dma2@2`, as on silicon. | modelled |
+| 25 | No accelerometer, ADC or WWDG on the platform | Spec research | C# models in `tests/renode/models/` (`BmLis3dsh.cs`, `BmStm32F4Adc.cs`, `BmStm32Wwdg.cs`), loaded by `bm_types.resc` and placed by `bm-node.repl`. | modelled |
+| 26 | GPIO inputs default low; the board's I2C pull-ups are not there, so the init-time bus check saw a stuck bus on every boot | Boot STATS showed one bus clear | `bm_models.resc` drives PB6 and PB9 high. | modelled |
+| 27 | The I2C model ignores pin levels, so a stuck SDA cannot stall it | RN-I2C-02 stuck-SDA test | A hook drops START requests while `sys.bm_sda_stuck` is set, which is what a held SDA does to a master; the test also reads PB9 low. | modelled (approximation) |
+| 28 | An open-drain output pin reads back its output latch, not the wired-AND bus level | Recovery ladder stopped after the bus clear in emulation | The give-up and back-off steps are host tested (UT-I2C-03) and hardware tested (FI-I2C-02). | known gap |
+| 29 | Renode's BME280 model converts a set pressure to a raw value accurately only near its default range: Pressure 1000 gives 999084 Pa, Pressure 100 gives 51566 Pa, while temperature and humidity are exact | RN-BME-01 | Our compensation matches the BMP280 datasheet worked example (25.08 degC, 100653.25 Pa); the Renode test uses the model's accurate range. | model bug, reported here |
+| 30 | Renode virtual time runs slower than real time under load; a BME280 measurement (about 10 ms of virtual time) takes over a second of real time | Protocol timeouts in the first M4 run | Renode tests use longer protocol timeouts; firmware timeouts are unchanged (rule 5). | test setting |
+
 ## Firmware bugs found in emulation
 
 - The fault emergency stack was 256 bytes as the spec suggested. The fault path needs 264 (`-fstack-usage`: `bm_fault_c` 96, `panic_summary` 112, `bm_uart_panic_write` 24, `bm_wait_reg` 32), so it overflowed below CCM into unmapped memory and the fault handler faulted. It is now 512 bytes.

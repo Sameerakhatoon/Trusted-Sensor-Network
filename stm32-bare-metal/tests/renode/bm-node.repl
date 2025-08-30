@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+//
+// The full node for Renode: the overlay of stock-model fixes plus this
+// repo's own models (load tests/renode/models/bm_types.resc first).
+
+using "./bm-overlay.repl"
+
+// LIS3DSH on SPI1: chip select from PE3, data ready to PE0 (EXTI0).
+lis3dsh: Sensors.BmLis3dsh @ spi1
+    Int1 -> gpioPortE@0
+
+gpioPortE:
+    3 -> exti@3 | lis3dsh@0
+
+// BME280 on I2C1 at 0x76 (SDO to GND): Renode's own model.
+bme280: I2C.BME280 @ i2c1 0x76
+
+// ADC1 and the common registers (one 1 KB block), IRQ 18, DMA2 stream 4.
+adc1: Analog.BmStm32F4Adc @ sysbus 0x40012000
+    IRQ -> nvic@18
+    DMARequest -> dma2@4
+
+// Window watchdog, IRQ 0.
+wwdg: Timers.BmStm32Wwdg @ sysbus 0x40002C00
+    IRQ -> nvic@0
