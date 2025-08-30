@@ -12,7 +12,7 @@ bm_add_firmware(blinky
 
 set(_agent_src test_agent/main.c test_agent/test_cmds.c)
 if(NOT BM_RELEASE)
-  list(APPEND _agent_src test_agent/fault_inject.c)
+  list(APPEND _agent_src test_agent/fault_inject.c test_agent/periph_cmds.c)
 endif()
 list(TRANSFORM _agent_src PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)
 bm_add_firmware(test_agent SOURCES ${_agent_src} LIBS bm_app)

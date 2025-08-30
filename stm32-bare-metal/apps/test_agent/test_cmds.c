@@ -24,6 +24,7 @@
 #include "bm_uart.h"
 #include "fault_inject.h"
 #include "mb997.h"
+#include "periph_cmds.h"
 
 #if !BM_RELEASE
 
@@ -269,7 +270,7 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         return BM_OK;
     }
     default:
-        return BM_ERR_UNSUPPORTED;
+        return bm_periph_test_run(b[0], b, len, r, rl);
     }
 }
 
@@ -348,11 +349,13 @@ void bm_test_agent_init(void)
     bm_ignore(bm_exti_config(4U, BM_PORT_E, BM_EXTI_RISING, log_isr_cb, NULL));
     bm_ignore(bm_exti_irq_enable(4U, BM_PRIO_TEST));
     bm_ignore(bm_button_init());
+    bm_periph_init();
 }
 
 void bm_test_agent_poll(void)
 {
     const uint8_t f = s_pending_fault;
+    bm_periph_poll();
     if (f != 0U) {
         s_pending_fault = 0U;
         bm_ignore(bm_uart_flush(20U));

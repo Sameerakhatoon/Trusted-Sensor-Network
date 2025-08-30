@@ -51,7 +51,7 @@ TR = {"dma_m2m": 1, "crc_hw": 2, "dma_circ": 3, "delay_us": 4, "dma_badaddr": 5,
       "log_flood": 8, "exti_sw": 9, "log_replay": 10, "can_selftest": 11, "i2c_probe": 12, "spi_whoami": 13,
       "acc_sample": 14, "bme_measure": 15, "pwm": 16, "adc_scan": 17, "rtc": 18, "sleep": 19, "mpu_regions": 20,
       "iwdg": 21, "wwdg": 22, "stop": 23, "i2c_stuck": 24, "can_send_many": 25, "button": 26,
-      "uart_burst": 27}
+      "uart_burst": 27, "lsi": 28}
 
 RESET_CAUSES = ["UNKNOWN", "POR", "BOR", "IWDG", "WWDG", "LOWPOWER", "SOFTWARE", "PIN", "STANDBY_WAKE"]
 

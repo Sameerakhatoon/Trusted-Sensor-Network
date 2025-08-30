@@ -14,12 +14,25 @@
 #include "bm_log.h"
 #include "bm_time.h"
 #include "test_cmds.h"
+#if !BM_RELEASE
+#include "periph_cmds.h"
+#endif
 
 int main(void)
 {
+    static bm_proto_cmd_t cmds[24];
+    uint32_t n = 0U;
+    for (uint32_t i = 0U; (i < g_bm_test_cmd_count) && (n < 24U); i++) {
+        cmds[n++] = g_bm_test_cmds[i];
+    }
+#if !BM_RELEASE
+    for (uint32_t i = 0U; (i < g_bm_periph_cmd_count) && (n < 24U); i++) {
+        cmds[n++] = g_bm_periph_cmds[i];
+    }
+#endif
     const bm_app_cfg_t cfg = {
-        .extra_cmds = g_bm_test_cmds,
-        .n_extra = g_bm_test_cmd_count,
+        .extra_cmds = cmds,
+        .n_extra = n,
         .baud = 0U,
     };
     const bm_err_t err = bm_app_init(&cfg);
