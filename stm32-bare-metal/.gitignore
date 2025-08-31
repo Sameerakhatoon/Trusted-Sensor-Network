@@ -9,3 +9,4 @@ tests/hil/logs/*/raw/
 robot_output.xml
 log.html
 report.html
+logs/
