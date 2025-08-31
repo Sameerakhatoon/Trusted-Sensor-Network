@@ -42,6 +42,13 @@ bm_host_test(test_fault SOURCES ${_t}/test_fault.c LIBS bm_diag)
 bm_host_test(test_flash SOURCES ${_t}/test_flash.c LIBS bm_flash)
 bm_host_test(test_mpu SOURCES ${_t}/test_mpu.c LIBS bm_mpu)
 bm_host_test(test_heap SOURCES ${_t}/test_heap.c)
+bm_host_test(test_spi SOURCES ${_t}/test_spi.c LIBS bm_spi)
+bm_host_test(test_acc SOURCES ${_t}/test_acc.c LIBS bm_sensors)
+bm_host_test(test_bme280 SOURCES ${_t}/test_bme280.c LIBS bm_sensors)
+bm_host_test(test_i2c SOURCES ${_t}/test_i2c.c LIBS bm_i2c)
+bm_host_test(test_can SOURCES ${_t}/test_can.c LIBS bm_can)
+bm_host_test(test_tim_adc_wdg SOURCES ${_t}/test_tim_adc_wdg.c LIBS bm_tim bm_adc bm_wdg bm_supervise)
+bm_host_test(test_rtc_pwr SOURCES ${_t}/test_rtc_pwr.c LIBS bm_rtc bm_pwr bm_diag)
 
 # UT-PROTO-03: fuzz smoke (100k inputs per run; tools/fuzz.sh N for more).
 if(EXISTS ${_t}/fuzz_proto.c)
