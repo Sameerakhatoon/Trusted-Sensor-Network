@@ -20,7 +20,7 @@ using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.Analog
 {
-    public class BmStm32F4Adc : IDoubleWordPeripheral, IKnownSize
+    public class BmStm32F4Adc : IDoubleWordPeripheral, IWordPeripheral, IKnownSize
     {
         public BmStm32F4Adc(IMachine machine)
         {
@@ -74,6 +74,19 @@ namespace Antmicro.Renode.Peripherals.Analog
             case 0x304: return ccr;
             default: return 0;
             }
+        }
+
+        // The DMA reads DR with half-word accesses (PSIZE 16 bits); route them
+        // through the word registers so a DMA read clears EOC like a CPU read.
+        public ushort ReadWord(long offset)
+        {
+            var v = ReadDoubleWord(offset & ~3L);
+            return (ushort)(((offset & 2) != 0) ? (v >> 16) : v);
+        }
+
+        public void WriteWord(long offset, ushort value)
+        {
+            WriteDoubleWord(offset & ~3L, value);
         }
 
         public void WriteDoubleWord(long offset, uint value)

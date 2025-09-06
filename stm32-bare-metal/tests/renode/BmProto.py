@@ -10,6 +10,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "bmtool"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from bmtool import crash as crashmod  # noqa: E402
 from bmtool import logdec  # noqa: E402
@@ -82,7 +83,7 @@ class BmProto:
             raise AssertionError(f"FAULT_INJECT {kind}: {ERR.get(st, st)}")
 
     def get_crash_record(self, slot=0xFF):
-        st, data = self.cl.get_crash(int(slot))
+        st, data = self.cl.get_crash(int(str(slot), 0))
         if data is None:
             raise AssertionError(f"GET_CRASH {slot}: {ERR.get(st, st)}")
         return crashmod.parse(data)
@@ -97,7 +98,7 @@ class BmProto:
                 raise AssertionError(f"{b} not in {rec['cfsr_names'] + rec['hfsr_names'] + rec['flag_names']}")
 
     def decode_crash_record(self, rec_slot, elf):
-        st, data = self.cl.get_crash(int(rec_slot))
+        st, data = self.cl.get_crash(int(str(rec_slot), 0))
         rec = crashmod.parse(data)
         if crashmod.elf_build_id(elf) != rec["build_id"]:
             raise AssertionError("build ID of record and ELF differ")
@@ -158,6 +159,41 @@ class BmProto:
             expect_idx += 1
         if got != total:
             raise AssertionError(f"received {got} of {total} burst bytes")
+
+    def can_exchange(self, other, total, can_id, chunk=20, gap_us=300):
+        """Send total frames from this node in chunks (TEST_RUN can_send_many)
+        and collect them on the other node with CAN_EVENT, checking that every
+        frame arrives once and in order. Returns the number received."""
+        import struct
+
+        total = int(total)
+        can_id = int(can_id, 0) if isinstance(can_id, str) else int(can_id)
+        got = 0
+        sent = 0
+        while sent < total:
+            n = min(int(chunk), total - sent)
+            st, body = self.cl.test_run("can_send_many", struct.pack("<IHH", can_id, n, int(gap_us)), timeout=10.0)
+            if st != OK:
+                raise AssertionError(f"can_send_many status {ERR.get(st, st)}")
+            seen = 0
+            deadline = time.monotonic() + 15.0
+            while seen < n and time.monotonic() < deadline:
+                st, ev = other.cl.request(0x15, b"", timeout=5.0)
+                for k in range(0, len(ev), 15):
+                    fid, _flags, dlc, _fmi = struct.unpack_from("<IBBB", ev, k)
+                    counter = struct.unpack_from("<I", ev, k + 7)[0]
+                    if fid != can_id or dlc != 4:
+                        continue
+                    if counter != seen:
+                        raise AssertionError(f"frame {sent + seen}: counter {counter}, expected {seen}")
+                    seen += 1
+                if not ev:
+                    time.sleep(0.05)
+            got += seen
+            sent += n
+            if seen != n:
+                break
+        return got
 
     def device_should_have_reset(self, timeout=5):
         t = self.cl.wait_text("stm32-bare-metal", float(timeout))

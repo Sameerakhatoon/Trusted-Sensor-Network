@@ -20,7 +20,7 @@ Create Node
     Execute Command    sysbus LoadELF @${elf}
     Execute Command    emulation CreateServerSocketTerminal ${port} "term_${name}" false
     Execute Command    connector Connect sysbus.usart2 term_${name}
-    Create Terminal Tester    sysbus.usart2    timeout=10
+    Create Terminal Tester    sysbus.usart2    timeout=10    machine=${name}
 
 Start Node And Connect
     [Arguments]    ${elf}=${AGENT}    ${port}=${UART_PORT}

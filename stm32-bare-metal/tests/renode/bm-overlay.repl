@@ -55,3 +55,10 @@ usart2:
 // mapping); the stock platform wires only SPI2's receive request.
 spi1:
     DMAReceive -> dma2@2
+
+// The RTC wake-up timer and alarm reach the NVIC through EXTI lines 22 and
+// 17 on silicon (RM0090 EXTI line mapping). The stock platform leaves the
+// wake-up output unconnected and wires the alarm straight to the NVIC.
+rtc:
+    WakeupIRQ -> exti@22
+    AlarmIRQ -> exti@17

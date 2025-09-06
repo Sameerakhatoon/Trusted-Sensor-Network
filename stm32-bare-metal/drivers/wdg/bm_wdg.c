@@ -86,8 +86,15 @@ void bm_iwdg_refresh(void)
 
 static uint8_t s_window;
 
+#if !(defined(BM_HOST) && BM_HOST)
+extern const uint32_t bm_wwdg_entry_anchor;
+#endif
+
 bm_err_t bm_wwdg_start(uint8_t window, bool early_irq)
 {
+#if !(defined(BM_HOST) && BM_HOST)
+    (void)*(const volatile uint32_t *)&bm_wwdg_entry_anchor; /* pull wwdg_entry.S out of the archive */
+#endif
     if ((window < 0x40U) || (window > 0x7FU)) {
         return BM_ERR_BADARG;
     }

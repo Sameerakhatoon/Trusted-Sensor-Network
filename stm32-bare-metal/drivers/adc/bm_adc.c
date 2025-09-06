@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "bm_adc.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 #include "bm_clock.h"
@@ -26,6 +27,7 @@ static bm_adc_result_t s_last;
 static uint32_t s_seq;
 static bm_adc_stats_t s_stats;
 static uint16_t s_rate;
+static bool s_circular;
 
 uint16_t bm_adc_vdda_mv(uint16_t vref_raw, uint16_t vrefint_cal)
 {
@@ -96,6 +98,11 @@ static void dma_cb(bm_dma_event_t ev, void *ctx)
     (void)ctx;
     if (ev == BM_DMA_EV_DONE) {
         publish();
+        if (!s_circular) {
+            /* Re-armed fallback when circular mode is refused (Renode 1.17,
+             * docs/emulator-vs-hardware.md), as the UART driver does. */
+            bm_ignore(bm_dma_rearm(DMA_CTRL, DMA_STREAM, s_buf, 3U));
+        }
     } else if (ev == BM_DMA_EV_ERROR) {
         s_stats.dma_errors++;
     } else {
@@ -108,6 +115,7 @@ static bm_err_t start_dma(void)
     const bm_dma_cfg_t c = {.ctrl = DMA_CTRL, .stream = DMA_STREAM, .channel = DMA_CH, .dir = BM_DMA_P2M,
                             .circular = true, .minc = true, .psize = 2U, .msize = 2U, .priority = 1U};
     bm_err_t err = bm_dma_config(&c, &BM_ADC1->DR, s_buf, 3U, dma_cb, NULL);
+    s_circular = (err == BM_OK);
     if (err == BM_ERR_HW) {
         /* Circular mode refused (Renode 1.17): fall back to re-arming from
          * the TC interrupt, as the UART does. */

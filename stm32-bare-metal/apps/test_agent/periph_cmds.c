@@ -321,7 +321,13 @@ static bm_err_t cmd_lowpower(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         bm_ignore(bm_iwdg_wait_idle());
         const bm_pwr_stop_cfg_t c = {.low_power_regulator = true, .flash_power_down = false, .wake_mask = mask};
         uint32_t by = 0U;
-        const bm_err_t err = bm_pwr_stop(&c, &by);
+        bm_err_t err = BM_OK;
+        /* Other enabled interrupts (the accelerometer's data ready, the UART)
+         * also end Stop, on silicon as here: go back to Stop until one of the
+         * requested sources has woken the core, at most 1000 times. */
+        for (uint32_t i = 0U; (i < 1000U) && (err == BM_OK) && (by == 0U); i++) {
+            err = bm_pwr_stop(&c, &by);
+        }
         bm_ignore(bm_rtc_resync());
         bm_ignore(bm_rtc_wakeup_stop());
         r[0] = (uint8_t)by;
@@ -470,8 +476,11 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
     case BM_TR_MPU_REGIONS_EXT:
         return BM_ERR_UNSUPPORTED;
     case BM_TR_CAN_SEND_MANY: {
-        /* Send n frames with id b[1..4] and a counter payload. */
+        /* Send n frames with id b[1..4] and a counter payload, optionally
+         * b[7..8] microseconds apart (Renode delivers a burst instantly,
+         * faster than a real bus, so the RX FIFO of the far node fills). */
         const uint32_t n = (len >= 7U) ? bm_get_le16(&b[5]) : 100U;
+        const uint32_t gap_us = (len >= 9U) ? bm_get_le16(&b[7]) : 0U;
         const uint32_t idv = (len >= 5U) ? bm_get_le32(&b[1]) : 0x180U;
         uint32_t sent = 0U;
         for (uint32_t i = 0U; i < n; i++) {
@@ -487,6 +496,9 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
                 }
             }
             sent++;
+            if (gap_us != 0U) {
+                bm_delay_us(gap_us);
+            }
         }
         bm_put_le32(r, sent);
         *rl = 4U;

@@ -83,14 +83,20 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
     BM_CLR(BM_SYSTICK->CTRL, BM_SYSTICK_CTRL_TICKINT);
     BM_SET(BM_SCB->SCR, BM_SCB_SCR_SLEEPDEEP);
     s_stats.stops++;
+    /* PRIMASK set: a pending interrupt still ends WFI, but its handler waits
+     * until the clocks are restored and the wake source has been read. Without
+     * this the RTC wake-up handler cleared EXTI PR22 before the driver looked,
+     * and every wake reported no source (found in Renode, RN-PWR-01). */
+    const uint32_t prim = bm_crit_enter_all();
     bm_dsb();
     bm_wfi();
     BM_CLR(BM_SCB->SCR, BM_SCB_SCR_SLEEPDEEP);
-    BM_WR(BM_SYSTICK->CTRL, systick);
 
     /* Woken on HSI: restore HSE, PLL and the bus clocks (BM-CLK-07). */
     const bm_err_t err = bm_clock_restore_after_stop();
     const uint32_t pr = BM_RD(BM_EXTI->PR) & lines;
+    BM_WR(BM_SYSTICK->CTRL, systick);
+    bm_crit_exit_all(prim);
     uint32_t by = 0U;
     if ((pr & BM_BIT(22)) != 0U) {
         by |= (uint32_t)BM_WAKE_RTC;
