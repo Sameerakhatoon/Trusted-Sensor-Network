@@ -22,8 +22,15 @@ void tearDown(void)
 {
 }
 
-static const bm_dma_cfg_t k_m2m = {.ctrl = 2U, .stream = 1U, .channel = 0U, .dir = BM_DMA_M2M, .minc = true,
-                                   .pinc = true, .psize = 4U, .msize = 4U, .priority = 1U};
+static const bm_dma_cfg_t k_m2m = {.ctrl = 2U,
+                                   .stream = 1U,
+                                   .channel = 0U,
+                                   .dir = BM_DMA_M2M,
+                                   .minc = true,
+                                   .pinc = true,
+                                   .psize = 4U,
+                                   .msize = 4U,
+                                   .priority = 1U};
 
 /* UT-DMA-01: disable, wait EN, clear flags, PAR, M0AR, NDTR, FCR, CR. */
 static void test_UT_DMA_01_order(void)
@@ -31,7 +38,7 @@ static void test_UT_DMA_01_order(void)
     uint32_t src[4] = {1, 2, 3, 4};
     TEST_ASSERT_EQUAL(BM_OK, bm_dma_config(&k_m2m, src, s_buf, 4U, NULL, NULL));
     const uint32_t seq[] = {S1 + 0x00U, BM_DMA2_BASE + 0x08U, S1 + 0x08U, S1 + 0x0CU,
-                            S1 + 0x04U, S1 + 0x14U, S1 + 0x00U};
+                            S1 + 0x04U, S1 + 0x14U,           S1 + 0x00U};
     size_t from = 0;
     for (size_t i = 0; i < sizeof seq / sizeof seq[0]; i++) {
         const long at = bm_fake_log_find(from, seq[i], 0, 0);
@@ -62,8 +69,15 @@ static void test_UT_DMA_01_table(void)
 /* UT-DMA-02: a controller that drops CIRC and HTIE is detected. */
 static void test_UT_DMA_02_readback(void)
 {
-    const bm_dma_cfg_t c = {.ctrl = 1U, .stream = 5U, .channel = 4U, .dir = BM_DMA_P2M, .circular = true,
-                            .minc = true, .psize = 1U, .msize = 1U, .half_irq = true};
+    const bm_dma_cfg_t c = {.ctrl = 1U,
+                            .stream = 5U,
+                            .channel = 4U,
+                            .dir = BM_DMA_P2M,
+                            .circular = true,
+                            .minc = true,
+                            .psize = 1U,
+                            .msize = 1U,
+                            .half_irq = true};
     TEST_ASSERT_EQUAL(BM_OK, bm_dma_config(&c, (volatile void *)0x40004404UL, s_buf, 8U, NULL, NULL));
     g_test_hw.dma_drop_mode = true;
     TEST_ASSERT_EQUAL(BM_ERR_HW, bm_dma_config(&c, (volatile void *)0x40004404UL, s_buf, 8U, NULL, NULL));

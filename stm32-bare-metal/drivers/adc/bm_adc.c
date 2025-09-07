@@ -13,12 +13,12 @@
 #include "bm_sys.h"
 #include "bm_tim.h"
 
-#define DMA_CTRL 2U
+#define DMA_CTRL   2U
 #define DMA_STREAM 4U
-#define DMA_CH 0U
-#define CH_TEMP 16U
-#define CH_VREF 17U
-#define CH_EXT 1U
+#define DMA_CH     0U
+#define CH_TEMP    16U
+#define CH_VREF    17U
+#define CH_EXT     1U
 
 static uint16_t s_buf[3] __attribute__((section(".dma_bss"), aligned(4)));
 static bm_adc_cb_t s_cb;
@@ -112,8 +112,15 @@ static void dma_cb(bm_dma_event_t ev, void *ctx)
 
 static bm_err_t start_dma(void)
 {
-    const bm_dma_cfg_t c = {.ctrl = DMA_CTRL, .stream = DMA_STREAM, .channel = DMA_CH, .dir = BM_DMA_P2M,
-                            .circular = true, .minc = true, .psize = 2U, .msize = 2U, .priority = 1U};
+    const bm_dma_cfg_t c = {.ctrl = DMA_CTRL,
+                            .stream = DMA_STREAM,
+                            .channel = DMA_CH,
+                            .dir = BM_DMA_P2M,
+                            .circular = true,
+                            .minc = true,
+                            .psize = 2U,
+                            .msize = 2U,
+                            .priority = 1U};
     bm_err_t err = bm_dma_config(&c, &BM_ADC1->DR, s_buf, 3U, dma_cb, NULL);
     s_circular = (err == BM_OK);
     if (err == BM_ERR_HW) {
@@ -150,8 +157,8 @@ bm_err_t bm_adc_init(uint16_t rate_hz, bm_adc_cb_t cb, void *ctx)
     BM_WR(BM_ADC1->CR1, BM_ADC_CR1_SCAN | BM_ADC_CR1_OVRIE);
     /* External trigger TIM8 TRGO (EXTSEL 1110), rising edge (EXTEN 01),
      * DMA with DDS so requests continue in circular mode. */
-    BM_WR(BM_ADC1->CR2, BM_FIELD(0xEU, BM_ADC_CR2_EXTSEL_Pos) | BM_FIELD(1U, BM_ADC_CR2_EXTEN_Pos) |
-                            BM_ADC_CR2_DMA | BM_ADC_CR2_DDS);
+    BM_WR(BM_ADC1->CR2,
+          BM_FIELD(0xEU, BM_ADC_CR2_EXTSEL_Pos) | BM_FIELD(1U, BM_ADC_CR2_EXTEN_Pos) | BM_ADC_CR2_DMA | BM_ADC_CR2_DDS);
     bm_err_t err = bm_dma_irq_enable(DMA_CTRL, DMA_STREAM, BM_PRIO_ADC_DMA);
     if (err == BM_OK) {
         err = bm_nvic_enable(BM_IRQ_ADC, BM_PRIO_ADC_DMA);

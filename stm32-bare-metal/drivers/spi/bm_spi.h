@@ -28,13 +28,13 @@
 #include "bm_pins.h"
 
 #define BM_SPI_POLL_MAX 8U
-#define BM_SPI_DMA_MAX 64U
+#define BM_SPI_DMA_MAX  64U
 
 typedef struct {
     bm_port_t cs_port;
     uint8_t cs_pin;
-    uint8_t cpol, cpha;   /* LIS3DSH and LIS302DL: mode 3 */
-    uint16_t br_div;      /* 2, 4, 8, ... 256 */
+    uint8_t cpol, cpha; /* LIS3DSH and LIS302DL: mode 3 */
+    uint16_t br_div;    /* 2, 4, 8, ... 256 */
     uint8_t cs_setup_us;
     uint8_t cs_hold_us;
 } bm_spi_dev_t;
@@ -66,8 +66,8 @@ bm_err_t bm_spi_xfer(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, si
                      void *ctx) BM_MUST_CHECK;
 /* As bm_spi_xfer, with force_dma = true to use the DMA path for any length
  * (the accelerometer's 7-byte data-ready burst, BM-ACC-04). */
-bm_err_t bm_spi_xfer_ex(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb,
-                        void *ctx, bool force_dma) BM_MUST_CHECK;
+bm_err_t bm_spi_xfer_ex(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb, void *ctx,
+                        bool force_dma) BM_MUST_CHECK;
 bool bm_spi_busy(void);
 void bm_spi_get_stats(bm_spi_stats_t *out);
 

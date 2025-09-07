@@ -47,8 +47,7 @@ static uint32_t cycles_per_us(void)
     return (c == 0U) ? 1U : c;
 }
 
-bm_err_t bm_wait_reg(const volatile uint32_t *reg, uint32_t mask, uint32_t expected,
-                     uint32_t timeout_us)
+bm_err_t bm_wait_reg(const volatile uint32_t *reg, uint32_t mask, uint32_t expected, uint32_t timeout_us)
 {
     const uint32_t start = bm_dwt_cycles();
     const uint32_t limit = timeout_us * cycles_per_us();
@@ -112,8 +111,8 @@ _Noreturn void bm_sys_reset(bm_swreset_reason_t reason)
 {
     bm_bkp_write(BM_BKP_REG_RESET_REASON, BM_RESET_REASON_MARK | (uint32_t)reason);
     bm_dsb();
-    BM_WR(BM_SCB->AIRCR, BM_SCB_AIRCR_VECTKEY | (BM_RD(BM_SCB->AIRCR) & BM_SCB_AIRCR_PRIGROUP_Msk) |
-                             BM_SCB_AIRCR_SYSRESETREQ);
+    BM_WR(BM_SCB->AIRCR,
+          BM_SCB_AIRCR_VECTKEY | (BM_RD(BM_SCB->AIRCR) & BM_SCB_AIRCR_PRIGROUP_Msk) | BM_SCB_AIRCR_SYSRESETREQ);
     bm_dsb();
     for (;;) {
         bm_nop();

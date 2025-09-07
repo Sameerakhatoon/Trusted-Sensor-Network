@@ -26,8 +26,8 @@
 
 #include "bm_err.h"
 
-#define BM_CAN_TXQ_LEN 32U
-#define BM_CAN_RXQ_LEN 64U
+#define BM_CAN_TXQ_LEN     32U
+#define BM_CAN_RXQ_LEN     64U
 #define BM_CAN_MAX_FILTERS 14U
 
 typedef struct {

@@ -11,11 +11,11 @@
 #include "bm_regs.h"
 #include "bm_sys.h"
 
-#define RX_CTRL 2U
-#define RX_STREAM 2U
-#define TX_CTRL 2U
-#define TX_STREAM 3U
-#define DMA_CH 3U
+#define RX_CTRL         2U
+#define RX_STREAM       2U
+#define TX_CTRL         2U
+#define TX_STREAM       3U
+#define DMA_CH          3U
 #define FLAG_TIMEOUT_US 200U
 
 static volatile bool s_busy;
@@ -48,7 +48,7 @@ bm_err_t bm_spi_init(void)
     BM_WR(BM_SPI1->CR1, 0U);
     BM_WR(BM_SPI1->CR2, 0U);
     s_busy = false;
-    memset(&s_stats, 0, sizeof s_stats);
+    (void)memset(&s_stats, 0, sizeof s_stats);
     bm_err_t err = bm_dma_irq_enable(RX_CTRL, RX_STREAM, BM_PRIO_SENSOR);
     if (err == BM_OK) {
         err = bm_dma_irq_enable(TX_CTRL, TX_STREAM, BM_PRIO_SENSOR);
@@ -158,7 +158,7 @@ static void dma_done(bm_err_t st)
     bm_ignore(bm_dma_stop(RX_CTRL, RX_STREAM));
     st = finish(dev, st);
     if ((s_rx_user != NULL) && (st == BM_OK)) {
-        memcpy(s_rx_user, s_dma_rx, s_len);
+        (void)memcpy(s_rx_user, s_dma_rx, s_len);
     }
     bm_spi_cb_t cb = s_cb;
     void *ctx = s_ctx;
@@ -182,14 +182,26 @@ static void rx_dma_cb(bm_dma_event_t ev, void *ctx)
 
 static bm_err_t start_dma(const uint8_t *tx, size_t len)
 {
-    const bm_dma_cfg_t rxc = {.ctrl = RX_CTRL, .stream = RX_STREAM, .channel = DMA_CH, .dir = BM_DMA_P2M,
-                              .minc = true, .psize = 1U, .msize = 1U, .priority = 2U};
-    const bm_dma_cfg_t txc = {.ctrl = TX_CTRL, .stream = TX_STREAM, .channel = DMA_CH, .dir = BM_DMA_M2P,
-                              .minc = true, .psize = 1U, .msize = 1U, .priority = 2U};
+    const bm_dma_cfg_t rxc = {.ctrl = RX_CTRL,
+                              .stream = RX_STREAM,
+                              .channel = DMA_CH,
+                              .dir = BM_DMA_P2M,
+                              .minc = true,
+                              .psize = 1U,
+                              .msize = 1U,
+                              .priority = 2U};
+    const bm_dma_cfg_t txc = {.ctrl = TX_CTRL,
+                              .stream = TX_STREAM,
+                              .channel = DMA_CH,
+                              .dir = BM_DMA_M2P,
+                              .minc = true,
+                              .psize = 1U,
+                              .msize = 1U,
+                              .priority = 2U};
     if (tx != NULL) {
-        memcpy(s_dma_tx, tx, len);
+        (void)memcpy(s_dma_tx, tx, len);
     } else {
-        memset(s_dma_tx, 0, len);
+        (void)memset(s_dma_tx, 0, len);
     }
     bm_err_t err = bm_dma_config(&rxc, &BM_SPI1->DR, s_dma_rx, (uint16_t)len, rx_dma_cb, NULL);
     if (err == BM_OK) {
@@ -217,14 +229,13 @@ static void blocking_cb(bm_err_t st, void *ctx)
     s_blocking_done = true;
 }
 
-bm_err_t bm_spi_xfer(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb,
-                     void *ctx)
+bm_err_t bm_spi_xfer(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb, void *ctx)
 {
     return bm_spi_xfer_ex(dev, tx, rx, len, cb, ctx, false);
 }
 
-bm_err_t bm_spi_xfer_ex(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb,
-                        void *ctx, bool force_dma)
+bm_err_t bm_spi_xfer_ex(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx, size_t len, bm_spi_cb_t cb, void *ctx,
+                        bool force_dma)
 {
     if ((dev == NULL) || (len == 0U) || (len > BM_SPI_DMA_MAX)) {
         return BM_ERR_BADARG;

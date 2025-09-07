@@ -51,7 +51,7 @@ static bm_err_t read_regs(uint8_t reg, uint8_t *out, size_t n)
     tx[0] = (uint8_t)(BM_ACC_READ | reg);
     const bm_err_t err = s_bus->xfer(tx, rx, n + 1U);
     if (err == BM_OK) {
-        memcpy(out, &rx[1], n);
+        (void)memcpy(out, &rx[1], n);
     } else {
         s_stats.bus_errors++;
     }
@@ -237,7 +237,7 @@ void bm_acc_on_drdy(void)
     if ((s_bus == NULL) || (s_type == BM_ACC_NONE) || (s_type == BM_ACC_UNKNOWN)) {
         return;
     }
-    memset(s_burst_tx, 0, sizeof s_burst_tx);
+    (void)memset(s_burst_tx, 0, sizeof s_burst_tx);
     s_burst_tx[0] = (s_type == BM_ACC_LIS3DSH) ? (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L)
                                                : (uint8_t)(BM_ACC_READ | BM_ACC_LIS302DL_MULTI | 0x28U);
     if (s_bus->xfer_async != NULL) {

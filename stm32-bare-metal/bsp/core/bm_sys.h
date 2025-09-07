@@ -33,8 +33,7 @@ uint32_t bm_dwt_cycles(void);
 /* Wait until (*reg & mask) == expected, bounded by timeout_us measured on the
  * cycle counter, with an iteration cap as a second bound in case the counter
  * is not running. Returns BM_OK or BM_ERR_TIMEOUT. */
-bm_err_t bm_wait_reg(const volatile uint32_t *reg, uint32_t mask, uint32_t expected,
-                     uint32_t timeout_us) BM_MUST_CHECK;
+bm_err_t bm_wait_reg(const volatile uint32_t *reg, uint32_t mask, uint32_t expected, uint32_t timeout_us) BM_MUST_CHECK;
 
 /* Busy-wait (BM-TIME-05). Accurate to 1 us plus call overhead on silicon. */
 void bm_delay_us(uint32_t us);

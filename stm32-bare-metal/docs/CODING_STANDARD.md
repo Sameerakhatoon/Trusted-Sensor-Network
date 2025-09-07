@@ -30,3 +30,15 @@ Style and naming follow the Barr Group Embedded C Coding Standard (BARR-C:2018).
 | 15.1 (goto) | none at present | Allowed for single-exit cleanup in at most two drivers; none uses it yet. |
 | 21.6 (stdio) | host tools and tests only | Firmware has no stdio (ADR-010). |
 | 8.7, 8.9 (internal linkage) | interrupt handlers and symbols referenced from assembly | Handlers are found by name through the vector table. |
+
+## The MISRA subset checked in CI (SA-CPPC-01)
+
+`tools/static_analysis.sh` runs cppcheck 2.13 with the MISRA C:2012 addon and fails on any finding that `tools/cppcheck-suppressions.txt` does not cover. Every suppression there carries its reason. In short:
+
+- Adopted and enforced: all mandatory and required rules cppcheck checks, except those listed below, including 17.7 (results are used, or discarded through `bm_ignore()` or a `(void)` cast), 13.4 (no assignment in a controlling expression), 14.3, 15.6, 16.x, 17.2, 21.3.
+- Not adopted: the essential type model (Rules 10.1 to 10.8), Rule 1.4 (C11 features used on purpose: `_Static_assert`, `_Noreturn`, `_Generic`), and the advisory rules 2.3, 2.4, 2.7, 5.9, 8.11, 11.5, 11.9, 12.1, 12.3, 13.3, 15.4, 15.5, 17.8, 18.4, 20.10, 21.1. Moving to the essential type model is future work; host tests under UBSan cover the conversions it targets.
+- Recorded deviations of required rules: 11.4 and 11.6 (register addresses and linker symbols), 19.2 (vector table union), 20.5 and 20.7 (X-macros and macros taking a type), 8.5 and 8.6 (handlers declared beside their definitions, linker symbols), 17.1 (stdarg in `bm_fmt.c` only), 14.2 (format pointer stepped in the loop body in `bm_fmt.c`), 21.15 (`memcpy` between byte buffers and packed records in the flash driver and the log ring).
+
+clang-tidy (SA-TIDY-01) runs the bugprone, cert and readability checks in `.clang-tidy`, with three checks off: `casting-through-void` (the repo converts byte buffers to records through `void *` on purpose, to avoid `-Wcast-align` traps), `not-null-terminated-result` (binary records, not strings) and `implicit-widening-of-multiplication-result` (a 64-bit host artifact). The startup file is target-only and is not analysed in the host configuration.
+
+Current result: 0 cppcheck findings, 0 clang-tidy findings.

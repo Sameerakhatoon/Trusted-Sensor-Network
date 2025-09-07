@@ -24,8 +24,7 @@ static size_t sink(const void *d, size_t n)
     return n;
 }
 
-static bm_err_t h_echo(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                       size_t *rl)
+static bm_err_t h_echo(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;

@@ -64,11 +64,11 @@ const bm_gpio_cfg_t *bm_board_pin(bm_pin_id_t id);
 int bm_board_check_pins(const bm_board_pin_t *pins, size_t n);
 
 /* Accelerometer variants by WHO_AM_I (section 4.2). */
-#define BM_ACC_WHOAMI_LIS3DSH 0x3FU
+#define BM_ACC_WHOAMI_LIS3DSH  0x3FU
 #define BM_ACC_WHOAMI_LIS302DL 0x3BU
 
 /* CS43L22 audio DAC on I2C1 (7-bit address 0x4A), held in reset on PD4. */
 #define BM_CS43L22_ADDR7 0x4AU
-#define BM_BME280_ADDR7 0x76U
+#define BM_BME280_ADDR7  0x76U
 
 #endif /* BM_MB997_H */

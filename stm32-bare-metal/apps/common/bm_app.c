@@ -115,12 +115,12 @@ bm_err_t bm_app_init(const bm_app_cfg_t *cfg)
     const uint32_t idcode = bm_sys_idcode();
     bm_app_print("\r\nstm32-bare-metal %s build %02x%02x%02x%02x%02x%02x%02x%02x dev %03x rev %04x reset %s csr "
                  "%08x clk %u boot %u crashes %u%s\r\n",
-                 BM_VERSION_STRING, id[0], id[1], id[2], id[3], id[4], id[5], id[6], id[7],
-                 (unsigned)(idcode & 0xFFFU), (unsigned)(idcode >> 16), bm_reset_cause_name(b->cause),
-                 (unsigned)b->raw_csr, (unsigned)bm_clock_status(), (unsigned)b->boot_count,
-                 (unsigned)b->crash_count, b->safe_mode ? " SAFE-MODE" : "");
-    BM_LOG(BM_LOG_INFO, "boot reset=%d csr=%x sw=%d crashes=%d", (int32_t)b->cause, b->raw_csr,
-           (int32_t)b->sw_reason, (int32_t)b->crash_count);
+                 BM_VERSION_STRING, id[0], id[1], id[2], id[3], id[4], id[5], id[6], id[7], (unsigned)(idcode & 0xFFFU),
+                 (unsigned)(idcode >> 16), bm_reset_cause_name(b->cause), (unsigned)b->raw_csr,
+                 (unsigned)bm_clock_status(), (unsigned)b->boot_count, (unsigned)b->crash_count,
+                 b->safe_mode ? " SAFE-MODE" : "");
+    BM_LOG(BM_LOG_INFO, "boot reset=%d csr=%x sw=%d crashes=%d", (int32_t)b->cause, b->raw_csr, (int32_t)b->sw_reason,
+           (int32_t)b->crash_count);
     if (derr != BM_OK) {
         BM_LOG(BM_LOG_WARN, "crash ring store failed %d", (int32_t)derr);
     }

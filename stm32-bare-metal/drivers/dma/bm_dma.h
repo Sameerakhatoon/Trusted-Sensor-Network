@@ -26,9 +26,9 @@ typedef enum { BM_DMA_EV_HALF = 0, BM_DMA_EV_DONE = 1, BM_DMA_EV_ERROR = 2 } bm_
 typedef void (*bm_dma_cb_t)(bm_dma_event_t ev, void *ctx);
 
 typedef struct {
-    uint8_t ctrl;     /* 1 or 2 */
-    uint8_t stream;   /* 0 to 7 */
-    uint8_t channel;  /* 0 to 7 */
+    uint8_t ctrl;    /* 1 or 2 */
+    uint8_t stream;  /* 0 to 7 */
+    uint8_t channel; /* 0 to 7 */
     bm_dma_dir_t dir;
     bool circular;
     bool minc;
@@ -72,8 +72,8 @@ bm_err_t bm_dma_check_addr(bm_dma_dir_t dir, uintptr_t periph, uintptr_t mem);
  * then PAR, M0AR, NDTR, FCR, CR. The CR value is read back and BM_ERR_HW is
  * returned if CIRC or HTIE did not stick (BM-DMA-03). For BM_DMA_M2M, periph
  * is the source address. The stream is left disabled. */
-bm_err_t bm_dma_config(const bm_dma_cfg_t *c, volatile void *periph, void *mem, uint16_t count,
-                       bm_dma_cb_t cb, void *ctx) BM_MUST_CHECK;
+bm_err_t bm_dma_config(const bm_dma_cfg_t *c, volatile void *periph, void *mem, uint16_t count, bm_dma_cb_t cb,
+                       void *ctx) BM_MUST_CHECK;
 bm_err_t bm_dma_start(uint8_t ctrl, uint8_t stream) BM_MUST_CHECK;
 bm_err_t bm_dma_stop(uint8_t ctrl, uint8_t stream);
 /* Restart a configured, disabled (or completed) stream with a new memory

@@ -70,10 +70,8 @@ bm_err_t bm_mpu_init(const bm_mpu_layout_t *layout)
 #endif
     }
     bm_mpu_region_t r[7];
-    bm_err_t err = BM_OK;
-    err = (err == BM_OK) ? bm_mpu_encode(BM_MPU_REGION_FLASH, BM_FLASH_BASE_ADDR, BM_FLASH_SIZE, BM_MPU_AP_RO, false,
-                                         BM_MPU_MEM_NORMAL_WT, false, &r[0])
-                         : err;
+    bm_err_t err = bm_mpu_encode(BM_MPU_REGION_FLASH, BM_FLASH_BASE_ADDR, BM_FLASH_SIZE, BM_MPU_AP_RO, false,
+                                 BM_MPU_MEM_NORMAL_WT, false, &r[0]);
     err = (err == BM_OK) ? bm_mpu_encode(BM_MPU_REGION_SRAM, BM_SRAM1_BASE_ADDR, 0x20000UL, BM_MPU_AP_FULL, true,
                                          BM_MPU_MEM_NORMAL_WB, true, &r[1])
                          : err;
@@ -86,9 +84,9 @@ bm_err_t bm_mpu_init(const bm_mpu_layout_t *layout)
     err = (err == BM_OK) ? bm_mpu_encode(BM_MPU_REGION_RAMFUNC, l.ramfunc_base, 1024U, BM_MPU_AP_RO, false,
                                          BM_MPU_MEM_NORMAL_WB, true, &r[4])
                          : err;
-    err = (err == BM_OK) ? bm_mpu_encode(BM_MPU_REGION_NULL, 0U, 1024U, BM_MPU_AP_NONE, true, BM_MPU_MEM_STRONG,
-                                         false, &r[5])
-                         : err;
+    err = (err == BM_OK)
+              ? bm_mpu_encode(BM_MPU_REGION_NULL, 0U, 1024U, BM_MPU_AP_NONE, true, BM_MPU_MEM_STRONG, false, &r[5])
+              : err;
     err = (err == BM_OK) ? bm_mpu_encode(BM_MPU_REGION_GUARD, l.guard_base, 256U, BM_MPU_AP_NONE, true,
                                          BM_MPU_MEM_NORMAL_WB, false, &r[6])
                          : err;

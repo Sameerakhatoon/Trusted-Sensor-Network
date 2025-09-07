@@ -44,16 +44,15 @@ __attribute__((always_inline)) static inline void bm_reg_write(volatile uint32_t
 
 #endif
 
-#define BM_RD(reg) bm_reg_read(&(reg))
-#define BM_WR(reg, value) bm_reg_write(&(reg), (uint32_t)(value))
-#define BM_SET(reg, mask) BM_WR((reg), BM_RD(reg) | (uint32_t)(mask))
-#define BM_CLR(reg, mask) BM_WR((reg), BM_RD(reg) & ~(uint32_t)(mask))
-#define BM_MOD(reg, clear_mask, set_mask) \
-    BM_WR((reg), (BM_RD(reg) & ~(uint32_t)(clear_mask)) | (uint32_t)(set_mask))
+#define BM_RD(reg)                        bm_reg_read(&(reg))
+#define BM_WR(reg, value)                 bm_reg_write(&(reg), (uint32_t)(value))
+#define BM_SET(reg, mask)                 BM_WR((reg), BM_RD(reg) | (uint32_t)(mask))
+#define BM_CLR(reg, mask)                 BM_WR((reg), BM_RD(reg) & ~(uint32_t)(mask))
+#define BM_MOD(reg, clear_mask, set_mask) BM_WR((reg), (BM_RD(reg) & ~(uint32_t)(clear_mask)) | (uint32_t)(set_mask))
 
 /* Field helpers: BM_FIELD(value, pos) places value at bit pos. */
-#define BM_BIT(n) (1UL << (n))
-#define BM_FIELD(value, pos) ((uint32_t)(value) << (pos))
+#define BM_BIT(n)                          (1UL << (n))
+#define BM_FIELD(value, pos)               ((uint32_t)(value) << (pos))
 #define BM_GETFIELD(reg_value, pos, width) (((reg_value) >> (pos)) & ((1UL << (width)) - 1UL))
 
 #endif /* BM_REG_H */

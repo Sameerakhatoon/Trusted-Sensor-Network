@@ -122,7 +122,7 @@ static void test_UT_ACC_02_conversion(void)
     TEST_ASSERT_EQUAL_INT16(1966, bm_acc_lis3dsh_mg(32767)); /* full scale near 2 g */
     TEST_ASSERT_EQUAL_INT16(-1966, bm_acc_lis3dsh_mg(-32768));
     TEST_ASSERT_EQUAL_INT16(18, bm_acc_lis302dl_mg(1));
-    TEST_ASSERT_EQUAL_INT16(2286, bm_acc_lis302dl_mg(127));  /* +2.3 g */
+    TEST_ASSERT_EQUAL_INT16(2286, bm_acc_lis302dl_mg(127)); /* +2.3 g */
     TEST_ASSERT_EQUAL_INT16(-2304, bm_acc_lis302dl_mg(-128));
 }
 

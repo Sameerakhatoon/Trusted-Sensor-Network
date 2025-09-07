@@ -9,9 +9,9 @@
 #include "bm_regs.h"
 #include "bm_sys.h"
 
-#define LSE_TIMEOUT_US 2000000UL
+#define LSE_TIMEOUT_US  2000000UL
 #define INIT_TIMEOUT_US 10000UL
-#define RSF_TIMEOUT_US 50000UL
+#define RSF_TIMEOUT_US  50000UL
 
 static uint32_t s_lsi_hz = 32000UL;
 static bm_rtc_src_t s_src;
@@ -263,8 +263,8 @@ bm_err_t bm_rtc_alarm_a(uint8_t h, uint8_t m, uint8_t s)
     bm_err_t err = bm_wait_reg(&BM_RTC->ISR, BM_RTC_ISR_ALRAWF, BM_RTC_ISR_ALRAWF, INIT_TIMEOUT_US);
     if (err == BM_OK) {
         /* MSK4 = 1: the date is ignored, so the alarm fires every day. */
-        BM_WR(BM_RTC->ALRMAR, BM_BIT(31) | ((uint32_t)bm_bin_to_bcd(h) << 16) | ((uint32_t)bm_bin_to_bcd(m) << 8) |
-                                  bm_bin_to_bcd(s));
+        BM_WR(BM_RTC->ALRMAR,
+              BM_BIT(31) | ((uint32_t)bm_bin_to_bcd(h) << 16) | ((uint32_t)bm_bin_to_bcd(m) << 8) | bm_bin_to_bcd(s));
         BM_SET(BM_RTC->CR, BM_RTC_CR_ALRAE | BM_RTC_CR_ALRAIE);
     }
     wp_lock();

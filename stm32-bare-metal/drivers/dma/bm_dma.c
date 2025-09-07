@@ -12,12 +12,9 @@
 #define DMA_EN_TIMEOUT_US 100U
 
 const bm_dma_assign_t g_bm_dma_assign[BM_DMA_REQ_COUNT] = {
-    [BM_DMA_REQ_USART2_RX] = {"USART2_RX", 1U, 5U, 4U},
-    [BM_DMA_REQ_USART2_TX] = {"USART2_TX", 1U, 6U, 4U},
-    [BM_DMA_REQ_SPI1_RX] = {"SPI1_RX", 2U, 2U, 3U},
-    [BM_DMA_REQ_SPI1_TX] = {"SPI1_TX", 2U, 3U, 3U},
-    [BM_DMA_REQ_ADC1] = {"ADC1", 2U, 4U, 0U},
-    [BM_DMA_REQ_MEM2MEM] = {"MEM2MEM", 2U, 1U, 0U},
+    [BM_DMA_REQ_USART2_RX] = {"USART2_RX", 1U, 5U, 4U}, [BM_DMA_REQ_USART2_TX] = {"USART2_TX", 1U, 6U, 4U},
+    [BM_DMA_REQ_SPI1_RX] = {"SPI1_RX", 2U, 2U, 3U},     [BM_DMA_REQ_SPI1_TX] = {"SPI1_TX", 2U, 3U, 3U},
+    [BM_DMA_REQ_ADC1] = {"ADC1", 2U, 4U, 0U},           [BM_DMA_REQ_MEM2MEM] = {"MEM2MEM", 2U, 1U, 0U},
 };
 
 typedef struct {
@@ -105,8 +102,8 @@ static uint32_t read_flags(bm_dma_regs_t *d, uint8_t stream)
 bm_err_t bm_dma_config(const bm_dma_cfg_t *c, volatile void *periph, void *mem, uint16_t count, bm_dma_cb_t cb,
                        void *ctx)
 {
-    if ((c == 0) || (c->ctrl < 1U) || (c->ctrl > 2U) || (c->stream > 7U) || (c->channel > 7U) ||
-        (c->priority > 3U) || (count == 0U)) {
+    if ((c == 0) || (c->ctrl < 1U) || (c->ctrl > 2U) || (c->stream > 7U) || (c->channel > 7U) || (c->priority > 3U) ||
+        (count == 0U)) {
         return BM_ERR_BADARG;
     }
     if ((c->dir == BM_DMA_M2M) && ((c->ctrl != 2U) || c->circular)) {
@@ -137,9 +134,8 @@ bm_err_t bm_dma_config(const bm_dma_cfg_t *c, volatile void *periph, void *mem, 
     /* 7. Control register, stream still disabled. */
     uint32_t cr = BM_FIELD(c->channel, BM_DMA_SCR_CHSEL_Pos) | BM_FIELD(c->priority, BM_DMA_SCR_PL_Pos) |
                   BM_FIELD(size_code(c->msize), BM_DMA_SCR_MSIZE_Pos) |
-                  BM_FIELD(size_code(c->psize), BM_DMA_SCR_PSIZE_Pos) |
-                  BM_FIELD((uint32_t)c->dir, BM_DMA_SCR_DIR_Pos) | BM_DMA_SCR_TCIE | BM_DMA_SCR_TEIE |
-                  BM_DMA_SCR_DMEIE;
+                  BM_FIELD(size_code(c->psize), BM_DMA_SCR_PSIZE_Pos) | BM_FIELD((uint32_t)c->dir, BM_DMA_SCR_DIR_Pos) |
+                  BM_DMA_SCR_TCIE | BM_DMA_SCR_TEIE | BM_DMA_SCR_DMEIE;
     if (c->minc) {
         cr |= BM_DMA_SCR_MINC;
     }

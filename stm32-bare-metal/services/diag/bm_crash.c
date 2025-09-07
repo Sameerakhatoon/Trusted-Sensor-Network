@@ -15,7 +15,7 @@ static bool in_range(uintptr_t a, uintptr_t len, uintptr_t lo, uintptr_t hi)
 void bm_crash_build(bm_crash_record_v1 *r, const uint32_t *frame, uintptr_t frame_addr, uint32_t exc_return,
                     uint32_t reason_flags, const bm_crash_ctx_t *ctx)
 {
-    memset(r, 0, sizeof *r);
+    (void)memset(r, 0, sizeof *r);
     r->magic = BM_CRASH_MAGIC;
     r->version = BM_CRASH_VERSION;
     r->size = (uint32_t)sizeof *r;
@@ -35,7 +35,7 @@ void bm_crash_build(bm_crash_record_v1 *r, const uint32_t *frame, uintptr_t fram
     r->mmfar = ((ctx->cfsr & BM_CFSR_MMARVALID) != 0U) ? ctx->mmfar : 0U;
     r->bfar = ((ctx->cfsr & BM_CFSR_BFARVALID) != 0U) ? ctx->bfar : 0U;
     if (ctx->build_id != NULL) {
-        memcpy(r->build_id, ctx->build_id, sizeof r->build_id);
+        (void)memcpy(r->build_id, ctx->build_id, sizeof r->build_id);
     }
 
     /* EXC_RETURN bit 4 = 0: the hardware stacked an extended frame with FPU
@@ -63,7 +63,7 @@ void bm_crash_build(bm_crash_record_v1 *r, const uint32_t *frame, uintptr_t fram
     }
     if (!valid) {
         r->flags |= BM_CRASH_FLAG_FRAME_INVALID;
-        memcpy(r->context, "?", 2U);
+        (void)memcpy(r->context, "?", 2U);
         return;
     }
     r->r0 = frame[0];
@@ -78,11 +78,11 @@ void bm_crash_build(bm_crash_record_v1 *r, const uint32_t *frame, uintptr_t fram
     /* Context: the exception number the code was in when it faulted. */
     const uint32_t ipsr = r->xpsr & 0x1FFU;
     if (ipsr == 0U) {
-        memcpy(r->context, "main", 5U);
+        (void)memcpy(r->context, "main", 5U);
     } else {
         const char *pre = (ipsr >= BM_EXC_IRQ0) ? "irq " : "exc ";
         const uint32_t n = (ipsr >= BM_EXC_IRQ0) ? (ipsr - BM_EXC_IRQ0) : ipsr;
-        memcpy(r->context, pre, 4U);
+        (void)memcpy(r->context, pre, 4U);
         r->context[4] = (char)('0' + (char)((n / 100U) % 10U));
         r->context[5] = (char)('0' + (char)((n / 10U) % 10U));
         r->context[6] = (char)('0' + (char)(n % 10U));
@@ -125,12 +125,24 @@ typedef struct {
 } bit_name_t;
 
 static const bit_name_t s_cfsr_names[] = {
-    {BM_CFSR_IACCVIOL, "IACCVIOL"},   {BM_CFSR_DACCVIOL, "DACCVIOL"},   {BM_CFSR_MUNSTKERR, "MUNSTKERR"},
-    {BM_CFSR_MSTKERR, "MSTKERR"},     {BM_CFSR_MLSPERR, "MLSPERR"},     {BM_CFSR_MMARVALID, "MMARVALID"},
-    {BM_CFSR_IBUSERR, "IBUSERR"},     {BM_CFSR_PRECISERR, "PRECISERR"}, {BM_CFSR_IMPRECISERR, "IMPRECISERR"},
-    {BM_CFSR_UNSTKERR, "UNSTKERR"},   {BM_CFSR_STKERR, "STKERR"},       {BM_CFSR_LSPERR, "LSPERR"},
-    {BM_CFSR_BFARVALID, "BFARVALID"}, {BM_CFSR_UNDEFINSTR, "UNDEFINSTR"}, {BM_CFSR_INVSTATE, "INVSTATE"},
-    {BM_CFSR_INVPC, "INVPC"},         {BM_CFSR_NOCP, "NOCP"},           {BM_CFSR_UNALIGNED, "UNALIGNED"},
+    {BM_CFSR_IACCVIOL, "IACCVIOL"},
+    {BM_CFSR_DACCVIOL, "DACCVIOL"},
+    {BM_CFSR_MUNSTKERR, "MUNSTKERR"},
+    {BM_CFSR_MSTKERR, "MSTKERR"},
+    {BM_CFSR_MLSPERR, "MLSPERR"},
+    {BM_CFSR_MMARVALID, "MMARVALID"},
+    {BM_CFSR_IBUSERR, "IBUSERR"},
+    {BM_CFSR_PRECISERR, "PRECISERR"},
+    {BM_CFSR_IMPRECISERR, "IMPRECISERR"},
+    {BM_CFSR_UNSTKERR, "UNSTKERR"},
+    {BM_CFSR_STKERR, "STKERR"},
+    {BM_CFSR_LSPERR, "LSPERR"},
+    {BM_CFSR_BFARVALID, "BFARVALID"},
+    {BM_CFSR_UNDEFINSTR, "UNDEFINSTR"},
+    {BM_CFSR_INVSTATE, "INVSTATE"},
+    {BM_CFSR_INVPC, "INVPC"},
+    {BM_CFSR_NOCP, "NOCP"},
+    {BM_CFSR_UNALIGNED, "UNALIGNED"},
     {BM_CFSR_DIVBYZERO, "DIVBYZERO"},
 };
 
@@ -157,7 +169,7 @@ static uint32_t decode(uint32_t v, const bit_name_t *t, size_t n, char *buf, siz
             if (o > 0U) {
                 buf[o++] = ' ';
             }
-            memcpy(&buf[o], t[i].name, len);
+            (void)memcpy(&buf[o], t[i].name, len);
             o += len;
             buf[o] = '\0';
         }
@@ -177,7 +189,7 @@ uint32_t bm_crash_decode_hfsr(uint32_t hfsr, char *buf, size_t cap)
 
 const char *bm_crash_reason_name(uint16_t reason)
 {
-    static const char *const names[] = {"NONE",       "HARDFAULT", "MEMMANAGE", "BUSFAULT", "USAGEFAULT",
-                                        "NMI",        "UNHANDLED_IRQ", "ASSERT", "WDG_EARLY"};
+    static const char *const names[] = {"NONE", "HARDFAULT",     "MEMMANAGE", "BUSFAULT", "USAGEFAULT",
+                                        "NMI",  "UNHANDLED_IRQ", "ASSERT",    "WDG_EARLY"};
     return (reason < (sizeof names / sizeof names[0])) ? names[reason] : "UNKNOWN";
 }

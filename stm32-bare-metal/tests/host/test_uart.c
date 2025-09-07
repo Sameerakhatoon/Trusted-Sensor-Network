@@ -11,9 +11,9 @@
 #include "bm_regs.h"
 #include "test_support.h"
 
-#define S5 (BM_DMA1_BASE + 0x10U + 5U * 0x18U)
-#define S6 (BM_DMA1_BASE + 0x10U + 6U * 0x18U)
-#define HISR (BM_DMA1_BASE + 0x04U)
+#define S5    (BM_DMA1_BASE + 0x10U + 5U * 0x18U)
+#define S6    (BM_DMA1_BASE + 0x10U + 6U * 0x18U)
+#define HISR  (BM_DMA1_BASE + 0x04U)
 #define HIFCR (BM_DMA1_BASE + 0x0CU)
 #define RXBUF BM_UART_RX_BUF_SIZE
 
@@ -112,7 +112,7 @@ static void test_UT_UART_01_brr(void)
 {
     static const struct {
         uint32_t baud, brr;
-    } t[] = {{9600, 0x1117}, {19200, 0x88C}, {38400, 0x446}, {57600, 0x2D9},
+    } t[] = {{9600, 0x1117},  {19200, 0x88C}, {38400, 0x446}, {57600, 0x2D9},
              {115200, 0x16D}, {230400, 0xB6}, {460800, 0x5B}, {921600, 0x2E}};
     for (size_t i = 0; i < sizeof t / sizeof t[0]; i++) {
         uint32_t brr = 0, ppm = 0;
@@ -127,7 +127,7 @@ static void test_UT_UART_01_brr(void)
      * the arithmetic gives 0.11 %, still far inside the 2 % limit.) */
     TEST_ASSERT_TRUE(ppm > 1000U && ppm < 1300U);
     TEST_ASSERT_EQUAL(BM_OK, bm_uart_brr(42000000UL, 921600U, &brr, &ppm));
-    TEST_ASSERT_TRUE(ppm > 9000U && ppm < 10000U); /* 913043 baud, 0.93 % */
+    TEST_ASSERT_TRUE(ppm > 9000U && ppm < 10000U);                                /* 913043 baud, 0.93 % */
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_uart_brr(1000000UL, 57600U, &brr, &ppm)); /* 8 % off */
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_uart_brr(42000000UL, 3000000U, &brr, &ppm));
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_uart_brr(42000000UL, 0U, &brr, &ppm));

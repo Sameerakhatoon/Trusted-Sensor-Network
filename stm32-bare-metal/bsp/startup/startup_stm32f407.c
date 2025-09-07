@@ -63,24 +63,24 @@ typedef union {
 
 #define BM_VECTOR_ENTRY(n, name) {.handler = name##_IRQHandler},
 
-__attribute__((section(".isr_vector"), used)) const bm_vector_t g_bm_vectors[16 + BM_IRQ_COUNT] = {
-    {.stack_top = &__stack_top},
-    {.handler = Reset_Handler},
-    {.handler = NMI_Handler},
-    {.handler = HardFault_Handler},
-    {.handler = MemManage_Handler},
-    {.handler = BusFault_Handler},
-    {.handler = UsageFault_Handler},
-    {.handler = 0},
-    {.handler = 0},
-    {.handler = 0},
-    {.handler = 0},
-    {.handler = SVC_Handler},
-    {.handler = DebugMon_Handler},
-    {.handler = 0},
-    {.handler = PendSV_Handler},
-    {.handler = SysTick_Handler},
-    BM_IRQ_LIST(BM_VECTOR_ENTRY)};
+__attribute__((section(".isr_vector"), used))
+const bm_vector_t g_bm_vectors[16 + BM_IRQ_COUNT] = {{.stack_top = &__stack_top},
+                                                     {.handler = Reset_Handler},
+                                                     {.handler = NMI_Handler},
+                                                     {.handler = HardFault_Handler},
+                                                     {.handler = MemManage_Handler},
+                                                     {.handler = BusFault_Handler},
+                                                     {.handler = UsageFault_Handler},
+                                                     {.handler = 0},
+                                                     {.handler = 0},
+                                                     {.handler = 0},
+                                                     {.handler = 0},
+                                                     {.handler = SVC_Handler},
+                                                     {.handler = DebugMon_Handler},
+                                                     {.handler = 0},
+                                                     {.handler = PendSV_Handler},
+                                                     {.handler = SysTick_Handler},
+                                                     BM_IRQ_LIST(BM_VECTOR_ENTRY)};
 #undef BM_VECTOR_ENTRY
 
 _Static_assert(sizeof g_bm_vectors == 98U * 4U, "F407 has 16 system vectors and 82 IRQs");

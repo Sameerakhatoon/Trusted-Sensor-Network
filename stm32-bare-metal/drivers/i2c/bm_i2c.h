@@ -35,7 +35,7 @@ typedef struct {
     const uint8_t *wr;
     size_t wr_len;
     uint8_t *rd;
-    size_t rd_len; /* rd_len > 0 with wr_len > 0: repeated START */
+    size_t rd_len;       /* rd_len > 0 with wr_len > 0: repeated START */
     uint32_t timeout_ms; /* 0: 10 ms + 100 us per byte */
 } bm_i2c_xfer_t;
 

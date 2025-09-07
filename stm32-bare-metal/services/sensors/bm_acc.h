@@ -19,8 +19,8 @@
 
 #include "bm_err.h"
 
-#define BM_ACC_REG_WHO_AM_I 0x0FU
-#define BM_ACC_READ 0x80U
+#define BM_ACC_REG_WHO_AM_I   0x0FU
+#define BM_ACC_READ           0x80U
 #define BM_ACC_LIS302DL_MULTI 0x40U /* LIS302DL: address auto-increment bit */
 
 /* LIS3DSH registers */
@@ -29,17 +29,17 @@
 #define LIS3DSH_CTRL_REG3 0x23U /* DR_EN[7], IEA[6], IEL[5], INT2_EN[4], INT1_EN[3] */
 #define LIS3DSH_CTRL_REG5 0x24U /* BW[7:6], FSCALE[5:3] */
 #define LIS3DSH_CTRL_REG6 0x25U /* BOOT[7], FIFO_EN[6], ADD_INC[4] */
-#define LIS3DSH_OUT_X_L 0x28U
-#define LIS3DSH_ST1_1 0x40U
-#define LIS3DSH_THRS1_1 0x57U
-#define LIS3DSH_MASK1_B 0x59U
-#define LIS3DSH_MASK1_A 0x5AU
-#define LIS3DSH_SETT1 0x5BU
+#define LIS3DSH_OUT_X_L   0x28U
+#define LIS3DSH_ST1_1     0x40U
+#define LIS3DSH_THRS1_1   0x57U
+#define LIS3DSH_MASK1_B   0x59U
+#define LIS3DSH_MASK1_A   0x5AU
+#define LIS3DSH_SETT1     0x5BU
 
 /* LIS302DL registers */
-#define LIS302DL_CTRL_REG1 0x20U /* DR[7], PD[6], FS[5], ZEN, YEN, XEN */
-#define LIS302DL_CTRL_REG3 0x22U /* I2CFG[5:3], I1CFG[2:0] */
-#define LIS302DL_OUT_X 0x29U
+#define LIS302DL_CTRL_REG1   0x20U /* DR[7], PD[6], FS[5], ZEN, YEN, XEN */
+#define LIS302DL_CTRL_REG3   0x22U /* I2CFG[5:3], I1CFG[2:0] */
+#define LIS302DL_OUT_X       0x29U
 #define LIS302DL_FF_WU_CFG_1 0x30U
 #define LIS302DL_FF_WU_THS_1 0x32U
 #define LIS302DL_FF_WU_DUR_1 0x33U

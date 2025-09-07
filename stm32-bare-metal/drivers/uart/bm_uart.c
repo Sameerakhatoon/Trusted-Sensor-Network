@@ -12,11 +12,11 @@
 #include "bm_ring.h"
 #include "bm_sys.h"
 
-#define RX_DMA_CTRL 1U
+#define RX_DMA_CTRL   1U
 #define RX_DMA_STREAM 5U
-#define TX_DMA_CTRL 1U
+#define TX_DMA_CTRL   1U
 #define TX_DMA_STREAM 6U
-#define DMA_CHANNEL 4U
+#define DMA_CHANNEL   4U
 
 _Static_assert((BM_UART_RX_BUF_SIZE & (BM_UART_RX_BUF_SIZE - 1U)) == 0U, "RX buffer must be a power of two");
 
@@ -31,7 +31,7 @@ static uint32_t s_tx_chunk;
 
 static bm_uart_rx_cb_t s_rx_cb;
 static void *s_rx_ctx;
-static uint32_t s_rx_last;          /* next byte to deliver */
+static uint32_t s_rx_last;            /* next byte to deliver */
 static volatile uint32_t s_rx_events; /* DMA half and full boundary events */
 static uint32_t s_rx_events_seen;
 static bool s_rx_circular;
@@ -106,7 +106,7 @@ void bm_uart_rx_process(void)
     }
     if (pos > last) {
         deliver(&s_rx_buf[last], pos - last);
-    } else if ((pos < last) || ((pos == last) && (events > 0) && (crossed > 0U))) {
+    } else if ((pos < last) || ((events > 0) && (crossed > 0U))) {
         deliver(&s_rx_buf[last], BM_UART_RX_BUF_SIZE - last);
         deliver(&s_rx_buf[0], pos);
     } else {
@@ -227,7 +227,7 @@ bm_err_t bm_uart_init(const bm_uart_cfg_t *cfg, bm_uart_rx_cb_t rx_cb, void *ctx
     s_rx_last = 0U;
     s_rx_events = 0U;
     s_rx_events_seen = 0U;
-    memset(&s_stats, 0, sizeof s_stats);
+    (void)memset(&s_stats, 0, sizeof s_stats);
 
     err = start_rx_dma();
     if (err != BM_OK) {

@@ -12,21 +12,21 @@
 #include "bm_regs.h"
 #include "test_support.h"
 
-#define CAN(o) (BM_CAN1_BASE + (o))
-#define MCR CAN(0x000U)
-#define MSR CAN(0x004U)
-#define TSR CAN(0x008U)
-#define RF0R CAN(0x00CU)
-#define ESR CAN(0x018U)
-#define BTR CAN(0x01CU)
-#define TIR(n) CAN(0x180U + 0x10U * (n))
+#define CAN(o)  (BM_CAN1_BASE + (o))
+#define MCR     CAN(0x000U)
+#define MSR     CAN(0x004U)
+#define TSR     CAN(0x008U)
+#define RF0R    CAN(0x00CU)
+#define ESR     CAN(0x018U)
+#define BTR     CAN(0x01CU)
+#define TIR(n)  CAN(0x180U + 0x10U * (n))
 #define TDLR(n) CAN(0x188U + 0x10U * (n))
-#define RIR0 CAN(0x1B0U)
-#define RDTR0 CAN(0x1B4U)
-#define FMR CAN(0x200U)
-#define FS1R CAN(0x20CU)
-#define FA1R CAN(0x21CU)
-#define FR1(n) CAN(0x240U + 8U * (n))
+#define RIR0    CAN(0x1B0U)
+#define RDTR0   CAN(0x1B4U)
+#define FMR     CAN(0x200U)
+#define FS1R    CAN(0x20CU)
+#define FA1R    CAN(0x21CU)
+#define FR1(n)  CAN(0x240U + 8U * (n))
 
 static uint32_t s_rx_left;
 static uint32_t s_tsr; /* TSR mirror: a write hook sees the value already stored */
@@ -135,7 +135,7 @@ static void test_UT_CAN_02_init_image(void)
     TEST_ASSERT_EQUAL_HEX32(0x3U, bm_fake_get(FS1R));
     TEST_ASSERT_EQUAL_HEX32(0x3U, bm_fake_get(FA1R));
     TEST_ASSERT_EQUAL_HEX32(0x2U, bm_fake_get(CAN(0x214U))); /* FFA1R: bank 1 to FIFO 1 */
-    TEST_ASSERT_FALSE(bm_fake_get(MCR) & BM_CAN_MCR_INRQ);  /* left init mode */
+    TEST_ASSERT_FALSE(bm_fake_get(MCR) & BM_CAN_MCR_INRQ);   /* left init mode */
     /* silent loopback sets LBKM and SILM */
     TEST_ASSERT_EQUAL(BM_OK, bm_can_init(500000UL, BM_CAN_MODE_SILENT_LOOPBACK, f, 2U));
     TEST_ASSERT_EQUAL_HEX32(0x001A0005UL | BM_CAN_BTR_LBKM | BM_CAN_BTR_SILM, bm_fake_get(BTR));

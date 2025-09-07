@@ -21,12 +21,7 @@ typedef enum {
     BM_PORT_COUNT
 } bm_port_t;
 
-typedef enum {
-    BM_GPIO_MODE_IN = 0,
-    BM_GPIO_MODE_OUT = 1,
-    BM_GPIO_MODE_AF = 2,
-    BM_GPIO_MODE_ANALOG = 3
-} bm_gpio_mode_t;
+typedef enum { BM_GPIO_MODE_IN = 0, BM_GPIO_MODE_OUT = 1, BM_GPIO_MODE_AF = 2, BM_GPIO_MODE_ANALOG = 3 } bm_gpio_mode_t;
 
 typedef enum { BM_GPIO_PUSHPULL = 0, BM_GPIO_OPENDRAIN = 1 } bm_gpio_otype_t;
 

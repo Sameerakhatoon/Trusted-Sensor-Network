@@ -28,18 +28,18 @@
 #include "bm_err.h"
 #include "bm_ring.h"
 
-#define BM_PROTO_VERSION 1U
-#define BM_PROTO_HDR_LEN 4U
+#define BM_PROTO_VERSION  1U
+#define BM_PROTO_HDR_LEN  4U
 #define BM_PROTO_MAX_BODY 256U
-#define BM_PROTO_CRC_LEN 4U
-#define BM_PROTO_MAX_RAW (BM_PROTO_HDR_LEN + BM_PROTO_MAX_BODY + BM_PROTO_CRC_LEN)
+#define BM_PROTO_CRC_LEN  4U
+#define BM_PROTO_MAX_RAW  (BM_PROTO_HDR_LEN + BM_PROTO_MAX_BODY + BM_PROTO_CRC_LEN)
 #define BM_PROTO_MAX_WIRE (BM_PROTO_MAX_RAW + ((BM_PROTO_MAX_RAW + 253U) / 254U) + 1U)
 _Static_assert(BM_PROTO_MAX_RAW == 264U, "4 header + 256 body + 4 CRC");
 _Static_assert(BM_PROTO_MAX_WIRE == 264U + 2U + 1U, "264 + ceil(264 / 254) + 1 (section 6.10)");
 _Static_assert(BM_COBS_MAX_ENCODED(BM_PROTO_MAX_RAW) + 1U == BM_PROTO_MAX_WIRE, "COBS bound plus delimiter");
 
 #define BM_PROTO_FLAG_UNSOLICITED 0x01U
-#define BM_PROTO_FLAG_RESPONSE 0x02U
+#define BM_PROTO_FLAG_RESPONSE    0x02U
 
 /* Frame types (section 6.10 table). 0x40 to 0x5F are reserved for repo 2. */
 enum {
@@ -78,8 +78,8 @@ struct bm_proto;
 
 /* A handler writes its reply (after the status byte) into resp, sets
  * *resp_len, and returns the status. resp holds BM_PROTO_MAX_BODY - 1 bytes. */
-typedef bm_err_t (*bm_proto_handler_t)(struct bm_proto *p, const bm_proto_hdr_t *hdr, const uint8_t *body,
-                                       size_t len, uint8_t *resp, size_t *resp_len);
+typedef bm_err_t (*bm_proto_handler_t)(struct bm_proto *p, const bm_proto_hdr_t *hdr, const uint8_t *body, size_t len,
+                                       uint8_t *resp, size_t *resp_len);
 
 typedef struct {
     uint8_t type;
@@ -131,8 +131,7 @@ void bm_proto_poll(bm_proto_t *p);
 bm_err_t bm_proto_send(bm_proto_t *p, uint8_t type, uint8_t seq, uint8_t flags, const void *body, size_t len);
 
 /* Pure frame helpers, used by the decoder and by host tests. */
-size_t bm_proto_build(uint8_t type, uint8_t seq, uint8_t flags, const void *body, size_t len, uint8_t *raw,
-                      size_t cap);
+size_t bm_proto_build(uint8_t type, uint8_t seq, uint8_t flags, const void *body, size_t len, uint8_t *raw, size_t cap);
 /* Validate a decoded raw frame: version, length, CRC. Fills hdr, body, len. */
 bm_err_t bm_proto_check(const uint8_t *raw, size_t raw_len, bm_proto_hdr_t *hdr, const uint8_t **body,
                         size_t *body_len);

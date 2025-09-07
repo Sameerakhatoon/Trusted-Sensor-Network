@@ -25,7 +25,7 @@ static void test_UT_HEAP_01_limit(void)
     TEST_ASSERT_EQUAL(ENOMEM, errno);
     TEST_ASSERT_EQUAL_UINT32(0x2001C500UL, (uint32_t)h.brk); /* unchanged */
     TEST_ASSERT_EQUAL_PTR((void *)0x2001C500UL, bm_heap_sbrk(&h, -1024));
-    TEST_ASSERT_EQUAL_PTR((void *)-1, bm_heap_sbrk(&h, -1)); /* below the start */
+    TEST_ASSERT_EQUAL_PTR((void *)-1, bm_heap_sbrk(&h, -1));      /* below the start */
     bm_heap_t empty = {0x2001C000UL, 0x2001C000UL, 0x2001C000UL}; /* the default 0-byte heap */
     TEST_ASSERT_EQUAL_PTR((void *)-1, bm_heap_sbrk(&empty, 8));
 }

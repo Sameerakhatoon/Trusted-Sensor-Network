@@ -53,8 +53,8 @@ bm_err_t bm_crc_hw_bytes_be(const uint8_t *data, size_t len, uint32_t *out)
     start();
     const size_t whole = len & ~(size_t)3U;
     for (size_t i = 0U; i < whole; i += 4U) {
-        const uint32_t w = ((uint32_t)data[i] << 24) | ((uint32_t)data[i + 1U] << 16) |
-                           ((uint32_t)data[i + 2U] << 8) | (uint32_t)data[i + 3U];
+        const uint32_t w = ((uint32_t)data[i] << 24) | ((uint32_t)data[i + 1U] << 16) | ((uint32_t)data[i + 2U] << 8) |
+                           (uint32_t)data[i + 3U];
         BM_WR(BM_CRC->DR, w);
     }
     uint32_t crc = (whole > 0U) ? BM_RD(BM_CRC->DR) : 0xFFFFFFFFUL;

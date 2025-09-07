@@ -23,8 +23,8 @@ void tearDown(void)
 /* UT-GPIO-01: the output level reaches BSRR before MODER selects output. */
 static void test_UT_GPIO_01_level_before_mode(void)
 {
-    const bm_gpio_cfg_t c = {BM_PORT_D, 4U, BM_GPIO_MODE_OUT, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW,
-                             BM_GPIO_PULL_NONE, 0U, 1U};
+    const bm_gpio_cfg_t c = {BM_PORT_D, 4U, BM_GPIO_MODE_OUT, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW, BM_GPIO_PULL_NONE,
+                             0U,        1U};
     TEST_ASSERT_EQUAL(BM_OK, bm_gpio_config(&c));
     const long bsrr = bm_fake_log_find(0, GPIOD + 0x18U, 0, 0);
     const long moder = bm_fake_log_find(0, GPIOD + 0x00U, 0, 0);
@@ -49,8 +49,8 @@ static void test_UT_GPIO_01_set_clear_single_write(void)
 
 static void test_UT_GPIO_01_af_and_badarg(void)
 {
-    const bm_gpio_cfg_t c = {BM_PORT_D, 12U, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW,
-                             BM_GPIO_PULL_NONE, 2U, 0U};
+    const bm_gpio_cfg_t c = {BM_PORT_D, 12U, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW, BM_GPIO_PULL_NONE,
+                             2U,        0U};
     TEST_ASSERT_EQUAL(BM_OK, bm_gpio_config(&c));
     TEST_ASSERT_EQUAL_HEX32(2UL << 16, bm_fake_get(GPIOD + 0x24U) & (0xFUL << 16));
     bm_gpio_cfg_t bad = c;

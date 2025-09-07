@@ -24,11 +24,11 @@
 #include "bm_err.h"
 
 typedef struct {
-    uint32_t seq;      /* increments every scan, so a consumer sees gaps */
-    int16_t temp_c10;  /* 0.1 degC */
+    uint32_t seq;     /* increments every scan, so a consumer sees gaps */
+    int16_t temp_c10; /* 0.1 degC */
     uint16_t vdda_mv;
     uint16_t ext_mv;
-    uint16_t raw[3];   /* IN16, IN17, IN1 */
+    uint16_t raw[3]; /* IN16, IN17, IN1 */
 } bm_adc_result_t;
 
 typedef void (*bm_adc_cb_t)(const bm_adc_result_t *r, void *ctx);

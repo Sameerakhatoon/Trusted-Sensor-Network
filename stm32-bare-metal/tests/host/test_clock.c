@@ -7,10 +7,10 @@
 #include "bm_sys.h"
 #include "test_support.h"
 
-#define RCC_CR (BM_RCC_BASE + 0x00U)
+#define RCC_CR      (BM_RCC_BASE + 0x00U)
 #define RCC_PLLCFGR (BM_RCC_BASE + 0x04U)
-#define RCC_CFGR (BM_RCC_BASE + 0x08U)
-#define FLASH_ACR (BM_FLASHIF_BASE + 0x00U)
+#define RCC_CFGR    (BM_RCC_BASE + 0x08U)
+#define FLASH_ACR   (BM_FLASHIF_BASE + 0x00U)
 
 void setUp(void)
 {
@@ -31,7 +31,7 @@ static void test_UT_CLK_01_pll_check(void)
     TEST_ASSERT_EQUAL_UINT32(168000000UL, sys);
     TEST_ASSERT_EQUAL(BM_OK, bm_clock_pll_check(16000000UL, 8, 168, 2, 7, &sys));
     TEST_ASSERT_EQUAL_UINT32(168000000UL, sys);
-    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_clock_pll_check(8000000UL, 2, 168, 2, 7, &sys)); /* VCO in 4 MHz */
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_clock_pll_check(8000000UL, 2, 168, 2, 7, &sys));  /* VCO in 4 MHz */
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_clock_pll_check(8000000UL, 4, 168, 3, 7, &sys)); /* P odd */
     TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_clock_pll_check(8000000UL, 4, 168, 2, 6, &sys));  /* 56 MHz */
     TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_clock_pll_check(8000000UL, 4, 200, 2, 9, &sys));  /* 200 MHz */

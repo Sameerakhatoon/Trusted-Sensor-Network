@@ -69,8 +69,7 @@ void *bm_fake_periph(uintptr_t base, uint32_t size)
         if (b->size >= size) {
             return b->mem;
         }
-        fprintf(stderr, "regs_fake: block 0x%08lx requested larger (%u > %u)\n", (unsigned long)base, size,
-                b->size);
+        fprintf(stderr, "regs_fake: block 0x%08lx requested larger (%u > %u)\n", (unsigned long)base, size, b->size);
         abort();
     }
     if (s_nblocks >= MAX_BLOCKS) {

@@ -15,9 +15,9 @@
 #include "bm_rtc.h"
 #include "test_support.h"
 
-#define RTC_CR (BM_RTC_BASE + 0x08U)
+#define RTC_CR  (BM_RTC_BASE + 0x08U)
 #define RTC_ISR (BM_RTC_BASE + 0x0CU)
-#define PWR_CR (BM_PWR_BASE + 0x00U)
+#define PWR_CR  (BM_PWR_BASE + 0x00U)
 #define PWR_CSR (BM_PWR_BASE + 0x04U)
 #define SCB_SCR 0xE000ED10UL
 
@@ -119,7 +119,7 @@ static void test_UT_RTC_02_area_header(void)
     area[sizeof(bm_bkp_area_hdr_t) + 5U] ^= 0x01U; /* a glitch */
     TEST_ASSERT_FALSE(bm_bkp_area_valid(area, sizeof area, 0x50504131UL, 1U));
     TEST_ASSERT_FALSE(bm_bkp_area_valid(area, sizeof area, 0x50504131UL, 2U)); /* wrong version */
-    TEST_ASSERT_FALSE(bm_bkp_area_valid(area, 8U, 0x50504131UL, 1U)); /* too small */
+    TEST_ASSERT_FALSE(bm_bkp_area_valid(area, 8U, 0x50504131UL, 1U));          /* too small */
 }
 
 static jmp_buf s_jb;

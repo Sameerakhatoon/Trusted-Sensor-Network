@@ -130,8 +130,7 @@ void bm_periph_poll(void)
 }
 
 /* I2C_XFER: address, write count, read count, write bytes -> read bytes. */
-static bm_err_t cmd_i2c(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                        size_t *rl)
+static bm_err_t cmd_i2c(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -148,8 +147,7 @@ static bm_err_t cmd_i2c(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b
 }
 
 /* SPI_XFER: bytes to the accelerometer chip select -> bytes received. */
-static bm_err_t cmd_spi(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                        size_t *rl)
+static bm_err_t cmd_spi(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -172,7 +170,7 @@ static bm_err_t cmd_can_send(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
     (void)r;
     *rl = 0U;
     bm_can_frame_t f;
-    memset(&f, 0, sizeof f);
+    (void)memset(&f, 0, sizeof f);
     f.id = bm_get_le32(b);
     f.ide = (b[4] & 1U) != 0U;
     f.rtr = (b[4] & 2U) != 0U;
@@ -180,7 +178,7 @@ static bm_err_t cmd_can_send(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
     if ((f.dlc > 8U) || (len < (6U + f.dlc))) {
         return BM_ERR_BADARG;
     }
-    memcpy(f.data, &b[6], f.dlc);
+    (void)memcpy(f.data, &b[6], f.dlc);
     return bm_can_send(&f);
 }
 
@@ -200,7 +198,7 @@ static bm_err_t cmd_can_event(bm_proto_t *p, const bm_proto_hdr_t *h, const uint
         r[o + 4U] = (uint8_t)((f.ide ? 1U : 0U) | (f.rtr ? 2U : 0U));
         r[o + 5U] = f.dlc;
         r[o + 6U] = fmi;
-        memcpy(&r[o + 7U], f.data, 8U);
+        (void)memcpy(&r[o + 7U], f.data, 8U);
         o += 15U;
         s_can_rx++;
     }
@@ -219,8 +217,7 @@ static void ic_cb(uint32_t period_us, uint32_t high_us, void *ctx)
 }
 
 /* PWM_SET: channel, frequency (4), duty permille (2). */
-static bm_err_t cmd_pwm(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                        size_t *rl)
+static bm_err_t cmd_pwm(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -240,8 +237,7 @@ static bm_err_t cmd_pwm(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b
 }
 
 /* IC_READ: start capture if needed; reply period and high time in us. */
-static bm_err_t cmd_ic(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                       size_t *rl)
+static bm_err_t cmd_ic(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -260,8 +256,7 @@ static bm_err_t cmd_ic(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b,
 }
 
 /* ADC_READ: start the 100 Hz scan if needed; reply the last result. */
-static bm_err_t cmd_adc(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                        size_t *rl)
+static bm_err_t cmd_adc(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -343,10 +338,10 @@ static bm_err_t cmd_lowpower(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
 }
 
 static bm_can_filter_t s_selftest_filters[4] = {
-    {0x123U, 0x7FFU, false, 0U},       /* bank 0: standard 0x123 */
+    {0x123U, 0x7FFU, false, 0U},         /* bank 0: standard 0x123 */
     {0x1ABCDE0U, 0x1FFFFFF0U, true, 1U}, /* bank 1: extended 0x1ABCDEx into FIFO 1 */
-    {0x200U, 0x700U, false, 0U},       /* bank 2: standard 0x200 to 0x2FF */
-    {0x0U, 0x0U, true, 1U},            /* bank 3: any other extended frame */
+    {0x200U, 0x700U, false, 0U},         /* bank 2: standard 0x200 to 0x2FF */
+    {0x0U, 0x0U, true, 1U},              /* bank 3: any other extended frame */
 };
 
 /* CAN silent loopback self-test (BM-CAN-10): frames through each bank must
@@ -359,14 +354,16 @@ static bm_err_t can_selftest(uint8_t *r, size_t *rl)
         bool rtr;
         uint8_t fmi;
     } cases[] = {
-        {0x123U, false, false, 0U}, {0x1ABCDE5U, true, false, 0U}, {0x2AAU, false, true, 1U},
+        {0x123U, false, false, 0U},
+        {0x1ABCDE5U, true, false, 0U},
+        {0x2AAU, false, true, 1U},
         {0x0000777U, true, true, 1U},
     };
     bm_err_t err = bm_can_init(500000U, BM_CAN_MODE_SILENT_LOOPBACK, s_selftest_filters, 4U);
     uint32_t ok = 0U;
     for (uint32_t i = 0U; (i < (sizeof cases / sizeof cases[0])) && (err == BM_OK); i++) {
         bm_can_frame_t f;
-        memset(&f, 0, sizeof f);
+        (void)memset(&f, 0, sizeof f);
         f.id = cases[i].id;
         f.ide = cases[i].ide;
         f.rtr = cases[i].rtr;
@@ -485,7 +482,7 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
         uint32_t sent = 0U;
         for (uint32_t i = 0U; i < n; i++) {
             bm_can_frame_t f;
-            memset(&f, 0, sizeof f);
+            (void)memset(&f, 0, sizeof f);
             f.id = idv;
             f.dlc = 4U;
             bm_put_le32(f.data, i);
@@ -526,12 +523,12 @@ size_t bm_app_stats_extra(uint8_t *resp, size_t o, size_t cap)
     bm_spi_get_stats(&s);
     bm_acc_stats_t a;
     bm_acc_get_stats(&a);
-    const uint32_t iv[] = {i.transfers, i.nacks,      i.timeouts, i.berr,      i.arlo,
+    const uint32_t iv[] = {i.transfers,        i.nacks,      i.timeouts,   i.berr,     i.arlo,
                            i.swrst_recoveries, i.bus_clears, i.rcc_resets, i.give_ups, i.faulted};
-    const uint32_t cv[] = {c.tx_frames, c.rx_fifo[0], c.rx_fifo[1], c.tx_errors, c.arb_lost, c.fifo_overruns,
-                           c.rx_dropped, c.to_bus_off, c.recoveries, c.tec, c.rec, c.state};
-    const uint32_t sv[] = {s.transfers, s.dma_transfers, s.overruns, s.mode_faults, s.timeouts, a.samples,
-                           a.drdy_stalls, a.who_am_i};
+    const uint32_t cv[] = {c.tx_frames,  c.rx_fifo[0], c.rx_fifo[1], c.tx_errors, c.arb_lost, c.fifo_overruns,
+                           c.rx_dropped, c.to_bus_off, c.recoveries, c.tec,       c.rec,      c.state};
+    const uint32_t sv[] = {s.transfers, s.dma_transfers, s.overruns,    s.mode_faults,
+                           s.timeouts,  a.samples,       a.drdy_stalls, a.who_am_i};
     const struct {
         uint8_t id;
         const uint32_t *v;
@@ -552,10 +549,10 @@ size_t bm_app_stats_extra(uint8_t *resp, size_t o, size_t cap)
 }
 
 const bm_proto_cmd_t g_bm_periph_cmds[] = {
-    {BM_PT_I2C_XFER, 3U, false, cmd_i2c},       {BM_PT_SPI_XFER, 1U, false, cmd_spi},
-    {BM_PT_CAN_SEND, 6U, false, cmd_can_send},  {BM_PT_CAN_EVENT, 0U, false, cmd_can_event},
-    {BM_PT_PWM_SET, 7U, false, cmd_pwm},        {BM_PT_IC_READ, 0U, false, cmd_ic},
-    {BM_PT_ADC_READ, 0U, false, cmd_adc},       {BM_PT_LOWPOWER, 2U, false, cmd_lowpower},
+    {BM_PT_I2C_XFER, 3U, false, cmd_i2c},      {BM_PT_SPI_XFER, 1U, false, cmd_spi},
+    {BM_PT_CAN_SEND, 6U, false, cmd_can_send}, {BM_PT_CAN_EVENT, 0U, false, cmd_can_event},
+    {BM_PT_PWM_SET, 7U, false, cmd_pwm},       {BM_PT_IC_READ, 0U, false, cmd_ic},
+    {BM_PT_ADC_READ, 0U, false, cmd_adc},      {BM_PT_LOWPOWER, 2U, false, cmd_lowpower},
 };
 const uint32_t g_bm_periph_cmd_count = sizeof g_bm_periph_cmds / sizeof g_bm_periph_cmds[0];
 

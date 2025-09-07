@@ -71,7 +71,7 @@ size_t bm_log_encode(uint8_t level, uint8_t module, uint32_t token, const bm_log
             }
             out[o++] = (uint8_t)BM_LOG_ARG_STR;
             out[o++] = (uint8_t)n;
-            memcpy(&out[o], s, n);
+            (void)memcpy(&out[o], s, n);
             o += n;
         } else {
             const size_t vn = bm_log_put_varint(tmp, bm_log_zigzag(args[a].i));
@@ -79,7 +79,7 @@ size_t bm_log_encode(uint8_t level, uint8_t module, uint32_t token, const bm_log
                 return 0U;
             }
             out[o++] = (uint8_t)BM_LOG_ARG_INT;
-            memcpy(&out[o], tmp, vn);
+            (void)memcpy(&out[o], tmp, vn);
             o += vn;
         }
     }
@@ -94,21 +94,22 @@ void bm_log_init(bm_log_frame_sink_t frame_sink, void *bkpsram_log_area, size_t 
     if ((s_area != NULL) && (area_len > AREA_HDR_SIZE)) {
         s_slots = (uint32_t)((area_len - AREA_HDR_SIZE) / BM_LOG_SLOT_SIZE);
         bm_bkp_area_hdr_t hdr;
-        memcpy(&hdr, s_area, sizeof hdr);
+        (void)memcpy(&hdr, s_area, sizeof hdr);
         if ((hdr.magic != BM_LOG_RING_MAGIC) || (hdr.version != 1U)) {
             /* First power-up or a corrupted backup domain: clear the area. */
-            memset(s_area, 0, area_len);
+            (void)memset(s_area, 0, area_len);
             hdr.magic = BM_LOG_RING_MAGIC;
             hdr.version = 1U;
             hdr.length = 0U; /* each slot carries its own CRC-8 */
             hdr.crc32 = 0U;
-            memcpy(s_area, &hdr, sizeof hdr);
+            (void)memcpy(s_area, &hdr, sizeof hdr);
         }
         /* Continue after the newest record so replay order holds. */
         uint16_t best = 0U;
         bool any = false;
         for (uint32_t i = 0U; i < s_slots; i++) {
-            const bm_log_slot_t *sl = (const bm_log_slot_t *)(const void *)&s_area[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)];
+            const bm_log_slot_t *sl =
+                (const bm_log_slot_t *)(const void *)&s_area[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)];
             if ((sl->len != 0U) && (!any || ((int16_t)(sl->seq - best) > 0))) {
                 best = sl->seq;
                 s_next_slot = (i + 1U) % s_slots;
@@ -143,7 +144,7 @@ static void ring_append(const uint8_t *rec, size_t len)
     }
     bm_log_slot_t *sl = (bm_log_slot_t *)(void *)&s_area[AREA_HDR_SIZE + (s_next_slot * BM_LOG_SLOT_SIZE)];
     sl->len = 0U; /* mark torn while writing */
-    memcpy(sl->data, rec, len);
+    (void)memcpy(sl->data, rec, len);
     sl->seq = s_seq;
     sl->crc8 = bm_crc8(0U, rec, len);
     sl->len = (uint8_t)len;
@@ -205,7 +206,7 @@ uint32_t bm_log_replay(const void *area, size_t area_len, bm_log_replay_cb_t cb,
         return 0U;
     }
     bm_bkp_area_hdr_t hdr;
-    memcpy(&hdr, a, sizeof hdr);
+    (void)memcpy(&hdr, a, sizeof hdr);
     if (hdr.magic != BM_LOG_RING_MAGIC) {
         return 0U;
     }
@@ -217,7 +218,7 @@ uint32_t bm_log_replay(const void *area, size_t area_len, bm_log_replay_cb_t cb,
     bool any = false;
     for (uint32_t i = 0U; i < slots; i++) {
         bm_log_slot_t sl;
-        memcpy(&sl, &a[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)], sizeof sl);
+        (void)memcpy(&sl, &a[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)], sizeof sl);
         if ((sl.len != 0U) && (!any || ((int16_t)(sl.seq - newest) > 0))) {
             newest = sl.seq;
             any = true;
@@ -231,7 +232,7 @@ uint32_t bm_log_replay(const void *area, size_t area_len, bm_log_replay_cb_t cb,
         const uint16_t want = (uint16_t)(oldest + k);
         for (uint32_t i = 0U; i < slots; i++) {
             bm_log_slot_t sl;
-            memcpy(&sl, &a[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)], sizeof sl);
+            (void)memcpy(&sl, &a[AREA_HDR_SIZE + (i * BM_LOG_SLOT_SIZE)], sizeof sl);
             if ((sl.len != 0U) && (sl.seq == want) && (sl.len <= sizeof sl.data) &&
                 (bm_crc8(0U, sl.data, sl.len) == sl.crc8)) {
                 if (cb != NULL) {

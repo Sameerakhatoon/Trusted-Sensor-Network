@@ -97,11 +97,10 @@ uint32_t bme280_comp_hum(const bme280_calib_t *c, int32_t adc_H, int32_t t_fine)
 {
     int32_t v = t_fine - 76800;
     const int32_t a = ((adc_H * 16384) - ((int32_t)c->H4 * 1048576) - ((int32_t)c->H5 * v) + 16384) >> 15;
-    const int32_t b = ((((((v * (int32_t)c->H6) >> 10) * (((v * (int32_t)c->H3) >> 11) + 32768)) >> 10) +
-                        2097152) *
-                           (int32_t)c->H2 +
-                       8192) >>
-                      14;
+    const int32_t b =
+        ((((((v * (int32_t)c->H6) >> 10) * (((v * (int32_t)c->H3) >> 11) + 32768)) >> 10) + 2097152) * (int32_t)c->H2 +
+         8192) >>
+        14;
     v = a * b;
     v = v - (((((v >> 15) * (v >> 15)) >> 7) * (int32_t)c->H1) >> 4);
     if (v < 0) {
@@ -139,7 +138,7 @@ bm_err_t bme280_init(bme280_t *dev, const bme280_bus_t *bus, uint8_t addr7)
     if ((dev == NULL) || (bus == NULL)) {
         return BM_ERR_BADARG;
     }
-    memset(dev, 0, sizeof *dev);
+    (void)memset(dev, 0, sizeof *dev);
     dev->bus = bus;
     dev->addr7 = addr7;
     uint8_t id = 0U;

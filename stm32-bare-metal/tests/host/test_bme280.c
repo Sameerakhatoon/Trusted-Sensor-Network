@@ -61,8 +61,8 @@ static const bme280_bus_t s_bus = {fake_wr, fake_rd, fake_delay, NULL};
 
 /* BMP280 datasheet worked example calibration (section 3.12), plus a
  * plausible humidity set. */
-static const bme280_calib_t s_cal = {27504U, 26435, -1000, 36477U, -10685, 3024, 2855, 140, -7, 15500,
-                                     -14600, 6000,  75U,   362,    0U,     313,  50,   30};
+static const bme280_calib_t s_cal = {27504U, 26435,  -1000, 36477U, -10685, 3024, 2855, 140, -7,
+                                     15500,  -14600, 6000,  75U,    362,    0U,   313,  50,  30};
 
 void setUp(void)
 {
@@ -128,16 +128,20 @@ static void test_UT_BME_02_calibration(void)
     for (int i = 0; i < 26; i++) {
         c0[i] = (uint8_t)(0x10 + i);
     }
-    c0[0] = 0x70; c0[1] = 0x6B; /* T1 = 0x6B70 = 27504 */
-    c0[2] = 0x43; c0[3] = 0x67; /* T2 = 26435 */
-    c0[4] = 0x18; c0[5] = 0xFC; /* T3 = -1000 */
-    c0[25] = 0x4B;              /* H1 = 75 */
-    c1[0] = 0x6A; c1[1] = 0x01; /* H2 = 362 */
-    c1[2] = 0x00;               /* H3 */
-    c1[3] = 0x13;               /* E4: H4 bits 11:4 */
-    c1[4] = 0x29;               /* E5: H5 low nibble 2 (upper), H4 low nibble 9 */
-    c1[5] = 0x03;               /* E6: H5 bits 11:4 */
-    c1[6] = 0x1E;               /* H6 = 30 */
+    c0[0] = 0x70;
+    c0[1] = 0x6B; /* T1 = 0x6B70 = 27504 */
+    c0[2] = 0x43;
+    c0[3] = 0x67; /* T2 = 26435 */
+    c0[4] = 0x18;
+    c0[5] = 0xFC;  /* T3 = -1000 */
+    c0[25] = 0x4B; /* H1 = 75 */
+    c1[0] = 0x6A;
+    c1[1] = 0x01; /* H2 = 362 */
+    c1[2] = 0x00; /* H3 */
+    c1[3] = 0x13; /* E4: H4 bits 11:4 */
+    c1[4] = 0x29; /* E5: H5 low nibble 2 (upper), H4 low nibble 9 */
+    c1[5] = 0x03; /* E6: H5 bits 11:4 */
+    c1[6] = 0x1E; /* H6 = 30 */
     bme280_calib_t c;
     bme280_unpack_calib(c0, c1, &c);
     TEST_ASSERT_EQUAL_UINT16(27504U, c.T1);

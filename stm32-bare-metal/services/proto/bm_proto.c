@@ -7,7 +7,7 @@
 
 void bm_proto_init(bm_proto_t *p, const bm_proto_cmd_t *cmds, size_t n_cmds, bm_proto_write_t write)
 {
-    memset(p, 0, sizeof *p);
+    (void)memset(p, 0, sizeof *p);
     (void)bm_ring_init(&p->rx, p->rx_mem, BM_PROTO_RX_RING);
     p->cmds = cmds;
     p->n_cmds = n_cmds;
@@ -22,8 +22,7 @@ void bm_proto_rx_bytes(bm_proto_t *p, const uint8_t *data, size_t len)
     }
 }
 
-size_t bm_proto_build(uint8_t type, uint8_t seq, uint8_t flags, const void *body, size_t len, uint8_t *raw,
-                      size_t cap)
+size_t bm_proto_build(uint8_t type, uint8_t seq, uint8_t flags, const void *body, size_t len, uint8_t *raw, size_t cap)
 {
     if ((len > BM_PROTO_MAX_BODY) || (cap < (len + BM_PROTO_HDR_LEN + BM_PROTO_CRC_LEN)) ||
         ((body == NULL) && (len > 0U))) {
@@ -34,15 +33,14 @@ size_t bm_proto_build(uint8_t type, uint8_t seq, uint8_t flags, const void *body
     raw[2] = seq;
     raw[3] = flags;
     if (len > 0U) {
-        memcpy(&raw[BM_PROTO_HDR_LEN], body, len);
+        (void)memcpy(&raw[BM_PROTO_HDR_LEN], body, len);
     }
     const size_t n = BM_PROTO_HDR_LEN + len;
     bm_put_le32(&raw[n], bm_crc32(0U, raw, n));
     return n + BM_PROTO_CRC_LEN;
 }
 
-bm_err_t bm_proto_check(const uint8_t *raw, size_t raw_len, bm_proto_hdr_t *hdr, const uint8_t **body,
-                        size_t *body_len)
+bm_err_t bm_proto_check(const uint8_t *raw, size_t raw_len, bm_proto_hdr_t *hdr, const uint8_t **body, size_t *body_len)
 {
     if (raw_len < (BM_PROTO_HDR_LEN + BM_PROTO_CRC_LEN)) {
         return BM_ERR_RANGE;
@@ -161,8 +159,8 @@ static void handle_frame(bm_proto_t *p, const uint8_t *wire, size_t wire_len)
 void bm_proto_poll(bm_proto_t *p)
 {
     uint8_t chunk[64];
-    uint32_t n;
-    while ((n = bm_ring_get(&p->rx, chunk, sizeof chunk)) > 0U) {
+    uint32_t n = bm_ring_get(&p->rx, chunk, sizeof chunk);
+    for (; n > 0U; n = bm_ring_get(&p->rx, chunk, sizeof chunk)) {
         for (uint32_t i = 0U; i < n; i++) {
             const uint8_t b = chunk[i];
             if (b == 0x00U) {

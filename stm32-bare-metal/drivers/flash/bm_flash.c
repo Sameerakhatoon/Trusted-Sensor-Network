@@ -11,7 +11,7 @@
 #include "bm_regs.h"
 #include "bm_sys.h"
 
-#define MAX_PROTECTED 4U
+#define MAX_PROTECTED      4U
 #define PROGRAM_TIMEOUT_US 1000U /* DS8626 Table 40: 100 us max per word */
 
 static bm_flash_range_t s_prot[MAX_PROTECTED];
@@ -179,8 +179,8 @@ void bm_flash_lock(void)
  * the watchdog has not been started. Returns 0 or the timeout marker. */
 __attribute__((section(".ramfunc"), noinline)) static uint32_t wait_not_busy_ram(uint32_t timeout_cycles)
 {
-    volatile uint32_t *sr = &BM_FLASHIF->SR;
-    volatile uint32_t *cyc = &BM_DWT->CYCCNT;
+    const volatile uint32_t *sr = &BM_FLASHIF->SR;
+    const volatile uint32_t *cyc = &BM_DWT->CYCCNT;
     volatile uint32_t *kr = &BM_IWDG->KR;
     const uint32_t start = bm_reg_read(cyc);
     uint32_t spins = 0U;
@@ -270,7 +270,7 @@ bm_err_t bm_flash_erase_sector(int sector)
     s_stats.last_erase_us = (t1 - t0) / ((g_bm_hclk_hz / 1000000UL) == 0U ? 1U : (g_bm_hclk_hz / 1000000UL));
     s_stats.erases++;
 #if defined(BM_HOST) && BM_HOST
-    memset(FLASH_PTR(base), 0xFF, bm_flash_sector_size(sector));
+    (void)memset(FLASH_PTR(base), 0xFF, bm_flash_sector_size(sector));
 #endif
     err = finish((timed_out != 0U) ? BM_ERR_TIMEOUT : BM_OK);
     return err;
@@ -288,7 +288,7 @@ bm_err_t bm_flash_program(uint32_t addr, const void *data, size_t len)
     const uint8_t *src = (const uint8_t *)data;
     for (size_t i = 0U; i < len; i += 4U) {
         uint32_t cur;
-        memcpy(&cur, (const void *)(uintptr_t)FLASH_PTR(addr + (uint32_t)i), 4U);
+        (void)memcpy(&cur, (const void *)(uintptr_t)FLASH_PTR(addr + (uint32_t)i), 4U);
         if (cur != 0xFFFFFFFFUL) {
             return BM_ERR_STATE; /* programming only clears bits */
         }
@@ -302,11 +302,11 @@ bm_err_t bm_flash_program(uint32_t addr, const void *data, size_t len)
     bm_mpu_flash_writable(true); /* MPU region 0 is read-only otherwise */
     for (size_t i = 0U; (i < len) && (err == BM_OK); i += 4U) {
         uint32_t word;
-        memcpy(&word, &src[i], 4U);
+        (void)memcpy(&word, &src[i], 4U);
         const uint32_t a = addr + (uint32_t)i;
         const uint32_t prim = bm_crit_enter_all();
 #if defined(BM_HOST) && BM_HOST
-        memcpy(FLASH_PTR(a), &word, 4U);
+        (void)memcpy(FLASH_PTR(a), &word, 4U);
 #else
         *(volatile uint32_t *)(uintptr_t)a = word;
 #endif
@@ -322,7 +322,7 @@ bm_err_t bm_flash_program(uint32_t addr, const void *data, size_t len)
             break;
         }
         uint32_t back;
-        memcpy(&back, (const void *)(uintptr_t)FLASH_PTR(a), 4U);
+        (void)memcpy(&back, (const void *)(uintptr_t)FLASH_PTR(a), 4U);
         if (back != word) {
             err = BM_ERR_HW;
             break;

@@ -27,11 +27,11 @@
 
 typedef enum {
     BM_WAKE_NONE = 0,
-    BM_WAKE_RTC = 1 << 0,     /* RTC wake-up timer, EXTI 22 */
-    BM_WAKE_ACC = 1 << 1,     /* accelerometer motion, EXTI 1 on PE1 */
-    BM_WAKE_UART = 1 << 2,    /* USART2 RX line edge, EXTI 3 on PA3 */
+    BM_WAKE_RTC = 1 << 0,      /* RTC wake-up timer, EXTI 22 */
+    BM_WAKE_ACC = 1 << 1,      /* accelerometer motion, EXTI 1 on PE1 */
+    BM_WAKE_UART = 1 << 2,     /* USART2 RX line edge, EXTI 3 on PA3 */
     BM_WAKE_WKUP_PIN = 1 << 3, /* PA0 WKUP (Standby only) */
-    BM_WAKE_ALARM = 1 << 4,   /* RTC alarm A, EXTI 17 */
+    BM_WAKE_ALARM = 1 << 4,    /* RTC alarm A, EXTI 17 */
 } bm_wake_src_t;
 
 typedef struct {

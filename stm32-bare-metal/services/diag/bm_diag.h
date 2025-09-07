@@ -43,13 +43,13 @@ const char *bm_reset_cause_name(bm_reset_cause_t c);
 typedef struct {
     bm_reset_cause_t cause;
     uint32_t raw_csr;
-    uint32_t sw_reason;    /* BKP4R reason when cause is SOFTWARE */
+    uint32_t sw_reason; /* BKP4R reason when cause is SOFTWARE */
     uint32_t boot_count;
     uint32_t crash_count;
     uint16_t iwdg_resets;
     uint16_t wwdg_resets;
-    bool safe_mode;        /* three assert resets within 60 s (G5) */
-    bool crash_pending;    /* a valid record was found at boot */
+    bool safe_mode;     /* three assert resets within 60 s (G5) */
+    bool crash_pending; /* a valid record was found at boot */
 } bm_diag_boot_t;
 
 /* Run once early in main: reset cause (then RMVF), counters, crash record
@@ -82,8 +82,8 @@ _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
 
 /* Crash ring layout in flash sector 4: 1 KB slots, each starting with a
  * commit word written last (two-phase commit). 0xFFFFFFFF = free or torn. */
-#define BM_CRASH_RING_SLOT 1024U
+#define BM_CRASH_RING_SLOT         1024U
 #define BM_CRASH_RING_COMMIT_CRASH 0x43525348UL /* record type "HSRC" for crash records */
-#define BM_CRASH_RING_COMMIT_LOG 0x474F4C45UL   /* reserved for repo 3's event log */
+#define BM_CRASH_RING_COMMIT_LOG   0x474F4C45UL /* reserved for repo 3's event log */
 
 #endif /* BM_DIAG_H */

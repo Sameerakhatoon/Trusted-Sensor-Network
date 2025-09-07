@@ -68,8 +68,7 @@ static void test_UT_TIM_02_input_capture(void)
     TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_ic_process(BM_TIM_SR_CC1IF, 10U, 5U, &ovf, &period, &high, &oc));
     TEST_ASSERT_FALSE(ovf);
     /* Update and capture in the same interrupt is also out of range. */
-    TEST_ASSERT_EQUAL(BM_ERR_RANGE,
-                      bm_ic_process(BM_TIM_SR_CC1IF | BM_TIM_SR_UIF, 10U, 5U, &ovf, &period, &high, &oc));
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_ic_process(BM_TIM_SR_CC1IF | BM_TIM_SR_UIF, 10U, 5U, &ovf, &period, &high, &oc));
     TEST_ASSERT_EQUAL(BM_OK, bm_ic_process(BM_TIM_SR_CC1IF | BM_TIM_SR_CC1OF, 99U, 49U, &ovf, &period, &high, &oc));
     TEST_ASSERT_TRUE(oc);
 }

@@ -15,8 +15,8 @@
 
 #include "bm_err.h"
 
-#define BM_CRASH_MAGIC 0x48535243UL /* "CRSH" little-endian */
-#define BM_CRASH_VERSION 1U
+#define BM_CRASH_MAGIC       0x48535243UL /* "CRSH" little-endian */
+#define BM_CRASH_VERSION     1U
 #define BM_CRASH_STACK_WORDS 64U
 
 typedef enum {
@@ -31,11 +31,11 @@ typedef enum {
     BM_CRASH_WDG_EARLY = 8,
 } bm_crash_reason_t;
 
-#define BM_CRASH_FLAG_FPU_FRAME 0x0001U
+#define BM_CRASH_FLAG_FPU_FRAME     0x0001U
 #define BM_CRASH_FLAG_FRAME_INVALID 0x0002U
-#define BM_CRASH_FLAG_CONSUMED 0x0004U
-#define BM_CRASH_FLAG_GUARD_HIT 0x0008U
-#define BM_CRASH_FLAG_DEBUGGER 0x0010U
+#define BM_CRASH_FLAG_CONSUMED      0x0004U
+#define BM_CRASH_FLAG_GUARD_HIT     0x0008U
+#define BM_CRASH_FLAG_DEBUGGER      0x0010U
 
 /* Flag passed by fault_entry.S in bits 8 and up of the reason argument. */
 #define BM_FAULT_ENTRY_FRAME_INVALID 0x100U

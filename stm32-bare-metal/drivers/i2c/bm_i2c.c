@@ -80,8 +80,13 @@ bool bm_i2c_busy(void)
 
 static void pin_mode(bm_port_t port, uint8_t pin, bm_gpio_mode_t mode, bool high)
 {
-    const bm_gpio_cfg_t c = {.port = port, .pin = pin, .mode = mode, .otype = BM_GPIO_OPENDRAIN,
-                             .speed = BM_GPIO_SPEED_MEDIUM, .pull = BM_GPIO_PULL_NONE, .af = s_board.af,
+    const bm_gpio_cfg_t c = {.port = port,
+                             .pin = pin,
+                             .mode = mode,
+                             .otype = BM_GPIO_OPENDRAIN,
+                             .speed = BM_GPIO_SPEED_MEDIUM,
+                             .pull = BM_GPIO_PULL_NONE,
+                             .af = s_board.af,
                              .initial = high ? 1U : 0U};
     bm_ignore(bm_gpio_config(&c));
 }
@@ -281,8 +286,8 @@ bm_err_t bm_i2c_xfer_async(const bm_i2c_xfer_t *x, bm_i2c_cb_t cb, void *ctx)
     s_reading = (x->wr_len == 0U);
     s_cb = cb;
     s_ctx = ctx;
-    s_ticks_left = (x->timeout_ms != 0U) ? x->timeout_ms
-                                         : (10U + (uint32_t)(((x->wr_len + x->rd_len) * 100U + 999U) / 1000U));
+    s_ticks_left =
+        (x->timeout_ms != 0U) ? x->timeout_ms : (10U + (uint32_t)(((x->wr_len + x->rd_len) * 100U + 999U) / 1000U));
     s_stats.transfers++;
     s_st = ST_START;
     BM_SET(BM_I2C1->CR1, BM_I2C_CR1_ACK);

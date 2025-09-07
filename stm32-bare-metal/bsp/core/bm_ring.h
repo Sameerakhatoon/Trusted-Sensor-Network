@@ -17,7 +17,7 @@
 
 typedef struct {
     uint8_t *buf;
-    uint32_t mask; /* size - 1 */
+    uint32_t mask;          /* size - 1 */
     volatile uint32_t head; /* written by the producer */
     volatile uint32_t tail; /* written by the consumer */
 } bm_ring_t;

@@ -24,14 +24,13 @@ typedef enum {
 
 typedef void (*bm_exti_cb_t)(uint8_t line, void *ctx);
 
-#define BM_EXTI_LINE_PVD 16U
+#define BM_EXTI_LINE_PVD       16U
 #define BM_EXTI_LINE_RTC_ALARM 17U
-#define BM_EXTI_LINE_RTC_WKUP 22U
+#define BM_EXTI_LINE_RTC_WKUP  22U
 
 /* Map a GPIO line to a port, set the edges, clear any pending bit, unmask.
  * The callback runs in interrupt context after the pending bit is cleared. */
-bm_err_t bm_exti_config(uint8_t line, bm_port_t port, bm_exti_edge_t edge, bm_exti_cb_t cb,
-                        void *ctx) BM_MUST_CHECK;
+bm_err_t bm_exti_config(uint8_t line, bm_port_t port, bm_exti_edge_t edge, bm_exti_cb_t cb, void *ctx) BM_MUST_CHECK;
 /* Configure an internal line (16, 17, 22); the owning driver's IRQ handler
  * clears it with bm_exti_clear(). */
 bm_err_t bm_exti_config_internal(uint8_t line, bm_exti_edge_t edge) BM_MUST_CHECK;

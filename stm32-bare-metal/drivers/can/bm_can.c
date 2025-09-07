@@ -139,7 +139,7 @@ bm_err_t bm_can_init(uint32_t bitrate, bm_can_mode_t mode, const bm_can_filter_t
         return err;
     }
     bm_rcc_enable(&BM_RCC->APB1ENR, BM_RCC_APB1ENR_CAN1EN);
-    memset(&s_stats, 0, sizeof s_stats);
+    (void)memset(&s_stats, 0, sizeof s_stats);
     s_txq_head = s_txq_tail = 0U;
     s_rxq_head = s_rxq_tail = 0U;
     s_state = BM_CAN_ERR_ACTIVE;

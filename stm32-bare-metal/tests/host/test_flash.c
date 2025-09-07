@@ -9,9 +9,9 @@
 #include "test_support.h"
 
 #define KEYR (BM_FLASHIF_BASE + 0x04U)
-#define SR (BM_FLASHIF_BASE + 0x0CU)
-#define CR (BM_FLASHIF_BASE + 0x10U)
-#define ACR (BM_FLASHIF_BASE + 0x00U)
+#define SR   (BM_FLASHIF_BASE + 0x0CU)
+#define CR   (BM_FLASHIF_BASE + 0x10U)
+#define ACR  (BM_FLASHIF_BASE + 0x00U)
 
 extern uint8_t g_bm_fake_flash[];
 

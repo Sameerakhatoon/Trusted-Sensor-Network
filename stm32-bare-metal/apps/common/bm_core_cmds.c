@@ -30,7 +30,7 @@ static bm_err_t cmd_ping(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *
     (void)p;
     (void)h;
     const size_t n = (len > (BM_PROTO_MAX_BODY - 1U)) ? (BM_PROTO_MAX_BODY - 1U) : len;
-    memcpy(resp, body, n);
+    (void)memcpy(resp, body, n);
     *rlen = n;
     return BM_OK;
 }
@@ -41,8 +41,8 @@ static bm_err_t cmd_ping(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *
  *  (1), raw RCC_CSR (4), software reason (1), uptime ms (4), clock status (1),
  *  accelerometer type (1), RTC source (1), crash count (4), boot count (4),
  *  BOR level (1), safe mode (1), CSS events (4). */
-static bm_err_t cmd_get_info(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len,
-                             uint8_t *resp, size_t *rlen)
+static bm_err_t cmd_get_info(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len, uint8_t *resp,
+                             size_t *rlen)
 {
     (void)p;
     (void)h;
@@ -53,9 +53,9 @@ static bm_err_t cmd_get_info(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
     const size_t vlen = strlen(BM_VERSION_STRING) > 40U ? 40U : strlen(BM_VERSION_STRING);
     resp[o++] = BM_INFO_VERSION;
     resp[o++] = (uint8_t)vlen;
-    memcpy(&resp[o], BM_VERSION_STRING, vlen);
+    (void)memcpy(&resp[o], BM_VERSION_STRING, vlen);
     o += vlen;
-    memcpy(&resp[o], bm_diag_build_id(), 20U);
+    (void)memcpy(&resp[o], bm_diag_build_id(), 20U);
     o += 20U;
     bm_put_le32(&resp[o], bm_sys_idcode());
     o += 4U;
@@ -99,15 +99,15 @@ static bm_err_t cmd_reset(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t 
  * flash ring), part (0 or 1). Reply: total length (2), offset (2), data. The
  * 416-byte record needs two parts of at most 240 bytes. */
 #define CRASH_PART 240U
-static bm_err_t cmd_get_crash(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len,
-                              uint8_t *resp, size_t *rlen)
+static bm_err_t cmd_get_crash(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len, uint8_t *resp,
+                              size_t *rlen)
 {
     (void)p;
     (void)h;
     (void)len;
     static bm_crash_record_v1 rec;
     if (body[0] == 0xFFU) {
-        memcpy(&rec, bm_diag_bkp_record(), sizeof rec);
+        (void)memcpy(&rec, bm_diag_bkp_record(), sizeof rec);
         if (!bm_crash_valid(&rec)) {
             *rlen = 0U;
             return BM_ERR_STATE;
@@ -127,20 +127,20 @@ static bm_err_t cmd_get_crash(bm_proto_t *p, const bm_proto_hdr_t *h, const uint
     const uint32_t n = ((sizeof rec - off) > CRASH_PART) ? CRASH_PART : (uint32_t)(sizeof rec - off);
     bm_put_le16(&resp[0], (uint16_t)sizeof rec);
     bm_put_le16(&resp[2], (uint16_t)off);
-    memcpy(&resp[4], &((const uint8_t *)&rec)[off], n);
+    (void)memcpy(&resp[4], &((const uint8_t *)&rec)[off], n);
     *rlen = 4U + n;
     return BM_OK;
 }
 
-static bm_err_t cmd_clear_crash(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len,
-                                uint8_t *resp, size_t *rlen)
+static bm_err_t cmd_clear_crash(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len, uint8_t *resp,
+                                size_t *rlen)
 {
     (void)p;
     (void)h;
     (void)resp;
     *rlen = 0U;
     if ((len > 0U) && (body[0] == 0xFFU)) {
-        memset(bm_diag_bkp_record(), 0, sizeof(bm_crash_record_v1));
+        (void)memset(bm_diag_bkp_record(), 0, sizeof(bm_crash_record_v1));
         return BM_OK;
     }
     return bm_diag_ring_clear();
@@ -178,11 +178,11 @@ static bm_err_t cmd_stats(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t 
     size_t o = 0U;
     bm_uart_stats_t u;
     bm_uart_get_stats(&u);
-    const uint32_t uv[] = {u.rx_bytes,    u.tx_bytes,   u.overrun,     u.framing,     u.noise,      u.parity,
+    const uint32_t uv[] = {u.rx_bytes,   u.tx_bytes,   u.overrun,     u.framing,    u.noise,      u.parity,
                            u.rx_dropped, u.tx_dropped, u.idle_events, u.dma_errors, u.rx_circular};
     o = put_block(resp, o, 1U, uv, sizeof uv / sizeof uv[0]);
     const bm_proto_stats_t *ps = &p->stats;
-    const uint32_t pv[] = {ps->frames_ok,  ps->crc_errors,  ps->cobs_errors, ps->oversize, ps->bad_version,
+    const uint32_t pv[] = {ps->frames_ok, ps->crc_errors,   ps->cobs_errors, ps->oversize,   ps->bad_version,
                            ps->too_short, ps->unknown_type, ps->rx_overflow, ps->tx_dropped, ps->responses};
     o = put_block(resp, o, 2U, pv, sizeof pv / sizeof pv[0]);
     bm_log_stats_t l;
@@ -190,7 +190,7 @@ static bm_err_t cmd_stats(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t 
     const uint32_t lv[] = {l.emitted, l.dropped, l.filtered, l.ring_records};
     o = put_block(resp, o, 3U, lv, sizeof lv / sizeof lv[0]);
     const bm_diag_boot_t *b = bm_diag_boot();
-    const uint32_t dv[] = {(uint32_t)b->cause, b->raw_csr,      b->boot_count, b->crash_count,
+    const uint32_t dv[] = {(uint32_t)b->cause, b->raw_csr,     b->boot_count,        b->crash_count,
                            b->iwdg_resets,     b->wwdg_resets, bm_clock_css_events()};
     o = put_block(resp, o, 4U, dv, sizeof dv / sizeof dv[0]);
     o = bm_app_stats_extra(resp, o, BM_PROTO_MAX_BODY - 1U);

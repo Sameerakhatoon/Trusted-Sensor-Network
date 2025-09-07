@@ -11,25 +11,25 @@
 #include "bm_spi.h"
 #include "test_support.h"
 
-#define SPI_SR (BM_SPI1_BASE + 0x08U)
-#define SPI_DR (BM_SPI1_BASE + 0x0CU)
-#define SPI_CR1 (BM_SPI1_BASE + 0x00U)
+#define SPI_SR     (BM_SPI1_BASE + 0x08U)
+#define SPI_DR     (BM_SPI1_BASE + 0x0CU)
+#define SPI_CR1    (BM_SPI1_BASE + 0x00U)
 #define GPIOE_BSRR (BM_GPIOA_BASE + 4U * BM_GPIO_STRIDE + 0x18U)
-#define DMA2_LISR (BM_DMA2_BASE + 0x00U)
+#define DMA2_LISR  (BM_DMA2_BASE + 0x00U)
 #define DMA2_LIFCR (BM_DMA2_BASE + 0x08U)
-#define S2_CR (BM_DMA2_BASE + 0x10U + 2U * 0x18U)
-#define S3_CR (BM_DMA2_BASE + 0x10U + 3U * 0x18U)
+#define S2_CR      (BM_DMA2_BASE + 0x10U + 2U * 0x18U)
+#define S3_CR      (BM_DMA2_BASE + 0x10U + 3U * 0x18U)
 
 static const bm_spi_dev_t s_dev = {BM_PORT_E, 3U, 1U, 1U, 16U, 0U, 0U};
 
-static int s_bsy_left;          /* SR reads that still show BSY */
-static bool s_bsy_seen_at_cs;   /* BSY still set when CS rose */
+static int s_bsy_left;        /* SR reads that still show BSY */
+static bool s_bsy_seen_at_cs; /* BSY still set when CS rose */
 static bool s_cs_released;
-static char s_seq[64];          /* order of DR ('D') and SR ('S') reads */
+static char s_seq[64]; /* order of DR ('D') and SR ('S') reads */
 static size_t s_seq_n;
-static uint32_t s_ovr;          /* OVR shown until DR then SR are read */
-static bool s_ovr_pending;      /* raise OVR after the next DR read */
-static bool s_dr_read_in_ovr;   /* DR was read while OVR was set */
+static uint32_t s_ovr;        /* OVR shown until DR then SR are read */
+static bool s_ovr_pending;    /* raise OVR after the next DR read */
+static bool s_dr_read_in_ovr; /* DR was read while OVR was set */
 static uint8_t s_dr_val;
 
 static void read_hook(uint32_t addr, uint32_t *value)

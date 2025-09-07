@@ -7,7 +7,7 @@
 
 bm_test_hw_t g_test_hw;
 
-#define RCC_CR (BM_RCC_BASE + 0x00U)
+#define RCC_CR   (BM_RCC_BASE + 0x00U)
 #define RCC_CFGR (BM_RCC_BASE + 0x08U)
 #define FLASH_SR (BM_FLASHIF_BASE + 0x0CU)
 #define FLASH_CR (BM_FLASHIF_BASE + 0x10U)

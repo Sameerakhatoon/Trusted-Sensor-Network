@@ -25,9 +25,9 @@
 
 #include "bm_err.h"
 
-#define BM_FLASH_SECTORS 12
+#define BM_FLASH_SECTORS      12
 #define BM_FLASH_CRASH_SECTOR 4
-#define BM_FLASH_TEST_SECTOR 11
+#define BM_FLASH_TEST_SECTOR  11
 
 typedef enum {
     BM_FLASH_PSIZE_X8 = 0,

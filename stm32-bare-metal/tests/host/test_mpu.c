@@ -27,23 +27,23 @@ static void test_UT_MPU_01_encode(void)
     TEST_ASSERT_EQUAL_UINT32(19, bm_mpu_size_field(0x100000));
     TEST_ASSERT_EQUAL_UINT32(28, bm_mpu_size_field(0x20000000));
     /* Flash: 1 MB, RO (AP 110), executable, normal write-through. */
-    TEST_ASSERT_EQUAL(BM_OK, bm_mpu_encode(0, 0x08000000UL, 0x100000UL, BM_MPU_AP_RO, false, BM_MPU_MEM_NORMAL_WT,
-                                           false, &r));
+    TEST_ASSERT_EQUAL(BM_OK,
+                      bm_mpu_encode(0, 0x08000000UL, 0x100000UL, BM_MPU_AP_RO, false, BM_MPU_MEM_NORMAL_WT, false, &r));
     TEST_ASSERT_EQUAL_HEX32(0x08000010UL, r.rbar);
     TEST_ASSERT_EQUAL_HEX32(0x06020027UL, r.rasr);
     /* SRAM: 128 KB, full access, XN, write-back, shareable. */
-    TEST_ASSERT_EQUAL(BM_OK, bm_mpu_encode(1, 0x20000000UL, 0x20000UL, BM_MPU_AP_FULL, true, BM_MPU_MEM_NORMAL_WB,
-                                           true, &r));
+    TEST_ASSERT_EQUAL(BM_OK,
+                      bm_mpu_encode(1, 0x20000000UL, 0x20000UL, BM_MPU_AP_FULL, true, BM_MPU_MEM_NORMAL_WB, true, &r));
     TEST_ASSERT_EQUAL_HEX32(0x20000011UL, r.rbar);
     TEST_ASSERT_EQUAL_HEX32(0x13070021UL, r.rasr);
     /* Peripherals: 512 MB, privileged RW, XN, shareable device. */
-    TEST_ASSERT_EQUAL(BM_OK, bm_mpu_encode(3, 0x40000000UL, 0x20000000UL, BM_MPU_AP_PRIV_RW, true,
-                                           BM_MPU_MEM_DEVICE, true, &r));
+    TEST_ASSERT_EQUAL(
+        BM_OK, bm_mpu_encode(3, 0x40000000UL, 0x20000000UL, BM_MPU_AP_PRIV_RW, true, BM_MPU_MEM_DEVICE, true, &r));
     TEST_ASSERT_EQUAL_HEX32(0x40000013UL, r.rbar);
     TEST_ASSERT_EQUAL_HEX32(0x11050039UL, r.rasr);
     /* Stack guard: 256 B, no access, XN. */
-    TEST_ASSERT_EQUAL(BM_OK, bm_mpu_encode(7, 0x1000DF00UL, 256U, BM_MPU_AP_NONE, true, BM_MPU_MEM_NORMAL_WB,
-                                           false, &r));
+    TEST_ASSERT_EQUAL(BM_OK,
+                      bm_mpu_encode(7, 0x1000DF00UL, 256U, BM_MPU_AP_NONE, true, BM_MPU_MEM_NORMAL_WB, false, &r));
     TEST_ASSERT_EQUAL_HEX32(0x1000DF17UL, r.rbar);
     TEST_ASSERT_EQUAL_HEX32(0x1003000FUL, r.rasr);
     /* NULL guard: 1 KB at 0, strongly ordered, no access. */
@@ -61,7 +61,7 @@ static void test_UT_MPU_01_init_table(void)
 {
     const bm_mpu_layout_t l = {0x20000000UL, 0x1000DF00UL};
     TEST_ASSERT_EQUAL(BM_OK, bm_mpu_init(&l));
-    TEST_ASSERT_EQUAL_HEX32(5, bm_fake_get(CTRL)); /* PRIVDEFENA | ENABLE, HFNMIENA 0 */
+    TEST_ASSERT_EQUAL_HEX32(5, bm_fake_get(CTRL));     /* PRIVDEFENA | ENABLE, HFNMIENA 0 */
     TEST_ASSERT_EQUAL(8, bm_fake_log_writes_to(RASR)); /* seven regions plus region 4 off */
     TEST_ASSERT_TRUE(bm_fake_log_find(0, RBAR, 0xFFFFFFFFUL, 0x1000DF17UL) >= 0);
     TEST_ASSERT_TRUE(bm_fake_log_find(0, RBAR, 0xFFFFFFFFUL, 0x20000015UL) >= 0); /* .ramfunc, region 5 */

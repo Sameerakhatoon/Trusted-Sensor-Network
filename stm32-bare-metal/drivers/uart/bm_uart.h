@@ -30,7 +30,7 @@
 
 #include "bm_err.h"
 
-#define BM_UART_RX_BUF_SIZE 512U
+#define BM_UART_RX_BUF_SIZE  512U
 #define BM_UART_TX_RING_SIZE 1024U
 #define BM_UART_DEFAULT_BAUD 115200U
 
@@ -41,10 +41,10 @@ typedef struct {
 typedef struct {
     uint32_t rx_bytes;
     uint32_t tx_bytes;
-    uint32_t overrun;   /* ORE */
-    uint32_t framing;   /* FE */
-    uint32_t noise;     /* NF */
-    uint32_t parity;    /* PE */
+    uint32_t overrun; /* ORE */
+    uint32_t framing; /* FE */
+    uint32_t noise;   /* NF */
+    uint32_t parity;  /* PE */
     uint32_t rx_dropped;
     uint32_t tx_dropped;
     uint32_t idle_events;

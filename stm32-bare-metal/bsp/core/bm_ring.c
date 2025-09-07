@@ -36,8 +36,8 @@ uint32_t bm_ring_put(bm_ring_t *r, const void *data, uint32_t len)
     const uint32_t idx = head & r->mask;
     const uint32_t first = ((r->mask + 1U) - idx < n) ? ((r->mask + 1U) - idx) : n;
 
-    memcpy(&r->buf[idx], src, first);
-    memcpy(&r->buf[0], &src[first], n - first);
+    (void)memcpy(&r->buf[idx], src, first);
+    (void)memcpy(&r->buf[0], &src[first], n - first);
     bm_dmb(); /* data visible before the new head */
     r->head = head + n;
     return n;
@@ -53,8 +53,8 @@ uint32_t bm_ring_get(bm_ring_t *r, void *data, uint32_t len)
     const uint32_t first = ((r->mask + 1U) - idx < n) ? ((r->mask + 1U) - idx) : n;
 
     bm_dmb(); /* read data after seeing head */
-    memcpy(dst, &r->buf[idx], first);
-    memcpy(&dst[first], &r->buf[0], n - first);
+    (void)memcpy(dst, &r->buf[idx], first);
+    (void)memcpy(&dst[first], &r->buf[0], n - first);
     bm_dmb();
     r->tail = tail + n;
     return n;

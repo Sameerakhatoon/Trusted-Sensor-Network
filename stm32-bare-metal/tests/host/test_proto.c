@@ -23,8 +23,7 @@ static size_t loop_write(const void *d, size_t n)
     return n;
 }
 
-static bm_err_t h_echo(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                       size_t *rl)
+static bm_err_t h_echo(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;
@@ -33,8 +32,7 @@ static bm_err_t h_echo(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b,
     return BM_OK;
 }
 
-static bm_err_t h_fail(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r,
-                       size_t *rl)
+static bm_err_t h_fail(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     (void)p;
     (void)h;

@@ -25,20 +25,20 @@
 
 #include "bm_err.h"
 
-#define BM_MPU_REGION_FLASH 0U
-#define BM_MPU_REGION_SRAM 1U
-#define BM_MPU_REGION_CCM 2U
-#define BM_MPU_REGION_PERIPH 3U
+#define BM_MPU_REGION_FLASH   0U
+#define BM_MPU_REGION_SRAM    1U
+#define BM_MPU_REGION_CCM     2U
+#define BM_MPU_REGION_PERIPH  3U
 #define BM_MPU_REGION_RAMFUNC 5U
-#define BM_MPU_REGION_NULL 6U
-#define BM_MPU_REGION_GUARD 7U
+#define BM_MPU_REGION_NULL    6U
+#define BM_MPU_REGION_GUARD   7U
 
 /* Access permission field values (ARMv7-M ARM, MPU_RASR.AP). */
-#define BM_MPU_AP_NONE 0U      /* no access */
-#define BM_MPU_AP_PRIV_RW 1U   /* privileged read/write */
-#define BM_MPU_AP_FULL 3U      /* read/write for both */
-#define BM_MPU_AP_PRIV_RO 5U   /* privileged read-only */
-#define BM_MPU_AP_RO 6U        /* read-only for both */
+#define BM_MPU_AP_NONE    0U /* no access */
+#define BM_MPU_AP_PRIV_RW 1U /* privileged read/write */
+#define BM_MPU_AP_FULL    3U /* read/write for both */
+#define BM_MPU_AP_PRIV_RO 5U /* privileged read-only */
+#define BM_MPU_AP_RO      6U /* read-only for both */
 
 typedef enum {
     BM_MPU_MEM_NORMAL_WT = 0, /* TEX 000 C 1 B 0: flash */

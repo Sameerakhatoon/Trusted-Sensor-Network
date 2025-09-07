@@ -11,16 +11,16 @@
 #include "bm_regs.h"
 #include "test_support.h"
 
-#define I2C(o) (BM_I2C1_BASE + (o))
-#define CR1 I2C(0x00U)
-#define CR2 I2C(0x04U)
-#define DR I2C(0x10U)
-#define SR1 I2C(0x14U)
-#define SR2 I2C(0x18U)
-#define CCR I2C(0x1CU)
-#define TRISE I2C(0x20U)
-#define GPIOB_IDR (BM_GPIOA_BASE + BM_GPIO_STRIDE + 0x10U)
-#define GPIOB_BSRR (BM_GPIOA_BASE + BM_GPIO_STRIDE + 0x18U)
+#define I2C(o)       (BM_I2C1_BASE + (o))
+#define CR1          I2C(0x00U)
+#define CR2          I2C(0x04U)
+#define DR           I2C(0x10U)
+#define SR1          I2C(0x14U)
+#define SR2          I2C(0x18U)
+#define CCR          I2C(0x1CU)
+#define TRISE        I2C(0x20U)
+#define GPIOB_IDR    (BM_GPIOA_BASE + BM_GPIO_STRIDE + 0x10U)
+#define GPIOB_BSRR   (BM_GPIOA_BASE + BM_GPIO_STRIDE + 0x18U)
 #define RCC_APB1RSTR (BM_RCC_BASE + 0x20U)
 
 static uint8_t s_drv;
@@ -242,7 +242,7 @@ static void test_UT_I2C_02_state_machine(void)
 /* ---- wired-AND bus model for UT-I2C-04 ---- */
 static bool s_m_scl;
 static bool s_m_sda;
-static int s_hold;       /* rising SCL edges until the slave releases SDA */
+static int s_hold; /* rising SCL edges until the slave releases SDA */
 static bool s_scl_stuck;
 static int s_rises;
 static int s_falls;

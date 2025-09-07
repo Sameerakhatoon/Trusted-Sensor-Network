@@ -22,16 +22,16 @@ typedef struct {
 #if defined(BM_HOST) && BM_HOST
 static const uint8_t s_host_build_id[20];
 #define BUILD_ID_PTR (s_host_build_id)
-#define GUARD_START 0x1000DE00UL
-#define GUARD_END 0x1000DF00UL
+#define GUARD_START  0x1000DE00UL
+#define GUARD_END    0x1000DF00UL
 #else
 extern const uint8_t __build_id_note[]; /* array: the note is read past its first word */
 extern uint32_t __stack_guard;
 extern uint32_t __stack_limit;
 /* The note is namesz, descsz, type, "GNU\0", then the 20-byte SHA-1. */
 #define BUILD_ID_PTR (&__build_id_note[16])
-#define GUARD_START ((uintptr_t)&__stack_guard)
-#define GUARD_END ((uintptr_t)&__stack_limit)
+#define GUARD_START  ((uintptr_t) & __stack_guard)
+#define GUARD_END    ((uintptr_t) & __stack_limit)
 #endif
 
 static bm_diag_boot_t s_boot;
@@ -84,7 +84,7 @@ const char *bm_reset_cause_name(bm_reset_cause_t c)
 
 static void fill_ctx(bm_crash_ctx_t *c)
 {
-    memset(c, 0, sizeof *c);
+    (void)memset(c, 0, sizeof *c);
     c->msp = bm_get_msp();
     c->psp = bm_get_psp();
     c->control = bm_get_control();
@@ -121,24 +121,24 @@ static void panic_summary(const bm_crash_record_v1 *r)
     char line[96];
     size_t o = 0U;
     const char *name = bm_crash_reason_name(r->reason);
-    memcpy(&line[o], "\r\nCRASH ", 8U);
+    (void)memcpy(&line[o], "\r\nCRASH ", 8U);
     o += 8U;
     const size_t nl = strlen(name);
-    memcpy(&line[o], name, nl);
+    (void)memcpy(&line[o], name, nl);
     o += nl;
-    memcpy(&line[o], " pc=", 4U);
+    (void)memcpy(&line[o], " pc=", 4U);
     o += 4U;
     hex32(&line[o], r->pc);
     o += 8U;
-    memcpy(&line[o], " lr=", 4U);
+    (void)memcpy(&line[o], " lr=", 4U);
     o += 4U;
     hex32(&line[o], (r->reason == BM_CRASH_ASSERT) ? r->assert_lr : r->lr);
     o += 8U;
-    memcpy(&line[o], " cfsr=", 6U);
+    (void)memcpy(&line[o], " cfsr=", 6U);
     o += 6U;
     hex32(&line[o], r->cfsr);
     o += 8U;
-    memcpy(&line[o], " ctx=", 5U);
+    (void)memcpy(&line[o], " ctx=", 5U);
     o += 5U;
     for (size_t i = 0U; (i < sizeof r->context) && (r->context[i] != '\0'); i++) {
         line[o++] = r->context[i];
@@ -199,7 +199,7 @@ void bm_wwdg_early_hook(const uint32_t *frame, uint32_t exc_return)
 /* Assert storm tracking in BKP7R high half: bits 16 to 23 count assert
  * resets that happened within 60 s of boot. */
 #define STORM_SHIFT 16U
-#define STORM_MASK (0xFFUL << STORM_SHIFT)
+#define STORM_MASK  (0xFFUL << STORM_SHIFT)
 
 _Noreturn void bm_assert_failed(uint32_t pc, uint32_t lr, uint32_t line)
 {
@@ -214,7 +214,7 @@ _Noreturn void bm_assert_failed(uint32_t pc, uint32_t lr, uint32_t line)
     r->assert_line = line;
     r->pc = pc;
     r->lr = lr;
-    memcpy(r->context, "assert", 7U);
+    (void)memcpy(r->context, "assert", 7U);
     finish_record(r);
 
     uint32_t v = bm_bkp_read(BM_BKP_REG_CRASH_COUNT);
@@ -331,7 +331,7 @@ bm_err_t bm_diag_ring_read(uint32_t n, bm_crash_record_v1 *out)
         }
         taken_seq = best_seq;
         if (k == n) {
-            memcpy(out, &SLOT_PTR(best)->rec, sizeof *out);
+            (void)memcpy(out, &SLOT_PTR(best)->rec, sizeof *out);
             return bm_crash_valid(out) ? BM_OK : BM_ERR_CRC;
         }
     }
@@ -345,7 +345,7 @@ bm_err_t bm_diag_ring_clear(void)
 
 bm_err_t bm_diag_init(void)
 {
-    memset(&s_boot, 0, sizeof s_boot);
+    (void)memset(&s_boot, 0, sizeof s_boot);
     bm_bkpsram_enable();
 
     /* Reset cause (BM-RST-01, BM-PWR-05). */

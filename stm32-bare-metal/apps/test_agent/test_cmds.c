@@ -105,9 +105,17 @@ static bm_err_t run_dma_m2m(uint8_t *r, size_t *rl)
     for (uint32_t i = 0U; i < sizeof s_dma_src; i++) {
         s_dma_src[i] = (uint8_t)((i * 7U) + 3U);
     }
-    memset(s_dma_dst, 0, sizeof s_dma_dst);
-    const bm_dma_cfg_t c = {.ctrl = 2U, .stream = 1U, .channel = 0U, .dir = BM_DMA_M2M, .circular = false,
-                            .minc = true, .pinc = true, .psize = 4U, .msize = 4U, .priority = 1U,
+    (void)memset(s_dma_dst, 0, sizeof s_dma_dst);
+    const bm_dma_cfg_t c = {.ctrl = 2U,
+                            .stream = 1U,
+                            .channel = 0U,
+                            .dir = BM_DMA_M2M,
+                            .circular = false,
+                            .minc = true,
+                            .pinc = true,
+                            .psize = 4U,
+                            .msize = 4U,
+                            .priority = 1U,
                             .half_irq = false};
     const uint32_t before = s_dma_events;
     bm_err_t err = bm_dma_config(&c, s_dma_src, s_dma_dst, (uint16_t)(sizeof s_dma_src / 4U), dma_cb, NULL);
@@ -132,8 +140,16 @@ static bm_err_t run_dma_m2m(uint8_t *r, size_t *rl)
 
 static bm_err_t run_dma_circ(uint8_t *r, size_t *rl)
 {
-    const bm_dma_cfg_t c = {.ctrl = 2U, .stream = 1U, .channel = 0U, .dir = BM_DMA_P2M, .circular = true,
-                            .minc = true, .pinc = false, .psize = 4U, .msize = 4U, .priority = 0U,
+    const bm_dma_cfg_t c = {.ctrl = 2U,
+                            .stream = 1U,
+                            .channel = 0U,
+                            .dir = BM_DMA_P2M,
+                            .circular = true,
+                            .minc = true,
+                            .pinc = false,
+                            .psize = 4U,
+                            .msize = 4U,
+                            .priority = 0U,
                             .half_irq = true};
     /* Peripheral side: the CRC data register, never started. */
     const bm_err_t err = bm_dma_config(&c, &BM_CRC->DR, s_dma_dst, 4U, NULL, NULL);
@@ -171,8 +187,14 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         return BM_OK;
     }
     case BM_TR_DMA_BADADDR: {
-        const bm_dma_cfg_t c = {.ctrl = 2U, .stream = 1U, .channel = 0U, .dir = BM_DMA_M2M, .minc = true,
-                                .pinc = true, .psize = 4U, .msize = 4U};
+        const bm_dma_cfg_t c = {.ctrl = 2U,
+                                .stream = 1U,
+                                .channel = 0U,
+                                .dir = BM_DMA_M2M,
+                                .minc = true,
+                                .pinc = true,
+                                .psize = 4U,
+                                .msize = 4U};
         const bm_err_t err = bm_dma_config(&c, s_dma_src, s_ccm_buf, 4U, NULL, NULL);
         r[0] = (uint8_t)(int8_t)err;
         *rl = 1U;
@@ -221,8 +243,8 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         return (s_exti_hits != before) ? BM_OK : BM_ERR_HW;
     }
     case BM_TR_LOG_REPLAY: {
-        const uint32_t n = bm_log_replay(&((const uint8_t *)BM_PERIPH(uint8_t, BM_BKPSRAM_BASE_ADDR))[0x500],
-                                         0x800U, NULL, NULL);
+        const uint32_t n =
+            bm_log_replay(&((const uint8_t *)BM_PERIPH(uint8_t, BM_BKPSRAM_BASE_ADDR))[0x500], 0x800U, NULL, NULL);
         bm_put_le32(r, n);
         *rl = 4U;
         return BM_OK;
@@ -364,10 +386,8 @@ void bm_test_agent_poll(void)
 }
 
 const bm_proto_cmd_t g_bm_test_cmds[] = {
-    {BM_PT_GPIO_SET, 3U, false, cmd_gpio_set},
-    {BM_PT_GPIO_GET, 2U, false, cmd_gpio_get},
-    {BM_PT_FAULT_INJECT, 1U, false, cmd_fault_inject},
-    {BM_PT_TEST_RUN, 1U, false, cmd_test_run},
+    {BM_PT_GPIO_SET, 3U, false, cmd_gpio_set},         {BM_PT_GPIO_GET, 2U, false, cmd_gpio_get},
+    {BM_PT_FAULT_INJECT, 1U, false, cmd_fault_inject}, {BM_PT_TEST_RUN, 1U, false, cmd_test_run},
     {BM_PT_FLASH_TEST, 1U, false, cmd_flash_test},
 };
 const uint32_t g_bm_test_cmd_count = sizeof g_bm_test_cmds / sizeof g_bm_test_cmds[0];

@@ -14,9 +14,9 @@
 #include "regs_fake.h"
 
 typedef struct {
-    bool hse_dead;       /* HSERDY never sets */
-    bool pll_dead;       /* PLLRDY never sets */
-    bool dma_drop_mode;  /* CIRC and HTIE do not stick in DMA SxCR */
+    bool hse_dead;           /* HSERDY never sets */
+    bool pll_dead;           /* PLLRDY never sets */
+    bool dma_drop_mode;      /* CIRC and HTIE do not stick in DMA SxCR */
     uint32_t flash_sr_on_op; /* FLASH_SR bits to raise when an operation starts */
 } bm_test_hw_t;
 

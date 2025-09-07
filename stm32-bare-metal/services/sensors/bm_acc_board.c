@@ -38,8 +38,7 @@ static void spi_done(bm_err_t st, void *ctx)
     }
 }
 
-static bm_err_t bus_xfer_async(const uint8_t *tx, uint8_t *rx, size_t len, void (*done)(bm_err_t, void *),
-                               void *ctx)
+static bm_err_t bus_xfer_async(const uint8_t *tx, uint8_t *rx, size_t len, void (*done)(bm_err_t, void *), void *ctx)
 {
     s_done = done;
     s_done_ctx = ctx;
@@ -59,7 +58,7 @@ static void drdy_isr(uint8_t line, void *ctx)
 bm_err_t bm_acc_board_init(void)
 {
     static const bm_pin_id_t pins[] = {BM_PIN_SPI1_SCK, BM_PIN_SPI1_MISO, BM_PIN_SPI1_MOSI,
-                                       BM_PIN_ACC_CS,   BM_PIN_ACC_INT1, BM_PIN_ACC_INT2};
+                                       BM_PIN_ACC_CS,   BM_PIN_ACC_INT1,  BM_PIN_ACC_INT2};
     for (size_t i = 0U; i < (sizeof pins / sizeof pins[0]); i++) {
         const bm_err_t err = bm_gpio_config(bm_board_pin(pins[i]));
         if (err != BM_OK) {

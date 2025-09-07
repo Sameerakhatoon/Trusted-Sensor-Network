@@ -20,11 +20,11 @@
 
 _Noreturn void bm_assert_failed(uint32_t pc, uint32_t lr, uint32_t line);
 
-#define BM_ASSERT(expr)                                                                                   \
-    do {                                                                                                  \
-        if (!(expr)) {                                                                                    \
-            bm_assert_failed(bm_get_pc(), (uint32_t)(uintptr_t)__builtin_return_address(0), __LINE__);   \
-        }                                                                                                 \
+#define BM_ASSERT(expr)                                                                                                \
+    do {                                                                                                               \
+        if (!(expr)) {                                                                                                 \
+            bm_assert_failed(bm_get_pc(), (uint32_t)(uintptr_t)__builtin_return_address(0), __LINE__);                 \
+        }                                                                                                              \
     } while (0)
 
 #define BM_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)

@@ -20,8 +20,7 @@ static volatile uint32_t s_css_events;
  * recommended to limit jitter), the VCO output 100 to 432 MHz, N 50 to 432,
  * P one of 2, 4, 6, 8, Q 2 to 15, and the 48 MHz domain at most 48 MHz.
  * SYSCLK is at most 168 MHz on the F407 (DS8626). */
-bm_err_t bm_clock_pll_check(uint32_t src_hz, uint32_t m, uint32_t n, uint32_t p, uint32_t q,
-                            uint32_t *sysclk_hz)
+bm_err_t bm_clock_pll_check(uint32_t src_hz, uint32_t m, uint32_t n, uint32_t p, uint32_t q, uint32_t *sysclk_hz)
 {
     if ((m < 2U) || (m > 63U) || (n < 50U) || (n > 432U) || (q < 2U) || (q > 15U)) {
         return BM_ERR_BADARG;
@@ -73,15 +72,14 @@ static uint32_t pllcfgr_value(bool hse)
 {
     const uint32_t m = hse ? BM_PLL_HSE_M : BM_PLL_HSI_M;
     return BM_FIELD(m, BM_RCC_PLLCFGR_PLLM_Pos) | BM_FIELD(BM_PLL_N, BM_RCC_PLLCFGR_PLLN_Pos) |
-           BM_FIELD((BM_PLL_P / 2U) - 1U, BM_RCC_PLLCFGR_PLLP_Pos) |
-           BM_FIELD(BM_PLL_Q, BM_RCC_PLLCFGR_PLLQ_Pos) | (hse ? BM_RCC_PLLCFGR_PLLSRC_HSE : 0U);
+           BM_FIELD((BM_PLL_P / 2U) - 1U, BM_RCC_PLLCFGR_PLLP_Pos) | BM_FIELD(BM_PLL_Q, BM_RCC_PLLCFGR_PLLQ_Pos) |
+           (hse ? BM_RCC_PLLCFGR_PLLSRC_HSE : 0U);
 }
 
 static bm_err_t switch_sysclk(uint32_t sw)
 {
     BM_MOD(BM_RCC->CFGR, BM_RCC_CFGR_SW_Msk, BM_FIELD(sw, BM_RCC_CFGR_SW_Pos));
-    return bm_wait_reg(&BM_RCC->CFGR, BM_RCC_CFGR_SWS_Msk, BM_FIELD(sw, BM_RCC_CFGR_SWS_Pos),
-                       BM_CLK_SWITCH_TIMEOUT_US);
+    return bm_wait_reg(&BM_RCC->CFGR, BM_RCC_CFGR_SWS_Msk, BM_FIELD(sw, BM_RCC_CFGR_SWS_Pos), BM_CLK_SWITCH_TIMEOUT_US);
 }
 
 /* Flash: disable the caches, pulse their resets, set the latency, enable
