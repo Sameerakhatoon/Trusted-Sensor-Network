@@ -25,11 +25,11 @@ static const uint8_t s_host_build_id[20];
 #define GUARD_START 0x1000DE00UL
 #define GUARD_END 0x1000DF00UL
 #else
-extern uint32_t __build_id_note;
+extern const uint8_t __build_id_note[]; /* array: the note is read past its first word */
 extern uint32_t __stack_guard;
 extern uint32_t __stack_limit;
 /* The note is namesz, descsz, type, "GNU\0", then the 20-byte SHA-1. */
-#define BUILD_ID_PTR (((const uint8_t *)&__build_id_note) + 16)
+#define BUILD_ID_PTR (&__build_id_note[16])
 #define GUARD_START ((uintptr_t)&__stack_guard)
 #define GUARD_END ((uintptr_t)&__stack_limit)
 #endif

@@ -19,3 +19,12 @@ bm_add_firmware(test_agent SOURCES ${_agent_src} LIBS bm_app)
 target_include_directories(test_agent PRIVATE test_agent)
 
 bm_add_firmware(main_return SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/main_return/main.c)
+
+# BLD-SIZE-02: the bootloader subset must fit 20 KB at -Os (BM-BLD-06). Only
+# built in the -Os configurations; the linker fails on overflow.
+if(CMAKE_BUILD_TYPE MATCHES "Release|MinSizeRel")
+  bm_add_firmware(bl_subset
+    SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/bl_subset/main.c
+    FLASH_LENGTH 0x5000
+    LIBS bm::uart bm::flash bm::crc bm::can bm::diag bm::gpio bm::time bm::nvic)
+endif()

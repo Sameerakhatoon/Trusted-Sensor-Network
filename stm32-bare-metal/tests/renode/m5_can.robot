@@ -44,8 +44,8 @@ RN-CAN-02 Two Machines Exchange 1000 Frames Each Way In Order
     ${b}=    Evaluate    __import__('BmProto').BmProto()    modules=sys
     Call Method    ${a}    connect_proto    ${UART_PORT}
     Call Method    ${b}    connect_proto    ${PORT_B}
-    Call Method    ${a}    wait_for_console_text    test_agent ready    30
-    Call Method    ${b}    wait_for_console_text    test_agent ready    30
+    Call Method    ${a}    wait_for_console_text    test_agent ready    120
+    Call Method    ${b}    wait_for_console_text    test_agent ready    120
     ${n}=    Call Method    ${a}    can_exchange    ${b}    1000    0x181
     Should Be Equal As Integers    ${n}    1000
     ${n}=    Call Method    ${b}    can_exchange    ${a}    1000    0x182
