@@ -64,7 +64,7 @@ RN-BME-01 Compensated Readings Follow The Model
     Should Be True    59.5 <= ${h} <= 60.5    humidity ${h}
     Should Be True    997000 <= ${p} <= 1003000    pressure ${p}
 
-RN-I2C-02 Stuck SDA Runs The Recovery Ladder And Recovers
+RN-I2C-03 Stuck SDA Runs The Recovery Ladder And Recovers
     [Documentation]    BM-I2C-08, BM-I2C-09 through the I2C fault-injection hook: SDA (PB9) is held
     ...                low from the monitor, the transfer times out and the ladder runs SWRST and the
     ...                bus clear; once SDA is released the next transfer succeeds. Renode's GPIO model

@@ -401,15 +401,20 @@ bm_err_t bm_diag_init(void)
         crashv &= ~STORM_MASK;
     }
 
-    /* Crash record: copy to the flash ring, mark consumed (BM-FLT-08). */
+    /* Crash record: copy to the flash ring, mark consumed (BM-FLT-08).
+     * Only a record that reached the ring is consumed and counted; if the
+     * store fails the record stays in backup SRAM and the next boot retries
+     * it, and the error is returned to the caller. */
     bm_err_t err = BM_OK;
     bm_crash_record_v1 *r = bm_diag_bkp_record();
     if (bm_crash_valid(r) && ((r->flags & BM_CRASH_FLAG_CONSUMED) == 0U)) {
         s_boot.crash_pending = true;
-        crashv = (crashv & ~0xFFFFUL) | ((crashv + 1U) & 0xFFFFU);
         err = ring_store(r);
-        r->flags |= BM_CRASH_FLAG_CONSUMED;
-        bm_crash_seal(r);
+        if (err == BM_OK) {
+            crashv = (crashv & ~0xFFFFUL) | ((crashv + 1U) & 0xFFFFU);
+            r->flags |= BM_CRASH_FLAG_CONSUMED;
+            bm_crash_seal(r);
+        }
     }
     bm_bkp_write(BM_BKP_REG_CRASH_COUNT, crashv);
     s_boot.crash_count = crashv & 0xFFFFU;

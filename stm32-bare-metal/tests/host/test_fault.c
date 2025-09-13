@@ -193,6 +193,41 @@ static void test_UT_AST_01_assert(void)
     TEST_ASSERT_TRUE(bm_fake_get(0xE000ED0CUL) & BM_SCB_AIRCR_SYSRESETREQ);
 }
 
+/* BM-FLT-08: a record whose copy to the flash ring fails is not consumed or
+ * counted; the next boot retries it. */
+static void test_UT_FLT_01_boot_copy_retry(void)
+{
+    memset(g_bm_fake_flash, 0xFF, 0x100000);
+    jmp_buf jb;
+    g_fake_reset_jmp = &jb;
+    if (setjmp(jb) == 0) {
+        bm_assert_failed(0x08000100UL, 0x08000201UL, 78);
+    }
+    g_fake_reset_jmp = NULL;
+    bm_fake_put(BM_RCC_BASE + 0x74U, BM_RCC_CSR_SFTRSTF | BM_RCC_CSR_PINRSTF);
+    /* Sector 4 has no erased slot, so the store must erase it, and the
+     * erase fails with a programming error. */
+    memset(&g_bm_fake_flash[0x10000], 0x00, 0x10000);
+    g_test_hw.flash_sr_on_op = BM_FLASH_SR_PGPERR;
+    TEST_ASSERT_NOT_EQUAL(BM_OK, bm_diag_init());
+    TEST_ASSERT_TRUE(bm_diag_boot()->crash_pending);
+    TEST_ASSERT_EQUAL_UINT32(0, bm_diag_boot()->crash_count);
+    TEST_ASSERT_FALSE(bm_diag_bkp_record()->flags & BM_CRASH_FLAG_CONSUMED);
+    TEST_ASSERT_TRUE(bm_crash_valid(bm_diag_bkp_record()));
+
+    /* Next boot, flash healthy again: the same record is stored. */
+    g_test_hw.flash_sr_on_op = 0U;
+    bm_fake_put(BM_FLASHIF_BASE + 0x0CU, 0U);
+    bm_fake_put(BM_RCC_BASE + 0x74U, BM_RCC_CSR_PINRSTF);
+    TEST_ASSERT_EQUAL(BM_OK, bm_diag_init());
+    TEST_ASSERT_EQUAL_UINT32(1, bm_diag_boot()->crash_count);
+    TEST_ASSERT_TRUE(bm_diag_bkp_record()->flags & BM_CRASH_FLAG_CONSUMED);
+    TEST_ASSERT_EQUAL_UINT32(1, bm_diag_ring_count());
+    bm_crash_record_v1 r;
+    TEST_ASSERT_EQUAL(BM_OK, bm_diag_ring_read(0, &r));
+    TEST_ASSERT_EQUAL_UINT32(78, r.assert_line);
+}
+
 /* BM-FLT-08 on the host: the next boot copies the record into the flash
  * ring, marks it consumed and counts it; the assert storm counter works. */
 static void test_UT_FLT_01_boot_copy(void)
@@ -257,6 +292,7 @@ int main(void)
     RUN_TEST(test_UT_RST_01_resolve);
     RUN_TEST(test_UT_AST_01_assert);
     RUN_TEST(test_UT_FLT_01_boot_copy);
+    RUN_TEST(test_UT_FLT_01_boot_copy_retry);
     RUN_TEST(test_UT_AST_01_storm);
     return UNITY_END();
 }

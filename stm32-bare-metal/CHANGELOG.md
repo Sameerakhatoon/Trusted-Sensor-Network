@@ -2,6 +2,13 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [Unreleased]
+
+### Fixed
+- Crash record lost when the copy to the flash ring failed: `bm_diag_init()` marked the backup SRAM record consumed and counted it whatever `ring_store()` returned. It now consumes and counts the record only once it is in the ring, so the next boot retries it (host test UT-FLT-01 retry case).
+- Two Renode tests in `m4_sensors.robot` shared the ID RN-I2C-02; the stuck-SDA recovery test is now RN-I2C-03 and traces to BM-I2C-08 and BM-I2C-09.
+- `docs/emulator-vs-hardware.md`: the ADC row named a Python stub that the C# model replaced; the firmware bugs list now includes the Stop wake source, WWDG handler and ADC re-arm bugs.
+
 ## [0.9.1]
 
 ### Added
@@ -15,6 +22,7 @@ All notable changes are recorded here, in the Keep a Changelog format. The publi
 Complete for the board, verified in emulation (milestones M0e to M8e). Hardware verification (Mh) pending.
 
 ### Added
+- Drivers for SPI1, I2C1 with the recovery ladder, bxCAN, timers (PWM, input capture, LSI measurement), ADC1 with DMA, IWDG and WWDG, RTC and backup SRAM, and low-power modes; accelerometer and BME280 services; watchdog supervision.
 - Renode models (LIS3DSH, F4 ADC, WWDG), overlay wiring fixes and suites M4 to M8; HIL, logic-analyzer and fault-injection suite skipped as pending hardware; build, reproducibility, SVD, size, static-analysis and traceability tools.
 
 ### Fixed
@@ -22,11 +30,6 @@ Complete for the board, verified in emulation (milestones M0e to M8e). Hardware 
 
 ### Known gaps
 - Host coverage is under the BM-STD-04 thresholds for several drivers (total 70.9 percent line).
-
-## [Unreleased]
-
-### Added
-- Drivers for SPI1, I2C1 with the recovery ladder, bxCAN, timers (PWM, input capture, LSI measurement), ADC1 with DMA, IWDG and WWDG, RTC and backup SRAM, and low-power modes; accelerometer and BME280 services; watchdog supervision.
 
 ## [0.1.0]
 
