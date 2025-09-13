@@ -9,14 +9,16 @@ Built for the board from day one and verified in emulation until the board arriv
 | Milestone | Emulator (Me) | Board (Mh) |
 |---|---|---|
 | M0 bench, documents, errata | done | pending hardware |
-| M1 reset to blinky | in progress | pending hardware |
-| M2 interrupts, time, crash capture | not started | pending hardware |
-| M3 console, protocol, Renode CI | not started | pending hardware |
-| M4 SPI, I2C, sensors, recovery | not started | pending hardware |
-| M5 CAN | not started | pending hardware |
-| M6 timers, ADC, flash | not started | pending hardware |
-| M7 watchdogs, RTC, low power | not started | pending hardware |
-| M8 MPU, full suite | not started | pending hardware |
+| M1 reset to blinky | done | pending hardware |
+| M2 interrupts, time, crash capture | done | pending hardware |
+| M3 console, protocol, Renode CI | done | pending hardware |
+| M4 SPI, I2C, sensors, recovery | done | pending hardware |
+| M5 CAN | done | pending hardware |
+| M6 timers, ADC, flash | done | pending hardware |
+| M7 watchdogs, RTC, low power | done | pending hardware |
+| M8 MPU, full suite | done | pending hardware |
+
+Emulator status at v0.9.0: 24 host test entries (ASan, UBSan), 37 Renode tests in 8 suites, 91 hardware tests written and skipped as pending hardware, 0 cppcheck MISRA and clang-tidy findings, reproducible release builds, traceability 202 of 202 requirements.
 
 ## Build
 

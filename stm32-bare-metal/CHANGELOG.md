@@ -2,6 +2,19 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [0.9.0]
+
+Complete for the board, verified in emulation (milestones M0e to M8e). Hardware verification (Mh) pending.
+
+### Added
+- Renode models (LIS3DSH, F4 ADC, WWDG), overlay wiring fixes and suites M4 to M8; HIL, logic-analyzer and fault-injection suite skipped as pending hardware; build, reproducibility, SVD, size, static-analysis and traceability tools.
+
+### Fixed
+- Fault emergency stack overflow, Stop wake-source race, WWDG handler not linked, ADC re-arm, UART half-transfer lap detection.
+
+### Known gaps
+- Host coverage is under the BM-STD-04 thresholds for several drivers (total 70.9 percent line).
+
 ## [Unreleased]
 
 ### Added
