@@ -72,6 +72,14 @@ void *bm_fake_periph(uintptr_t base, uint32_t size)
         fprintf(stderr, "regs_fake: block 0x%08lx requested larger (%u > %u)\n", (unsigned long)base, size, b->size);
         abort();
     }
+    /* A block created earlier by bm_fake_put() on a 1 KB boundary may already
+     * cover this peripheral (for example a preset of SCB->ICSR at 0xE000ED04
+     * makes a block at 0xE000EC00). Reuse it so that driver writes and
+     * bm_fake_get() see the same storage. */
+    b = find_block_by_addr(base);
+    if ((b != NULL) && (base + size <= b->base + b->size)) {
+        return b->mem + (base - b->base);
+    }
     if (s_nblocks >= MAX_BLOCKS) {
         fprintf(stderr, "regs_fake: too many blocks\n");
         abort();

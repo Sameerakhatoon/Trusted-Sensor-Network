@@ -2,6 +2,14 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [0.9.1]
+
+### Added
+- Fault hook for an RTOS (FW-FLT-01, requested by repo 3): `bm_diag_set_fault_hook()` registers a function that the HardFault, MemManage, BusFault and UsageFault paths (and NMI and unhandled vectors) call after the crash record is built in backup SRAM and before the panic line and the reset. It receives the record, the stacked frame (NULL when the frame failed validation) and the exception number from ICSR.VECTACTIVE, may write task context into `rec->context`, and the record is resealed afterwards. With no hook registered the behaviour is unchanged. Host test `test_fault_hook`.
+
+### Fixed
+- Host register fake: a register preset with `bm_fake_put()` before the driver first touched its peripheral created a second, overlapping block, so driver writes and `bm_fake_get()` saw different storage. `bm_fake_periph()` now reuses a block that already covers the range.
+
 ## [0.9.0]
 
 Complete for the board, verified in emulation (milestones M0e to M8e). Hardware verification (Mh) pending.

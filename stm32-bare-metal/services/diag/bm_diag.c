@@ -157,6 +157,13 @@ static void finish_record(bm_crash_record_v1 *r)
     bm_dsb();
 }
 
+static bm_fault_hook_t s_fault_hook;
+
+void bm_diag_set_fault_hook(bm_fault_hook_t hook)
+{
+    s_fault_hook = hook;
+}
+
 /* Called from fault_entry.S on the emergency stack. Touches only core
  * registers, the backup SRAM and the UART (section 6.25 failure modes). */
 _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
@@ -171,6 +178,12 @@ _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
     }
     bm_crash_build(r, frame, (uintptr_t)frame, exc_return, reason, &ctx);
     finish_record(r);
+    if (s_fault_hook != NULL) {
+        const bool frame_ok = (r->flags & BM_CRASH_FLAG_FRAME_INVALID) == 0U;
+        s_fault_hook(r, frame_ok ? frame : NULL, ctx.icsr & BM_SCB_ICSR_VECTACTIVE_Msk);
+        bm_crash_seal(r); /* the hook may have added context */
+        bm_dsb();
+    }
     panic_summary(r);
     if (bm_sys_debugger_attached()) {
         bm_bkpt(); /* BM-FLT-07: only with a debugger, else BKPT escalates */
