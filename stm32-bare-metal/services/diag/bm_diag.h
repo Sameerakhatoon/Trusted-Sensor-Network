@@ -102,7 +102,9 @@ _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
 
 /* Crash ring layout in flash sector 4: 1 KB slots, each starting with a
  * commit word written last (two-phase commit). 0xFFFFFFFF = free or torn. */
-#define BM_CRASH_RING_SLOT         1024U
+#define BM_CRASH_RING_SLOT 1024U
+/* Records kept across the erase when the ring is full (BM-FLT-08). */
+#define BM_CRASH_RING_KEEP         8U
 #define BM_CRASH_RING_COMMIT_CRASH 0x43525348UL /* record type "HSRC" for crash records */
 #define BM_CRASH_RING_COMMIT_LOG   0x474F4C45UL /* reserved for repo 3's event log */
 

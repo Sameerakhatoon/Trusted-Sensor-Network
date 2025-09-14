@@ -93,7 +93,7 @@ def test_hil_mpu_01_full_suite_with_mpu_no_memmanage(board, bench_state, rec):
 
 @pytest.mark.fi
 def test_hil_flt_03_flash_ring_order_and_wrap(board, rec):
-    """HIL-FLT-03: records copied to the flash ring; wrap after 64 records.
+    """HIL-FLT-03: records copied to the flash ring; the wrap keeps the newest.
 
     Requirements: BM-FLT-08.
 
@@ -109,14 +109,17 @@ def test_hil_flt_03_flash_ring_order_and_wrap(board, rec):
            USAGEFAULT, boot counts strictly decreasing; the backup copy
            (slot 0xFF) carries the CONSUMED flag.
         4. Inject udf 66 more times (69 records in all, past the 64-slot
-           ring). The wrap erases the ring sector from normal context, not
-           from the fault handler.
-        5. Read slots 0 to 63: all valid, boot counts strictly decreasing;
-           slot 0 is the last injection. The crash counter in GET_INFO is 69.
+           ring). The 65th record finds the ring full: bm_diag_init copies the
+           newest 8 records to RAM, erases the ring sector from normal context
+           (not from the fault handler), writes the 8 back and then stores the
+           new record. Records 66 to 69 take the next free slots.
+        5. Read slots 0 to 12 (newest first): all valid, boot counts strictly
+           decreasing; slot 0 is the last injection; slot 13 is empty. The
+           crash counter in GET_INFO went up by 69.
 
     Expected values:
-        Records in order; the oldest 5 dropped by the wrap; no lost or
-        duplicated record; the board keeps booting normally.
+        13 records (the 8 kept plus the 5 stored after the wrap), in order,
+        none duplicated; the oldest 56 dropped; the board keeps booting.
 
     Pass criterion (spec 7.4): records retrievable in order; wrap handled.
     """
@@ -136,13 +139,15 @@ def test_hil_flt_03_flash_ring_order_and_wrap(board, rec):
         m = board.mark()
         board.fault("udf")
         board.wait_boot(m, timeout=5.0)
-    recs = [board.crash(i) for i in range(64)]
+    keep = 8
+    expect = keep + (69 - 64)
+    recs = [board.crash(i) for i in range(expect)]
+    assert all(r and r["valid"] for r in recs)
     boots = [r["boot_count"] for r in recs]
     rec("ring_boot_counts", boots)
-    assert all(r and r["valid"] for r in recs)
     assert all(a > b for a, b in zip(boots, boots[1:]))
     assert board.info()["crash_count"] - c0 == 69
-    assert board.crash(64) is None
+    assert board.crash(expect) is None
 
 
 @pytest.mark.fi

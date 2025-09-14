@@ -299,6 +299,55 @@ uint32_t bm_diag_ring_count(void)
     return n;
 }
 
+/* When the ring is full, the newest BM_CRASH_RING_KEEP valid records are
+ * copied here, the sector is erased and they are written back first, so
+ * the oldest records are the ones dropped. This runs from bm_diag_init()
+ * at boot (never from the fault path), so a static buffer is safe.
+ * A power cut between the erase and the end of the rewrite loses the
+ * kept records that were not yet written back; the ring stays valid
+ * because each slot's commit word is written last. */
+static ring_slot_t s_keep[BM_CRASH_RING_KEEP];
+
+/* Two-phase commit: body first, then the commit word. */
+static bm_err_t write_slot(uint32_t i, const ring_slot_t *s)
+{
+    bm_err_t err = bm_flash_program(SLOT_ADDR(i) + 4U, &((const uint8_t *)s)[4], sizeof *s - 4U);
+    if (err == BM_OK) {
+        err = bm_flash_program(SLOT_ADDR(i), &s->commit, 4U);
+    }
+    return err;
+}
+
+/* Copy the newest valid committed records into s_keep, oldest first.
+ * Returns how many were copied. */
+static uint32_t keep_newest(void)
+{
+    uint32_t picks[BM_CRASH_RING_KEEP];
+    uint32_t n = 0U;
+    uint32_t below = 0xFFFFFFFFUL;
+    while (n < BM_CRASH_RING_KEEP) {
+        uint32_t best = RING_SLOTS;
+        uint32_t best_seq = 0U;
+        for (uint32_t i = 0U; i < RING_SLOTS; i++) {
+            const ring_slot_t *s = SLOT_PTR(i);
+            if (slot_committed(i) && (s->seq < below) && (s->seq >= best_seq) && bm_crash_valid(&s->rec)) {
+                best = i;
+                best_seq = s->seq;
+            }
+        }
+        if (best == RING_SLOTS) {
+            break;
+        }
+        picks[n] = best;
+        n++;
+        below = best_seq;
+    }
+    for (uint32_t k = 0U; k < n; k++) {
+        (void)memcpy(&s_keep[n - 1U - k], SLOT_PTR(picks[k]), sizeof s_keep[0]);
+    }
+    return n;
+}
+
 static bm_err_t ring_store(const bm_crash_record_v1 *rec)
 {
     uint32_t free_slot = RING_SLOTS;
@@ -314,25 +363,27 @@ static bm_err_t ring_store(const bm_crash_record_v1 *rec)
             /* torn slot: body written, commit missing; skipped */
         }
     }
-    bm_err_t err;
     if (free_slot == RING_SLOTS) {
-        /* Ring full: erase from normal context; older records are lost. */
-        err = bm_flash_erase_sector(BM_FLASH_CRASH_SECTOR);
+        /* Ring full (BM-FLT-08): keep the newest records, erase from normal
+         * context, write the kept records back first. */
+        const uint32_t kept = keep_newest();
+        bm_err_t err = bm_flash_erase_sector(BM_FLASH_CRASH_SECTOR);
         if (err != BM_OK) {
             return err;
         }
-        free_slot = 0U;
+        for (uint32_t k = 0U; k < kept; k++) {
+            err = write_slot(k, &s_keep[k]);
+            if (err != BM_OK) {
+                return err;
+            }
+        }
+        free_slot = kept;
     }
     ring_slot_t s;
     s.commit = BM_CRASH_RING_COMMIT_CRASH;
     s.seq = max_seq + 1U;
     s.rec = *rec;
-    /* Two-phase commit: body first, then the commit word. */
-    err = bm_flash_program(SLOT_ADDR(free_slot) + 4U, &((const uint8_t *)&s)[4], sizeof s - 4U);
-    if (err == BM_OK) {
-        err = bm_flash_program(SLOT_ADDR(free_slot), &s.commit, 4U);
-    }
-    return err;
+    return write_slot(free_slot, &s);
 }
 
 bm_err_t bm_diag_ring_read(uint32_t n, bm_crash_record_v1 *out)

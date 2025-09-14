@@ -923,3 +923,81 @@ def test_fi_pwr_01_pvd_before_bor(board, operator, rec):
     rec("cause_after", board.info()["reset_cause"])
     assert pvd, "no PVD log record before the reset"
     assert board.info()["reset_cause"] in ("BOR", "POR")
+
+
+
+def _wait_halt(ocd, timeout=5.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if ocd.read32(benchlib.DHCSR) & benchlib.DHCSR_S_HALT:
+            return True
+        time.sleep(0.02)
+    return False
+
+
+def _fault_and_resume(board, ocd, kind):
+    """With a debugger attached the fault path stops at BKPT (BM-FLT-07):
+    resume it so the reset and the next boot go ahead."""
+    m = board.mark()
+    board.fault(kind)
+    if _wait_halt(ocd, 2.0):
+        ocd.cmd("resume")
+    board.wait_boot(m, timeout=5.0)
+
+
+@pytest.mark.fi
+def test_fi_flt_09_reset_during_ring_rewrite(board, ocd, rec):
+    """FI-FLT-09: reset in the middle of the crash ring rewrite; the ring stays valid.
+
+    Requirements: BM-FLT-08.
+
+    Bench setup:
+        Board with OpenOCD attached (the ocd fixture). About 4 minutes.
+
+    Procedure:
+        1. CLEAR_CRASH, then 64 udf injections fill the ring (each fault stops
+           at BKPT because a debugger is attached; the test resumes it).
+        2. Hardware breakpoint on bm_flash_erase_sector, then the 65th udf.
+           On the next boot bm_diag_init finds the ring full, copies the
+           newest 8 records to RAM and stops at the erase.
+        3. Move the breakpoint to bm_flash_program. Each kept record is two
+           calls (body, then commit word). Let 7 calls run, so 3 records are
+           back in full and the 4th has its body but no commit word, then
+           reset through NRST at the 8th call. This is the power cut of the
+           design note in docs/emulator-vs-hardware.md and chapter 23 of the
+           book: the kept records not yet written back are lost.
+        4. After the reset, bm_diag_init retries the pending record (it was
+           never marked consumed).
+
+    Expected response:
+        GET_CRASH returns 4 valid records, newest first: the 65th record,
+        then 3 of the kept ones with strictly decreasing boot counts; the
+        torn slot is skipped; slot 4 is empty; no CRC error anywhere.
+    """
+    board.clear_crash()
+    for _ in range(64):
+        _fault_and_resume(board, ocd, "udf")
+    erase = elf_symbol(board.elf, "bm_flash_erase_sector") & ~1
+    program = elf_symbol(board.elf, "bm_flash_program") & ~1
+    ocd.cmd(f"bp 0x{erase:08x} 2 hw")
+    m = board.mark()
+    board.fault("udf")
+    if _wait_halt(ocd, 2.0) and ocd.pc() != erase:
+        ocd.cmd("resume")  # the BKPT of the fault path
+    assert _wait_halt(ocd, 5.0) and ocd.pc() == erase, "did not stop at the ring erase"
+    ocd.cmd(f"rbp 0x{erase:08x}")
+    ocd.cmd(f"bp 0x{program:08x} 2 hw")
+    calls = 0
+    while calls < 8:
+        ocd.cmd("resume")
+        assert _wait_halt(ocd, 5.0), "bm_flash_program not reached"
+        calls += 1
+    ocd.cmd(f"rbp 0x{program:08x}")
+    ocd.cmd("reset run")
+    board.wait_boot(m, timeout=10.0)
+    recs = [board.crash(i) for i in range(4)]
+    rec("ring_after_cut", [r and (r["reason_name"], r["boot_count"]) for r in recs])
+    assert all(r and r["valid"] for r in recs)
+    boots = [r["boot_count"] for r in recs]
+    assert all(a > b for a, b in zip(boots, boots[1:]))
+    assert board.crash(4) is None
