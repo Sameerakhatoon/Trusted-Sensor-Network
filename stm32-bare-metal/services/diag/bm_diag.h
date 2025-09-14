@@ -77,17 +77,23 @@ void bm_diag_enable_traps(bool debug);
  * the stacked PC of the interrupted code). */
 void bm_diag_record_now(bm_crash_reason_t reason, const uint32_t *frame, uint32_t exc_return);
 
-/* Fault hook for an RTOS (repo 3, FW-FLT-01). Called on the fault path
- * (HardFault, MemManage, BusFault, UsageFault, NMI and unhandled vectors)
- * after the crash record has been built in backup SRAM and before the
- * summary line and the reset. The hook may add context, for example the
- * running task's name in rec->context; the record is resealed afterwards.
- * frame is the stacked exception frame, or NULL when it failed validation;
- * exc_number is ICSR.VECTACTIVE (3 HardFault, 4 MemManage, 5 BusFault,
- * 6 UsageFault, 16 + n for IRQ n). The hook runs on the 512-byte fault
- * emergency stack with the fault still active: keep it short, touch only
- * RAM, and never block or call the RTOS scheduler. With no hook set the
- * bare-metal behaviour is unchanged. */
+/* Fault hook for an RTOS (repo 3, FW-FLT-01). Called after the crash
+ * record has been built in backup SRAM and before the reset, on:
+ *   - the fault path (HardFault, MemManage, BusFault, UsageFault, NMI and
+ *     unhandled vectors), before the summary line and the reset;
+ *   - a failed BM_ASSERT, before the summary line and the reset;
+ *   - the WWDG early wake-up, before the handler returns and the watchdog
+ *     resets the device.
+ * The hook may add context, for example the running task's name in
+ * rec->context; the record is resealed afterwards. frame is the stacked
+ * exception frame, NULL when it failed validation, and always NULL for an
+ * assert (rec->assert_pc, assert_lr and assert_line say where it fired).
+ * exc_number is ICSR.VECTACTIVE: 0 thread mode, 3 HardFault, 4 MemManage,
+ * 5 BusFault, 6 UsageFault, 16 + n for IRQ n (16 for the WWDG early
+ * wake-up). On a fault the hook runs on the 512-byte emergency stack; on
+ * an assert or the WWDG, on the interrupted stack. Keep it short, touch
+ * only RAM, and never block or call the RTOS scheduler. With no hook set
+ * the bare-metal behaviour is unchanged. */
 typedef void (*bm_fault_hook_t)(bm_crash_record_v1 *rec, const uint32_t *frame, uint32_t exc_number);
 void bm_diag_set_fault_hook(bm_fault_hook_t hook);
 

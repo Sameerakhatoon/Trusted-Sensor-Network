@@ -7,10 +7,12 @@
 
 #include "unity.h"
 
+#include "bm_assert.h"
 #include "bm_core_regs.h"
 #include "bm_crash.h"
 #include "bm_diag.h"
 #include "bm_regs.h"
+#include "bm_wdg.h"
 #include "regs_fake.h"
 #include "test_support.h"
 
@@ -78,10 +80,47 @@ static void test_no_hook_keeps_bare_metal_behaviour(void)
     TEST_ASSERT_NOT_EQUAL(0U, bm_fake_get(0xE000ED0CUL) & 0x4U);
 }
 
+static void test_fault_hook_runs_on_assert_with_null_frame(void)
+{
+    bm_diag_set_fault_hook(hook);
+    bm_fake_put(0xE000ED04UL, 0U); /* thread mode */
+    if (setjmp(s_reset) == 0) {
+        bm_assert_failed(0x08000100UL, 0x08000201UL, 42U);
+    }
+    TEST_ASSERT_EQUAL_INT(1, s_calls);
+    TEST_ASSERT_EQUAL_UINT32(0U, s_exc);
+    TEST_ASSERT_NULL(s_frame);
+    TEST_ASSERT_TRUE(s_record_valid_in_hook);
+    const bm_crash_record_v1 *r = bm_diag_bkp_record();
+    TEST_ASSERT_TRUE(bm_crash_valid(r));
+    TEST_ASSERT_EQUAL_UINT16(BM_CRASH_ASSERT, r->reason);
+    TEST_ASSERT_EQUAL_UINT32(42U, r->assert_line);
+    TEST_ASSERT_EQUAL_STRING("task:sensor", r->context);
+    TEST_ASSERT_NOT_EQUAL(0U, bm_fake_get(0xE000ED0CUL) & 0x4U);
+}
+
+static void test_fault_hook_runs_on_wwdg_early_wakeup(void)
+{
+    static uint32_t frame[8];
+    bm_diag_set_fault_hook(hook);
+    bm_fake_put(0xE000ED04UL, 16U);          /* WWDG is IRQ 0 */
+    bm_wwdg_early_hook(frame, 0xFFFFFFF9UL); /* returns: the WWDG resets */
+    TEST_ASSERT_EQUAL_INT(1, s_calls);
+    TEST_ASSERT_EQUAL_UINT32(16U, s_exc);
+    TEST_ASSERT_TRUE(s_record_valid_in_hook);
+    const bm_crash_record_v1 *r = bm_diag_bkp_record();
+    TEST_ASSERT_TRUE(bm_crash_valid(r));
+    TEST_ASSERT_EQUAL_UINT16(BM_CRASH_WDG_EARLY, r->reason);
+    TEST_ASSERT_EQUAL_STRING("task:sensor", r->context);
+    TEST_ASSERT_EQUAL_UINT32(0U, bm_fake_get(0xE000ED0CUL) & 0x4U); /* no software reset */
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_fault_hook_called_before_reset_with_exception_number);
     RUN_TEST(test_no_hook_keeps_bare_metal_behaviour);
+    RUN_TEST(test_fault_hook_runs_on_assert_with_null_frame);
+    RUN_TEST(test_fault_hook_runs_on_wwdg_early_wakeup);
     return UNITY_END();
 }

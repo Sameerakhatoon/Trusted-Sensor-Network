@@ -164,6 +164,18 @@ void bm_diag_set_fault_hook(bm_fault_hook_t hook)
     s_fault_hook = hook;
 }
 
+/* Run the registered hook on a finished record and reseal it. frame is
+ * passed only when the record says it was valid. */
+static void call_fault_hook(bm_crash_record_v1 *r, const uint32_t *frame)
+{
+    if (s_fault_hook != NULL) {
+        const bool frame_ok = (frame != NULL) && ((r->flags & BM_CRASH_FLAG_FRAME_INVALID) == 0U);
+        s_fault_hook(r, frame_ok ? frame : NULL, BM_RD(BM_SCB->ICSR) & BM_SCB_ICSR_VECTACTIVE_Msk);
+        bm_crash_seal(r); /* the hook may have added context */
+        bm_dsb();
+    }
+}
+
 /* Called from fault_entry.S on the emergency stack. Touches only core
  * registers, the backup SRAM and the UART (section 6.25 failure modes). */
 _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
@@ -178,12 +190,7 @@ _Noreturn void bm_fault_c(uint32_t *frame, uint32_t exc_return, uint32_t reason)
     }
     bm_crash_build(r, frame, (uintptr_t)frame, exc_return, reason, &ctx);
     finish_record(r);
-    if (s_fault_hook != NULL) {
-        const bool frame_ok = (r->flags & BM_CRASH_FLAG_FRAME_INVALID) == 0U;
-        s_fault_hook(r, frame_ok ? frame : NULL, ctx.icsr & BM_SCB_ICSR_VECTACTIVE_Msk);
-        bm_crash_seal(r); /* the hook may have added context */
-        bm_dsb();
-    }
+    call_fault_hook(r, frame);
     panic_summary(r);
     if (bm_sys_debugger_attached()) {
         bm_bkpt(); /* BM-FLT-07: only with a debugger, else BKPT escalates */
@@ -206,6 +213,7 @@ void bm_diag_record_now(bm_crash_reason_t reason, const uint32_t *frame, uint32_
 void bm_wwdg_early_hook(const uint32_t *frame, uint32_t exc_return)
 {
     bm_diag_record_now(BM_CRASH_WDG_EARLY, frame, exc_return);
+    call_fault_hook(bm_diag_bkp_record(), frame);
     bm_bkp_write(BM_BKP_REG_RESET_REASON, BM_RESET_REASON_MARK | (uint32_t)BM_SWRESET_WDG_EARLY);
 }
 
@@ -229,6 +237,7 @@ _Noreturn void bm_assert_failed(uint32_t pc, uint32_t lr, uint32_t line)
     r->lr = lr;
     (void)memcpy(r->context, "assert", 7U);
     finish_record(r);
+    call_fault_hook(r, NULL);
 
     uint32_t v = bm_bkp_read(BM_BKP_REG_CRASH_COUNT);
     uint32_t storm = (v & STORM_MASK) >> STORM_SHIFT;
