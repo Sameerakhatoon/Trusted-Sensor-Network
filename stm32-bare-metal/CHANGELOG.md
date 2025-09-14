@@ -2,7 +2,7 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
-## [Unreleased]
+## [0.9.2]
 
 ### Fixed
 - Crash record lost when the copy to the flash ring failed: `bm_diag_init()` marked the backup SRAM record consumed and counted it whatever `ring_store()` returned. It now consumes and counts the record only once it is in the ring, so the next boot retries it (host test UT-FLT-01 retry case).
