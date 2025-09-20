@@ -12,6 +12,7 @@
 #include "bm_core_regs.h"
 #include "bm_pwr.h"
 #include "bm_regs.h"
+#include "bm_pins.h"
 #include "bm_rtc.h"
 #include "test_support.h"
 
@@ -171,6 +172,36 @@ static void test_UT_PWR_01_stop_needs_source(void)
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_pwr_stop(&c, &by));
 }
 
+static void wfi_motion(void)
+{
+    bm_fake_put(BM_EXTI_BASE + 0x14U, BM_BIT(1)); /* EXTI PR1: PE1 rose */
+}
+
+/* UT-PWR-04 (BM-PWR-03): Stop with the accelerometer and UART wake sources
+ * routes PE1 to EXTI 1 (rising) and PA3 to EXTI 3 (falling), unmasks both,
+ * reports the accelerometer as the source and releases both lines after
+ * the wake. */
+static void test_UT_PWR_04_stop_arms_pin_wake_sources(void)
+{
+    g_fake_wfi_hook = wfi_motion;
+    const bm_pwr_stop_cfg_t c = {true, false, (uint32_t)BM_WAKE_ACC | (uint32_t)BM_WAKE_UART};
+    uint32_t by = 0U;
+    TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
+    TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_WAKE_ACC, by);
+    const uint32_t exticr1 = bm_fake_get(BM_SYSCFG_BASE + 0x08U);
+    TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_PORT_E, (exticr1 >> 4) & 0xFU);  /* line 1 on port E */
+    TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_PORT_A, (exticr1 >> 12) & 0xFU); /* line 3 on port A */
+    TEST_ASSERT_TRUE(bm_fake_get(BM_EXTI_BASE + 0x08U) & BM_BIT(1));       /* RTSR1 */
+    TEST_ASSERT_TRUE(bm_fake_get(BM_EXTI_BASE + 0x0CU) & BM_BIT(3));       /* FTSR3 */
+    TEST_ASSERT_TRUE(bm_fake_log_find(0, BM_EXTI_BASE + 0x00U, BM_BIT(1) | BM_BIT(3), BM_BIT(1) | BM_BIT(3)) >= 0 ||
+                     (bm_fake_log_find(0, BM_EXTI_BASE + 0x00U, BM_BIT(1), BM_BIT(1)) >= 0 &&
+                      bm_fake_log_find(0, BM_EXTI_BASE + 0x00U, BM_BIT(3), BM_BIT(3)) >= 0));
+    /* Released after the wake: both lines masked again. */
+    TEST_ASSERT_EQUAL_UINT32(0U, bm_fake_get(BM_EXTI_BASE + 0x00U) & (BM_BIT(1) | BM_BIT(3)));
+    /* PE1 (GPIOE at GPIOA + 0x1000) set to input: MODER bits 3:2 = 00. */
+    TEST_ASSERT_EQUAL_UINT32(0U, (bm_fake_get(BM_GPIOA_BASE + 0x1000U + 0x00U) >> 2) & 3U);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -178,5 +209,6 @@ int main(void)
     RUN_TEST(test_UT_RTC_02_area_header);
     RUN_TEST(test_UT_PWR_01_standby_order);
     RUN_TEST(test_UT_PWR_01_stop_needs_source);
+    RUN_TEST(test_UT_PWR_04_stop_arms_pin_wake_sources);
     return UNITY_END();
 }

@@ -62,6 +62,31 @@ class BmProto:
                                    timeout=float(timeout))
         return [ERR.get(st, str(st)), body.hex()]
 
+    def proto_send(self, ftype, body_hex=""):
+        """Send a request and return its sequence number without waiting, so the
+        test can act on the machine (drive a pin) while the target is busy."""
+        from bmtool import framing
+
+        ft = int(ftype, 0) if isinstance(ftype, str) else int(ftype)
+        self.cl.seq = (self.cl.seq % 255) + 1
+        self.cl.send_raw(framing.build(ft, self.cl.seq, 0, bytes.fromhex(body_hex)))
+        return self.cl.seq
+
+    def proto_wait_response(self, ftype, seq, timeout=5.0):
+        """Wait for the response to a request sent with Proto Send."""
+        import queue
+
+        ft = int(ftype, 0) if isinstance(ftype, str) else int(ftype)
+        deadline = time.monotonic() + float(timeout)
+        while time.monotonic() < deadline:
+            try:
+                f = self.cl.responses.get(timeout=max(0.001, deadline - time.monotonic()))
+            except queue.Empty:
+                break
+            if f.seq == int(seq) and f.type == ft:
+                return [ERR.get(f.status, str(f.status)), f.body[1:].hex()]
+        raise AssertionError(f"no response to type 0x{ft:02x} seq {seq} within {timeout} s")
+
     def get_info(self):
         return self.cl.info()
 

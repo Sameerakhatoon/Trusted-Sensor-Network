@@ -7,10 +7,13 @@
 #include "bm_core_regs.h"
 #include "bm_cpu.h"
 #include "bm_exti.h"
+#include "bm_gpio.h"
 #include "bm_irq.h"
 #include "bm_nvic.h"
 #include "bm_regs.h"
 #include "bm_sys.h"
+#include "irq_prio.h"
+#include "mb997.h"
 
 static bm_pwr_stats_t s_stats;
 static bm_pwr_pvd_cb_t s_pvd_cb;
@@ -58,12 +61,60 @@ static uint32_t wake_lines(uint32_t mask)
     return lines;
 }
 
+/* Route the pin wake sources through SYSCFG and EXTI for one Stop
+ * (BM-PWR-03, docs/hw/pinmap.md): the accelerometer motion output INT2 on
+ * PE1 (EXTI 1, rising) and the USART2 RX line on PA3 (EXTI 3, falling, the
+ * start bit; the pin stays in its UART alternate function, which the EXTI
+ * input still sees). Returns the EXTI lines armed here, to release after
+ * the wake so normal UART traffic does not keep raising EXTI 3. */
+static bm_err_t arm_pin(bm_pin_id_t id, bm_exti_edge_t edge, bool make_input, uint32_t *armed, uint8_t *line)
+{
+    const bm_gpio_cfg_t *pin = bm_board_pin(id);
+    bm_err_t err = make_input ? bm_gpio_config(pin) : BM_OK; /* undo a park in analog mode */
+    if (err == BM_OK) {
+        err = bm_exti_config(pin->pin, pin->port, edge, NULL, NULL);
+    }
+    if (err == BM_OK) {
+        *armed |= BM_BIT(pin->pin);
+    }
+    *line = pin->pin;
+    return err;
+}
+
+static void release_pins(uint32_t armed)
+{
+    for (uint8_t line = 0U; line < 16U; line++) {
+        if ((armed & BM_BIT(line)) != 0U) {
+            bm_exti_release(line);
+        }
+    }
+}
+
 bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
 {
     if ((cfg == NULL) || (cfg->wake_mask == 0U)) {
         return BM_ERR_BADARG; /* never enter Stop with no way out */
     }
     bm_pwr_before_stop();
+    uint32_t armed = 0U;
+    bm_err_t aerr = BM_OK;
+    uint8_t line = 0U;
+    if ((cfg->wake_mask & (uint32_t)BM_WAKE_ACC) != 0U) {
+        aerr = arm_pin(BM_PIN_ACC_INT2, BM_EXTI_RISING, true, &armed, &line);
+        if (aerr == BM_OK) {
+            aerr = bm_exti_irq_enable(line, BM_PRIO_SENSOR);
+        }
+    }
+    if ((aerr == BM_OK) && ((cfg->wake_mask & (uint32_t)BM_WAKE_UART) != 0U)) {
+        aerr = arm_pin(BM_PIN_USART2_RX, BM_EXTI_FALLING, false, &armed, &line);
+        if (aerr == BM_OK) {
+            aerr = bm_exti_irq_enable(line, BM_PRIO_UART_RX);
+        }
+    }
+    if (aerr != BM_OK) {
+        release_pins(armed);
+        return aerr;
+    }
     const uint32_t lines = wake_lines(cfg->wake_mask);
     /* Clear stale pending wake-up flags of the enabled sources. */
     BM_WR(BM_EXTI->PR, lines);
@@ -114,6 +165,7 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
     if (woke_by != NULL) {
         *woke_by = by;
     }
+    release_pins(armed);
     bm_pwr_after_stop();
     return err;
 }
