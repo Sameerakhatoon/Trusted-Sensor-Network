@@ -4,6 +4,8 @@
 #include <stddef.h>
 
 #include "bm_nvic.h"
+#include "bm_rtc.h"
+#include "bm_tim.h"
 #include "bm_wdg.h"
 
 static const char *s_names[BM_SUP_MAX];
@@ -56,4 +58,23 @@ void bm_sup_reset(void)
 {
     s_count = 0U;
     s_seen = 0U;
+}
+
+bm_err_t bm_sup_lsi_calibrate(uint32_t *lsi_hz)
+{
+    uint32_t hz = 0U;
+    bm_err_t err = bm_lsi_measure(&hz);
+    if ((err == BM_OK) && ((hz < BM_SUP_LSI_MIN_HZ) || (hz > BM_SUP_LSI_MAX_HZ))) {
+        err = BM_ERR_RANGE;
+    }
+    if (err == BM_OK) {
+        bm_iwdg_set_lsi_hz(hz);
+        bm_rtc_set_lsi_hz(hz);
+    } else {
+        hz = 0U;
+    }
+    if (lsi_hz != NULL) {
+        *lsi_hz = hz;
+    }
+    return err;
 }

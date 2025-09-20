@@ -11,6 +11,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "bm_err.h"
+
 #define BM_SUP_MAX 8
 
 /* Returns a checkpoint id, or -1 when the table is full. */
@@ -22,5 +24,17 @@ bool bm_sup_poll(void);
 uint32_t bm_sup_missing(void);
 const char *bm_sup_name(int id);
 void bm_sup_reset(void);
+
+/* LSI calibration (BM-WDG-02, BM-RTC-02): measure the LSI with TIM5
+ * (bm_lsi_measure, BM-TIM-05) and give the result to the IWDG reload and
+ * the RTC prescaler maths. Call at boot before bm_rtc_init() and
+ * bm_iwdg_start(). A measurement outside the DS8626 LSI range (17 to
+ * 47 kHz) is refused with BM_ERR_RANGE and both drivers keep the nominal
+ * 32 kHz. An RTC already running from an earlier boot keeps the prescaler
+ * that boot's calibration set. *lsi_hz (may be NULL) gets the measured value,
+ * or 0 when the measurement failed. */
+#define BM_SUP_LSI_MIN_HZ 17000UL
+#define BM_SUP_LSI_MAX_HZ 47000UL
+bm_err_t bm_sup_lsi_calibrate(uint32_t *lsi_hz);
 
 #endif /* BM_SUP_H */

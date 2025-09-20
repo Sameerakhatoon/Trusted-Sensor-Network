@@ -110,6 +110,12 @@ void bm_periph_init(void)
     const bm_err_t cerr = bm_can_init(500000U, BM_CAN_MODE_NORMAL, all, 2U);
     BM_LOG(BM_LOG_INFO, "can init %d", (int32_t)cerr);
 
+    /* LSI calibration before the RTC prescaler and any IWDG start
+     * (BM-WDG-02, BM-RTC-02). */
+    uint32_t lsi_hz = 0U;
+    const bm_err_t lerr = bm_sup_lsi_calibrate(&lsi_hz);
+    BM_LOG(BM_LOG_INFO, "lsi %u Hz (%d)", lsi_hz, (int32_t)lerr);
+
     /* RTC and backup SRAM retention. */
     bm_rtc_src_t src = BM_RTC_SRC_NONE;
     bm_ignore(bm_bkpsram_init());

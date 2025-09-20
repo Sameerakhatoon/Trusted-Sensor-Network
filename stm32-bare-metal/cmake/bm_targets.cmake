@@ -148,6 +148,8 @@ if(TARGET bm_sensors)
 endif()
 if(TARGET bm_supervise)
   bm_link_if(bm_supervise bm_wdg)
+  bm_link_if(bm_supervise bm_tim)
+  bm_link_if(bm_supervise bm_rtc)
 endif()
 
 # Convenience groups.
