@@ -3,7 +3,10 @@
 
 #include <stddef.h>
 
+#include "bm_flash.h"
+#include "bm_log.h"
 #include "bm_nvic.h"
+#include "bm_pwr.h"
 #include "bm_rtc.h"
 #include "bm_tim.h"
 #include "bm_wdg.h"
@@ -77,4 +80,26 @@ bm_err_t bm_sup_lsi_calibrate(uint32_t *lsi_hz)
         *lsi_hz = hz;
     }
     return err;
+}
+
+static volatile bool s_pvd_seen;
+
+static void pvd_cb(void *ctx)
+{
+    (void)ctx;
+    if (bm_pwr_pvd_low()) {
+        s_pvd_seen = true;
+        bm_flash_set_inhibit(true);
+        bm_log_flush();
+    }
+}
+
+bm_err_t bm_sup_pvd_enable(void)
+{
+    return bm_pwr_pvd_enable(BM_PWR_PLS_FW, pvd_cb, NULL);
+}
+
+bool bm_sup_pvd_seen(void)
+{
+    return s_pvd_seen;
 }

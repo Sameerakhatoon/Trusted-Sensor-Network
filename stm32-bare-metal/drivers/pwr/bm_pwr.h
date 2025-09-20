@@ -69,8 +69,23 @@ void bm_pwr_get_stats(bm_pwr_stats_t *out);
 void bm_pwr_before_stop(void);
 void bm_pwr_after_stop(void);
 
-/* PVD threshold used by the firmware: PLS = 110, 2.93 V falling typical
- * (DS8626 Table 19), the closest level above the spec's 2.9 V. */
-#define BM_PWR_PLS_2V9 6U
+/* PWR_CR PLS[2:0] PVD level selection, nominal levels as RM0090 names them
+ * (RM0090 PWR chapter, "PWR power control register (PWR_CR)"). The real
+ * thresholds are in DS8626 Table 19 and sit above the nominal ones: PLS =
+ * 101 falls at 2.84 V typical and 110 at 2.93 V (docs/hw/ds8626-values.md). */
+#define BM_PWR_PLS_2V0 0U
+#define BM_PWR_PLS_2V1 1U
+#define BM_PWR_PLS_2V3 2U
+#define BM_PWR_PLS_2V5 3U
+#define BM_PWR_PLS_2V6 4U
+#define BM_PWR_PLS_2V7 5U
+#define BM_PWR_PLS_2V8 6U
+#define BM_PWR_PLS_2V9 7U
+/* Threshold the firmware uses (BM-RST-03): PLS = 101, 2.84 V falling
+ * typical. The spec's "2.9 V nominal" is PLS = 111 in RM0090's table, whose
+ * real threshold is above PLS = 110's 2.93 V, too close to the supply to
+ * leave a margin; 101 is the highest level that still sits above BOR
+ * level 3 (2.83 V falling typical). */
+#define BM_PWR_PLS_FW BM_PWR_PLS_2V7
 
 #endif /* BM_PWR_H */

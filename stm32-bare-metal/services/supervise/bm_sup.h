@@ -37,4 +37,12 @@ void bm_sup_reset(void);
 #define BM_SUP_LSI_MAX_HZ 47000UL
 bm_err_t bm_sup_lsi_calibrate(uint32_t *lsi_hz);
 
+/* PVD supervision (BM-RST-03): enable the PVD at BM_PWR_PLS_FW on EXTI 16.
+ * When the supply falls below it the handler sets a flag, flushes the log
+ * ring and inhibits new flash operations; the main loop reports it through
+ * bm_sup_pvd_seen() and logs it. The inhibit stays until the next reset
+ * (the brown-out reset follows if the supply keeps falling). */
+bm_err_t bm_sup_pvd_enable(void);
+bool bm_sup_pvd_seen(void);
+
 #endif /* BM_SUP_H */

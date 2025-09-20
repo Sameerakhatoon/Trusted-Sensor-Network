@@ -150,6 +150,9 @@ if(TARGET bm_supervise)
   bm_link_if(bm_supervise bm_wdg)
   bm_link_if(bm_supervise bm_tim)
   bm_link_if(bm_supervise bm_rtc)
+  bm_link_if(bm_supervise bm_pwr)
+  bm_link_if(bm_supervise bm_flash)
+  bm_link_if(bm_supervise bm_log)
 endif()
 
 # Convenience groups.

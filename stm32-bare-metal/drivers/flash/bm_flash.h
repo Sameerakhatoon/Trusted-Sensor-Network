@@ -86,4 +86,10 @@ bm_err_t bm_flash_test_raw_program(uint32_t addr, uint32_t word, uint32_t psize,
 /* Host test seam: the running image range (on the target, from the linker). */
 void bm_flash_set_image_range(uint32_t start, uint32_t end);
 
+/* Refuse new erase and program operations with BM_ERR_STATE while set
+ * (BM-RST-03: the PVD handler stops new flash operations on a falling
+ * supply). An operation already running completes. */
+void bm_flash_set_inhibit(bool inhibit);
+bool bm_flash_inhibited(void);
+
 #endif /* BM_FLASH_H */

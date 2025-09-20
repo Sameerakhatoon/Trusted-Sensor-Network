@@ -141,6 +141,10 @@ typedef struct {
     uint32_t ring_records;
 } bm_log_stats_t;
 void bm_log_get_stats(bm_log_stats_t *out);
+/* Make sure every record written so far has reached the backup SRAM ring
+ * (each slot carries its own sequence number and CRC, so only the write
+ * buffer needs draining). Safe from an interrupt (BM-RST-03). */
+void bm_log_flush(void);
 
 /* Backup SRAM ring: 31 slots of 64 bytes after a 16-byte area header. Each
  * slot carries a sequence number, a length and a CRC-8, so a record torn by a

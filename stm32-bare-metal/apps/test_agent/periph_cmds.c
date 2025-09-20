@@ -116,6 +116,10 @@ void bm_periph_init(void)
     const bm_err_t lerr = bm_sup_lsi_calibrate(&lsi_hz);
     BM_LOG(BM_LOG_INFO, "lsi %u Hz (%d)", lsi_hz, (int32_t)lerr);
 
+    /* PVD on a falling supply (BM-RST-03). */
+    const bm_err_t perr = bm_sup_pvd_enable();
+    BM_LOG(BM_LOG_INFO, "pvd enable %d", (int32_t)perr);
+
     /* RTC and backup SRAM retention. */
     bm_rtc_src_t src = BM_RTC_SRC_NONE;
     bm_ignore(bm_bkpsram_init());
@@ -129,6 +133,11 @@ void bm_periph_init(void)
 
 void bm_periph_poll(void)
 {
+    static bool pvd_logged;
+    if (bm_sup_pvd_seen() && !pvd_logged) {
+        pvd_logged = true;
+        BM_LOG(BM_LOG_WARN, "pvd: supply below threshold, flash inhibited");
+    }
     if (!s_block_checkin) {
         bm_sup_checkin(s_sup_main);
     }

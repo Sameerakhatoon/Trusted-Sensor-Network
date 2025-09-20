@@ -234,8 +234,23 @@ static bm_err_t finish(bm_err_t err)
     return err;
 }
 
+static volatile bool s_inhibit;
+
+void bm_flash_set_inhibit(bool inhibit)
+{
+    s_inhibit = inhibit;
+}
+
+bool bm_flash_inhibited(void)
+{
+    return s_inhibit;
+}
+
 static bm_err_t prepare(void)
 {
+    if (s_inhibit) {
+        return BM_ERR_STATE;
+    }
     if ((BM_RD(BM_FLASHIF->SR) & BM_FLASH_SR_BSY) != 0U) {
         return BM_ERR_BUSY;
     }

@@ -5,6 +5,7 @@
 
 #include "bm_bkp_map.h"
 #include "bm_core_regs.h"
+#include "bm_cpu.h"
 #include "bm_crc32.h"
 #include "bm_nvic.h"
 #include "bm_regs.h"
@@ -244,4 +245,9 @@ uint32_t bm_log_replay(const void *area, size_t area_len, bm_log_replay_cb_t cb,
         }
     }
     return count;
+}
+
+void bm_log_flush(void)
+{
+    bm_dsb();
 }
