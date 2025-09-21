@@ -17,10 +17,13 @@ bm_err_t bm_can_timing(uint32_t clk_hz, uint32_t bitrate, uint16_t sp_permille, 
     bool found = false;
     uint32_t best_err = 0xFFFFFFFFUL;
     for (uint32_t brp = 1U; brp <= 1024U; brp++) {
-        if ((clk_hz % (bitrate * brp)) != 0U) {
+        /* 64-bit: bitrate x BRP passes 2^32 above 4 Mbit/s and must not
+         * wrap to a zero divisor. */
+        const uint64_t div = (uint64_t)bitrate * brp;
+        if (((uint64_t)clk_hz % div) != 0U) {
             continue;
         }
-        const uint32_t tq = clk_hz / (bitrate * brp);
+        const uint32_t tq = (uint32_t)((uint64_t)clk_hz / div);
         if ((tq < 8U) || (tq > 25U)) {
             continue;
         }

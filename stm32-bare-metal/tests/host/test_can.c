@@ -112,6 +112,52 @@ static void test_UT_CAN_01_timing(void)
     TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_can_timing(42000000UL, 0U, 875U, &t));
 }
 
+/* UT-CAN-05 (BM-CAN-03): the calculator's argument checks, a clock and bit
+ * rate with no legal segment split, the sample point approached from above
+ * and below, the tie rule at an equal quantum count, and a bit rate whose
+ * BRP product does not fit in 32 bits. */
+static void test_UT_CAN_05_timing_limits(void)
+{
+    bm_can_timing_t t;
+    memset(&t, 0, sizeof t);
+    TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_can_timing(42000000UL, 500000UL, 875U, NULL));
+    TEST_ASSERT_EQUAL(BM_ERR_BADARG, bm_can_timing(42000000UL, 500000UL, 1000U, &t));
+    /* 1 MHz at 500 kbit/s is 2 quanta per bit: below the 8 quanta minimum
+     * for every BRP. */
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_can_timing(1000000UL, 500000UL, 875U, &t));
+    /* 1 kbit/s from 42 MHz needs BRP 1680 or more for 25 quanta: above the
+     * 10-bit BRP field. */
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_can_timing(42000000UL, 1000UL, 875U, &t));
+    /* At 1 Mbit/s from 42 MHz the bit is 21 quanta (BRP 2, sample points
+     * 61.9 to 80.9 percent) or 14 quanta (BRP 3, 42.8 to 92.8 percent).
+     * A 50.0 percent target is met exactly with 14 quanta, 1 + 6 + 7. */
+    TEST_ASSERT_EQUAL(BM_OK, bm_can_timing(42000000UL, 1000000UL, 500U, &t));
+    TEST_ASSERT_EQUAL_UINT16(3U, t.brp);
+    TEST_ASSERT_EQUAL_UINT8(6U, t.bs1);
+    TEST_ASSERT_EQUAL_UINT8(7U, t.bs2);
+    TEST_ASSERT_EQUAL_UINT16(500U, t.sp_permille);
+    TEST_ASSERT_EQUAL_HEX32(0x00650002UL, t.btr);
+    /* A 99.9 percent target gets the latest legal point, BS2 at its 1 tq
+     * minimum: 13 / 14 = 92.8 percent, ahead of 17 / 21 = 80.9 percent. */
+    TEST_ASSERT_EQUAL(BM_OK, bm_can_timing(42000000UL, 1000000UL, 999U, &t));
+    TEST_ASSERT_EQUAL_UINT16(3U, t.brp);
+    TEST_ASSERT_EQUAL_UINT8(12U, t.bs1);
+    TEST_ASSERT_EQUAL_UINT8(1U, t.bs2);
+    TEST_ASSERT_EQUAL_UINT16(928U, t.sp_permille);
+    TEST_ASSERT_EQUAL_HEX32(0x000B0002UL, t.btr);
+    /* 10 MHz at 1 Mbit/s: 10 quanta, 90.0 and 80.0 percent are both 50
+     * from 85.0. At an equal quantum count the first found (BS2 1) stays. */
+    TEST_ASSERT_EQUAL(BM_OK, bm_can_timing(10000000UL, 1000000UL, 850U, &t));
+    TEST_ASSERT_EQUAL_UINT16(1U, t.brp);
+    TEST_ASSERT_EQUAL_UINT8(8U, t.bs1);
+    TEST_ASSERT_EQUAL_UINT8(1U, t.bs2);
+    TEST_ASSERT_EQUAL_UINT16(900U, t.sp_permille);
+    TEST_ASSERT_EQUAL_HEX32(0x00070000UL, t.btr);
+    /* 2^22 bit/s x BRP 1024 is 2^32: computed in 32 bits the divisor wraps
+     * to zero. There is no legal timing, so the answer is a range error. */
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_can_timing(42000000UL, 4194304UL, 875U, &t));
+}
+
 /* UT-CAN-02: MCR bits, BTR, filters under FINIT with CAN2SB = 14. */
 static void test_UT_CAN_02_init_image(void)
 {
@@ -264,6 +310,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_UT_CAN_01_timing);
+    RUN_TEST(test_UT_CAN_05_timing_limits);
     RUN_TEST(test_UT_CAN_02_init_image);
     RUN_TEST(test_UT_CAN_03_queues);
     RUN_TEST(test_UT_CAN_04_error_states);
