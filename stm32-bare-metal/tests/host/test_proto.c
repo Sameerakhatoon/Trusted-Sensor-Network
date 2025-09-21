@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* UT-PROTO-01, UT-PROTO-02: request and response over a loopback transport,
- * resynchronisation and error counters. */
+/* UT-PROTO-01, UT-PROTO-02, UT-PROTO-04: request and response over a
+ * loopback transport, resynchronisation, error counters and the edge cases
+ * of the frame helpers, the transport and the command table. */
 #include <string.h>
 
 #include "unity.h"
@@ -190,11 +191,122 @@ static void test_UT_PROTO_02_sizes(void)
     TEST_ASSERT_TRUE(bm_cobs_encode(raw, rn, enc, sizeof enc - 1U) + 1U <= BM_PROTO_MAX_WIRE);
 }
 
+static size_t s_short_by; /* the transport accepts this many bytes fewer */
+
+static size_t short_write(const void *d, size_t n)
+{
+    (void)d;
+    return n - s_short_by;
+}
+
+static bm_err_t h_big(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
+{
+    (void)p;
+    (void)h;
+    (void)b;
+    (void)len;
+    for (size_t i = 0; i < BM_PROTO_MAX_BODY - 1U; i++) {
+        r[i] = (uint8_t)(i + 1U);
+    }
+    *rl = 300; /* more than the response holds */
+    return BM_OK;
+}
+
+static const bm_proto_cmd_t k_cmds_edge[] = {
+    {BM_PT_STATS, 0, true, h_big}, {BM_PT_TEST_RUN, 0, false, NULL}, /* listed but compiled out of this image */
+};
+
+/* UT-PROTO-04 (BM-PROTO-03, BM-PROTO-04): the error paths around a valid
+ * frame. Bytes beyond the receive ring are counted; build and check refuse
+ * a short buffer, a missing body and an oversize frame; a transport that is
+ * missing or takes fewer bytes counts a dropped frame; a frame flagged as a
+ * response gets no reply; a table entry without a handler answers
+ * UNSUPPORTED; a handler claiming more than the response holds is clamped
+ * to a full 256-byte body; a frame whose COBS payload decodes past the
+ * 264-byte limit is oversize; repeated delimiters are ignored. */
+static void test_UT_PROTO_04_edges(void)
+{
+    /* Receive ring overflow. */
+    static uint8_t flood[BM_PROTO_RX_RING + 10U];
+    memset(flood, 0x00, sizeof flood); /* delimiters only: empty frames */
+    bm_proto_rx_bytes(&s_p, flood, sizeof flood);
+    TEST_ASSERT_EQUAL_UINT32(10, s_p.stats.rx_overflow);
+    bm_proto_poll(&s_p);
+    TEST_ASSERT_EQUAL_UINT32(0, s_p.stats.frames_ok);
+    TEST_ASSERT_EQUAL_UINT32(0, s_p.stats.too_short + s_p.stats.cobs_errors + s_p.stats.oversize);
+    TEST_ASSERT_EQUAL_size_t(0, s_out_n);
+
+    /* Pure helpers: capacity, missing body, size limits. */
+    uint8_t raw[BM_PROTO_MAX_RAW + 8];
+    TEST_ASSERT_EQUAL_size_t(0, bm_proto_build(1, 1, 0, "abc", 3, raw, 3 + BM_PROTO_HDR_LEN + BM_PROTO_CRC_LEN - 1U));
+    TEST_ASSERT_EQUAL_size_t(11, bm_proto_build(1, 1, 0, "abc", 3, raw, 11));
+    TEST_ASSERT_EQUAL_size_t(0, bm_proto_build(1, 1, 0, NULL, 3, raw, sizeof raw));
+    bm_proto_hdr_t hdr;
+    const uint8_t *body = NULL;
+    size_t blen = 0;
+    TEST_ASSERT_EQUAL(BM_ERR_RANGE, bm_proto_check(raw, 7, &hdr, &body, &blen));
+    TEST_ASSERT_EQUAL(BM_ERR_NOSPACE, bm_proto_check(raw, BM_PROTO_MAX_RAW + 1U, &hdr, &body, &blen));
+    TEST_ASSERT_EQUAL(BM_OK, bm_proto_check(raw, 11, &hdr, &body, &blen));
+    TEST_ASSERT_EQUAL_size_t(3, blen);
+    TEST_ASSERT_EQUAL_PTR(&raw[BM_PROTO_HDR_LEN], body);
+
+    /* Transport missing, then accepting one byte short. */
+    bm_proto_init(&s_p, k_cmds, 2, NULL);
+    TEST_ASSERT_EQUAL(BM_ERR_NOSPACE, bm_proto_send(&s_p, BM_PT_LOG, 0, BM_PROTO_FLAG_UNSOLICITED, "x", 1));
+    TEST_ASSERT_EQUAL_UINT32(1, s_p.stats.tx_dropped);
+    bm_proto_init(&s_p, k_cmds, 2, short_write);
+    s_short_by = 1U;
+    TEST_ASSERT_EQUAL(BM_ERR_NOSPACE, bm_proto_send(&s_p, BM_PT_LOG, 0, BM_PROTO_FLAG_UNSOLICITED, "x", 1));
+    TEST_ASSERT_EQUAL_UINT32(1, s_p.stats.tx_dropped);
+    s_short_by = 0U;
+    TEST_ASSERT_EQUAL(BM_OK, bm_proto_send(&s_p, BM_PT_LOG, 0, BM_PROTO_FLAG_UNSOLICITED, "x", 1));
+    TEST_ASSERT_EQUAL_UINT32(1, s_p.stats.tx_dropped);
+
+    /* Decoder edge cases on the loopback transport. */
+    bm_proto_init(&s_p, k_cmds_edge, 2, loop_write);
+    s_out_n = 0;
+    uint8_t w[BM_PROTO_MAX_WIRE + 1];
+    size_t n = host_frame(BM_PT_PING, 7, BM_PROTO_FLAG_RESPONSE, NULL, 0, w); /* not a request */
+    bm_proto_rx_bytes(&s_p, w, n);
+    n = host_frame(BM_PT_TEST_RUN, 8, 0, NULL, 0, w); /* no handler in this image */
+    bm_proto_rx_bytes(&s_p, w, n);
+    /* 265 raw bytes: the COBS frame (267 bytes) fits the collector but
+     * decodes past the 264-byte frame limit. */
+    uint8_t big[265];
+    memset(big, 0x41, sizeof big);
+    uint8_t enc[BM_PROTO_MAX_WIRE + 2];
+    size_t en = bm_cobs_encode(big, sizeof big, enc, sizeof enc);
+    TEST_ASSERT_EQUAL_size_t(BM_PROTO_MAX_WIRE, en);
+    enc[en++] = 0;
+    bm_proto_rx_bytes(&s_p, enc, en);
+    n = host_frame(BM_PT_STATS, 9, 0, NULL, 0, w); /* oversized reply */
+    bm_proto_rx_bytes(&s_p, w, n);
+    bm_proto_poll(&s_p);
+
+    TEST_ASSERT_EQUAL_UINT32(3, s_p.stats.frames_ok);
+    TEST_ASSERT_EQUAL_UINT32(1, s_p.stats.unknown_type);
+    TEST_ASSERT_EQUAL_UINT32(1, s_p.stats.oversize);
+    TEST_ASSERT_EQUAL_UINT32(2, s_p.stats.responses);
+    bm_proto_hdr_t h[4];
+    static uint8_t b[4][BM_PROTO_MAX_BODY];
+    size_t l[4];
+    TEST_ASSERT_EQUAL_size_t(2, parse_out(h, b, l, 4));
+    TEST_ASSERT_EQUAL(8, h[0].seq);
+    TEST_ASSERT_EQUAL_INT8(BM_ERR_UNSUPPORTED, (int8_t)b[0][0]);
+    TEST_ASSERT_EQUAL_size_t(1, l[0]);
+    TEST_ASSERT_EQUAL(9, h[1].seq);
+    TEST_ASSERT_EQUAL_size_t(BM_PROTO_MAX_BODY, l[1]);
+    TEST_ASSERT_EQUAL_HEX8(0, b[1][0]);
+    TEST_ASSERT_EQUAL_UINT8(1, b[1][1]);
+    TEST_ASSERT_EQUAL_UINT8(255, b[1][255]);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_UT_PROTO_01_request_response);
     RUN_TEST(test_UT_PROTO_02_resync);
     RUN_TEST(test_UT_PROTO_02_sizes);
+    RUN_TEST(test_UT_PROTO_04_edges);
     return UNITY_END();
 }

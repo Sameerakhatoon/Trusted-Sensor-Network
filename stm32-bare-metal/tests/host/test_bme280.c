@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
-/* UT-BME-01 to UT-BME-04: the BME280 driver against a fake register bus,
+/* UT-BME-01 to UT-BME-06: the BME280 driver against a fake register bus,
  * calibration unpacking, the integer compensation against the BMP280
  * worked example and a double-precision reference written from the BME280
- * datasheet floating-point formulas, and skipped-measurement rejection. */
+ * datasheet floating-point formulas, skipped-measurement rejection, bus
+ * errors and the limits of the compensation helpers. */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,10 +19,16 @@ static uint8_t s_wlog_val[64];
 static size_t s_wlog_n;
 static int s_status_busy_reads;
 static bool s_never_ready;
+static size_t s_ops;        /* bus transactions so far */
+static size_t s_fail_at;    /* this transaction NACKs (SIZE_MAX: none) */
+static bool s_status_fails; /* every status register read NACKs */
 
 static bm_err_t fake_wr(void *ctx, uint8_t reg, uint8_t v)
 {
     (void)ctx;
+    if (s_ops++ == s_fail_at) {
+        return BM_ERR_NACK;
+    }
     if (s_wlog_n < sizeof s_wlog_reg) {
         s_wlog_reg[s_wlog_n] = reg;
         s_wlog_val[s_wlog_n] = v;
@@ -37,6 +44,9 @@ static bm_err_t fake_wr(void *ctx, uint8_t reg, uint8_t v)
 static bm_err_t fake_rd(void *ctx, uint8_t reg, uint8_t *out, size_t n)
 {
     (void)ctx;
+    if ((s_ops++ == s_fail_at) || (s_status_fails && (reg == BME280_REG_STATUS))) {
+        return BM_ERR_NACK;
+    }
     for (size_t i = 0; i < n; i++) {
         const uint8_t r = (uint8_t)(reg + i);
         if (r == BME280_REG_STATUS) {
@@ -71,6 +81,9 @@ void setUp(void)
     s_status_busy_reads = 0;
     s_never_ready = false;
     s_delay_total = 0U;
+    s_ops = 0U;
+    s_fail_at = SIZE_MAX;
+    s_status_fails = false;
 }
 
 void tearDown(void)
@@ -271,6 +284,91 @@ static void test_UT_BME_04_skipped(void)
     TEST_ASSERT_EQUAL(BM_ERR_STATE, bme280_measure(&dev, &smp));
 }
 
+/* UT-BME-05 (BM-BME-01, BM-BME-02, BM-BME-04, BM-BME-05): a bus error at
+ * any step of init or of a measurement is returned as it came, and nothing
+ * after the failed step is written; a status read that fails is polled
+ * again within the 10 ms bound and one that never succeeds times out;
+ * missing arguments are refused before the bus is touched. Init's bus
+ * transactions are: 0 chip ID, 1 reset, 2 to 4 status (busy, busy, ready),
+ * 5 and 6 calibration, 7 ctrl_hum, 8 config, 9 ctrl_meas. */
+static void test_UT_BME_05_bus_errors(void)
+{
+    bme280_t dev;
+    TEST_ASSERT_EQUAL(BM_ERR_BADARG, bme280_init(NULL, &s_bus, 0x76U));
+    TEST_ASSERT_EQUAL(BM_ERR_BADARG, bme280_init(&dev, NULL, 0x76U));
+    TEST_ASSERT_EQUAL_size_t(0U, s_ops);
+
+    const struct {
+        size_t at;
+        size_t writes; /* writes that reached the device before the failure */
+    } fail[] = {{0U, 0U}, {1U, 0U}, {5U, 1U}, {6U, 1U}, {7U, 1U}, {8U, 2U}, {9U, 3U}};
+    for (size_t i = 0; i < sizeof fail / sizeof fail[0]; i++) {
+        setUp();
+        s_regs[BME280_REG_CHIP_ID] = 0x60U;
+        s_fail_at = fail[i].at;
+        TEST_ASSERT_EQUAL_MESSAGE(BM_ERR_NACK, bme280_init(&dev, &s_bus, 0x76U), "error not passed on");
+        TEST_ASSERT_EQUAL_size_t(fail[i].at + 1U, s_ops); /* stopped at the failure */
+        TEST_ASSERT_EQUAL_size_t(fail[i].writes, s_wlog_n);
+    }
+
+    /* One failed status read is retried: one more 1 ms poll, then OK. */
+    setUp();
+    s_regs[BME280_REG_CHIP_ID] = 0x60U;
+    s_fail_at = 2U;
+    TEST_ASSERT_EQUAL(BM_OK, bme280_init(&dev, &s_bus, 0x76U));
+    TEST_ASSERT_EQUAL_UINT32(4000U, s_delay_total);
+    TEST_ASSERT_EQUAL_HEX8(0x24U, s_regs[BME280_REG_CTRL_MEAS]);
+
+    /* Status never readable: ten polls, then a timeout, calibration unread. */
+    setUp();
+    s_regs[BME280_REG_CHIP_ID] = 0x60U;
+    s_status_fails = true;
+    TEST_ASSERT_EQUAL(BM_ERR_TIMEOUT, bme280_init(&dev, &s_bus, 0x76U));
+    TEST_ASSERT_EQUAL_UINT32(10000U, s_delay_total);
+    TEST_ASSERT_EQUAL_size_t(12U, s_ops); /* ID, reset, 10 status reads */
+
+    /* Measurement: the forced-mode write, then the burst read, can fail. */
+    setUp();
+    s_regs[BME280_REG_CHIP_ID] = 0x60U;
+    TEST_ASSERT_EQUAL(BM_OK, bme280_init(&dev, &s_bus, 0x76U));
+    bme280_sample_t smp = {1, 2U, 3U};
+    s_fail_at = s_ops;
+    s_delay_total = 0U;
+    TEST_ASSERT_EQUAL(BM_ERR_NACK, bme280_measure(&dev, &smp));
+    TEST_ASSERT_EQUAL_UINT32(0U, s_delay_total); /* no wait without a trigger */
+    s_fail_at = s_ops + 1U;
+    TEST_ASSERT_EQUAL(BM_ERR_NACK, bme280_measure(&dev, &smp));
+    TEST_ASSERT_EQUAL_UINT32(9300U, s_delay_total);
+    TEST_ASSERT_EQUAL_INT32(1, smp.temp_c100); /* untouched */
+    /* A skipped temperature (0x80000) is rejected like the others. */
+    const uint8_t skip_t[8] = {0x65, 0x5A, 0xC0, 0x80, 0x00, 0x00, 0x66, 0x00};
+    memcpy(&s_regs[BME280_REG_DATA], skip_t, 8);
+    TEST_ASSERT_EQUAL(BM_ERR_STATE, bme280_measure(&dev, &smp));
+    TEST_ASSERT_EQUAL_UINT32(2U, smp.press_q24_8);
+}
+
+/* UT-BME-06 (BM-BME-05, BM-BME-06): the limits of the pure helpers. The
+ * measurement time adds nothing for a skipped or out-of-range
+ * oversampling code; temperature works without a t_fine output; pressure
+ * returns 0 instead of dividing by zero when dig_P1 is 0; humidity is
+ * clamped to 0 and to 100 %RH (102400 in Q22.10). */
+static void test_UT_BME_06_compensation_limits(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(1250U, bme280_max_meas_time_us(0U, 0U, 0U));
+    TEST_ASSERT_EQUAL_UINT32(1250U, bme280_max_meas_time_us(6U, 7U, 255U));
+    /* x1, x2, x4: 1.25 + 2.3 + (4.6 + 0.575) + (9.2 + 0.575) ms */
+    TEST_ASSERT_EQUAL_UINT32(18500U, bme280_max_meas_time_us(1U, 2U, 3U));
+    TEST_ASSERT_EQUAL_UINT32(1250U + 2300U * 16U + 575U, bme280_max_meas_time_us(0U, 5U, 0U));
+    TEST_ASSERT_EQUAL_UINT32(1250U + 2300U * 8U + 575U, bme280_max_meas_time_us(0U, 0U, 4U));
+
+    TEST_ASSERT_EQUAL_INT32(2508, bme280_comp_temp(&s_cal, 519888, NULL));
+    bme280_calib_t c = s_cal;
+    c.P1 = 0U;
+    TEST_ASSERT_EQUAL_UINT32(0U, bme280_comp_press(&c, 415148, 128422));
+    TEST_ASSERT_EQUAL_UINT32(0U, bme280_comp_hum(&s_cal, 0, 128422));
+    TEST_ASSERT_EQUAL_UINT32(102400U, bme280_comp_hum(&s_cal, 65535, 128422));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -278,5 +376,7 @@ int main(void)
     RUN_TEST(test_UT_BME_02_calibration);
     RUN_TEST(test_UT_BME_03_compensation);
     RUN_TEST(test_UT_BME_04_skipped);
+    RUN_TEST(test_UT_BME_05_bus_errors);
+    RUN_TEST(test_UT_BME_06_compensation_limits);
     return UNITY_END();
 }
