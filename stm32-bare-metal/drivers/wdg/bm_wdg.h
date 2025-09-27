@@ -42,6 +42,11 @@ uint32_t bm_wwdg_tick_ns(uint32_t pclk1_hz, uint8_t wdgtb);
 /* Use a measured LSI frequency for later timeout calculations. */
 void bm_iwdg_set_lsi_hz(uint32_t lsi_hz);
 bm_err_t bm_iwdg_start(uint32_t timeout_ms) BM_MUST_CHECK;
+/* New timeout for a running IWDG: PR and RLR, then a refresh that loads
+ * them. Unlike bm_iwdg_start it does not wait for PVU and RVU, so call
+ * bm_iwdg_wait_idle() before Stop (BM-WDG-03, HIL-WDG-03). BM_ERR_BUSY when
+ * an earlier update is still in progress (the write would be lost). */
+bm_err_t bm_iwdg_reload(uint32_t timeout_ms) BM_MUST_CHECK;
 void bm_iwdg_refresh(void);
 /* True if the IWDG was already running (option byte WDG_SW = 0). */
 bool bm_iwdg_hw_started(void);

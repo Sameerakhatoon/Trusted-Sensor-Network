@@ -18,6 +18,7 @@
 #ifndef BM_CRC_H
 #define BM_CRC_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -25,6 +26,10 @@
 
 /* Reset the unit, feed n words, return CRC_DR. */
 bm_err_t bm_crc_hw(const uint32_t *words, size_t n_words, uint32_t *out) BM_MUST_CHECK;
+/* As bm_crc_hw for data that arrives in chunks: reset only when first is
+ * true, otherwise continue from the value the unit holds. The caller makes
+ * sure nothing else used the unit between chunks (HIL-DMA-01). */
+bm_err_t bm_crc_hw_continue(const uint32_t *words, size_t n_words, bool first, uint32_t *out) BM_MUST_CHECK;
 /* CRC-32/MPEG-2 of a byte stream: whole big-endian words in hardware, the
  * remaining 0 to 3 bytes in software. */
 bm_err_t bm_crc_hw_bytes_be(const uint8_t *data, size_t len, uint32_t *out) BM_MUST_CHECK;

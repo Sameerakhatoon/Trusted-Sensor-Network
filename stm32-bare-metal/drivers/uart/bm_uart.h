@@ -75,6 +75,40 @@ void bm_uart_poll(void);
  * HIL-LOG-02); Renode's DMA otherwise drains the ring instantly. */
 void bm_uart_tx_hold(bool hold);
 
+/* Change the baud rate of a running USART2: waits for TC (bounded), then
+ * UE off, BRR, UE on. BM_ERR_BADARG when the BRR error exceeds 2 percent
+ * (bm_uart_brr). Bytes still queued for TX are sent at the new rate, so
+ * flush first when the old rate matters (HIL-UART-01). */
+bm_err_t bm_uart_set_baud(uint32_t baud) BM_MUST_CHECK;
+/* Free bytes in the TX ring, for producers that pace themselves instead of
+ * dropping (HIL-LOG-02). */
+size_t bm_uart_tx_free(void);
+/* Replace the RX consumer (for example a raw echo instead of the framed
+ * protocol, HIL-UART-01) and return the previous one. Safe from the RX
+ * callback itself. */
+typedef struct {
+    bm_uart_rx_cb_t cb;
+    void *ctx;
+} bm_uart_rx_consumer_t;
+bm_uart_rx_consumer_t bm_uart_swap_rx(bm_uart_rx_consumer_t next);
+
+/* RX delivery statistics (HIL-UART-02): how many receive passes delivered
+ * bytes, by what started the pass, and the worst age of a byte at delivery.
+ * The age is measured from the previous pass of the receive function, which
+ * the 1 ms poll guarantees is at most a tick earlier, so it is an upper
+ * bound on how long a byte waited in the DMA buffer. The half-transfer
+ * interrupt only counts a buffer boundary and never delivers by itself
+ * (bm_uart.c), so by_half stays 0 in circular mode. */
+typedef struct {
+    uint32_t by_idle;
+    uint32_t by_half;
+    uint32_t by_complete;
+    uint32_t by_poll;
+    uint32_t worst_age_us;
+} bm_uart_rx_latency_t;
+void bm_uart_get_rx_latency(bm_uart_rx_latency_t *out);
+void bm_uart_reset_rx_latency(void);
+
 /* Interrupt bodies, exported for host tests. */
 void bm_uart_rx_process(void);
 void bm_uart_usart_isr(void);

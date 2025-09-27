@@ -79,6 +79,23 @@ bm_err_t bm_iwdg_start(uint32_t timeout_ms)
     return err;
 }
 
+bm_err_t bm_iwdg_reload(uint32_t timeout_ms)
+{
+    bm_iwdg_cfg_t c;
+    const bm_err_t err = bm_iwdg_calc(timeout_ms, s_lsi_hz, &c);
+    if (err != BM_OK) {
+        return err;
+    }
+    if ((BM_RD(BM_IWDG->SR) & (BM_IWDG_SR_PVU | BM_IWDG_SR_RVU)) != 0U) {
+        return BM_ERR_BUSY;
+    }
+    BM_WR(BM_IWDG->KR, BM_IWDG_KEY_UNLOCK);
+    BM_WR(BM_IWDG->PR, c.pr);
+    BM_WR(BM_IWDG->RLR, c.rlr);
+    BM_WR(BM_IWDG->KR, BM_IWDG_KEY_REFRESH);
+    return BM_OK;
+}
+
 void bm_iwdg_refresh(void)
 {
     BM_WR(BM_IWDG->KR, BM_IWDG_KEY_REFRESH);

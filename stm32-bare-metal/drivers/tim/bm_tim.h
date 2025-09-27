@@ -31,6 +31,28 @@ bm_err_t bm_pwm_init(uint8_t channel_mask) BM_MUST_CHECK;
 bm_err_t bm_pwm_set(uint8_t ch, uint32_t freq_hz, uint16_t duty_permille) BM_MUST_CHECK;
 bm_err_t bm_pwm_duty(uint8_t ch, uint16_t duty_permille) BM_MUST_CHECK;
 
+/* Count TIM4 update events, one per PWM period, from the TIM4 interrupt
+ * (level BM_PRIO_TEST), for loopback tests against EXTI (HIL-IRQ-01). The
+ * count keeps running; callers take differences. */
+bm_err_t bm_pwm_count_periods(bool enable) BM_MUST_CHECK;
+uint32_t bm_pwm_periods(void);
+/* Core clock cycles since the current PWM period started: TIM4 CNT times
+ * the prescaler times the HCLK to timer clock ratio. With PWM mode 1 the
+ * channel output rises at the start of the period, so this is the time
+ * since that edge (HIL-IRQ-02). */
+uint32_t bm_pwm_period_cycles(void);
+void bm_pwm_isr(void);
+
+/* TIM14 periodic interrupt for bench tests (crc_busy, gpio_toggle_stress,
+ * fpu_latency): cb runs from the update interrupt at level BM_PRIO_TEST. */
+typedef void (*bm_tim_periodic_cb_t)(void *ctx);
+bm_err_t bm_tim_periodic_start(uint32_t freq_hz, bm_tim_periodic_cb_t cb, void *ctx) BM_MUST_CHECK;
+void bm_tim_periodic_stop(void);
+/* Core clock cycles since the last TIM14 update event (interrupt latency
+ * seen from the handler, 2-cycle resolution at PSC 0). */
+uint32_t bm_tim_periodic_cycles(void);
+void bm_tim_periodic_isr(void);
+
 typedef void (*bm_ic_cb_t)(uint32_t period_us, uint32_t high_us, void *ctx);
 bm_err_t bm_ic_init(bm_ic_cb_t cb, void *ctx) BM_MUST_CHECK;
 
@@ -40,6 +62,7 @@ typedef struct {
     uint32_t range_errors;
     uint32_t last_period_us;
     uint32_t last_high_us;
+    bm_err_t last_result; /* last capture: BM_OK or BM_ERR_RANGE; BM_ERR_STATE before any */
 } bm_ic_stats_t;
 void bm_ic_get_stats(bm_ic_stats_t *out);
 

@@ -270,6 +270,21 @@ void bm_dma_get_stats(uint8_t ctrl, uint8_t stream, bm_dma_stream_stats_t *out)
     }
 }
 
+#if !defined(BM_RELEASE) || !BM_RELEASE
+bm_err_t bm_dma_test_set_par(uint8_t ctrl, uint8_t stream, uint32_t addr)
+{
+    if ((ctrl < 1U) || (ctrl > 2U) || (stream > 7U)) {
+        return BM_ERR_BADARG;
+    }
+    bm_dma_stream_regs_t *s = &BM_DMA_REGS(ctrl)->STREAM[stream];
+    if ((BM_RD(s->CR) & BM_DMA_SCR_EN) != 0U) {
+        return BM_ERR_BUSY; /* PAR is read-only while EN is set */
+    }
+    BM_WR(s->PAR, addr);
+    return BM_OK;
+}
+#endif
+
 /* Vectors for the streams this repo uses. */
 void DMA1_Stream5_IRQHandler(void);
 void DMA1_Stream6_IRQHandler(void);
