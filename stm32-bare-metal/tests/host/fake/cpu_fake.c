@@ -90,6 +90,11 @@ uint32_t bm_get_control(void)
     return g_fake_control;
 }
 
+void bm_set_control(uint32_t v)
+{
+    g_fake_control = v;
+}
+
 void bm_wfi(void)
 {
     g_fake_wfi_count++;

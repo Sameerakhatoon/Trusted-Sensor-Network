@@ -34,6 +34,6 @@
 #define BM_PRIO_PVD      13U /* brown-out warning, sets a flag */
 #define BM_PRIO_TIM2     14U /* time base when TIM2 is used */
 #define BM_PRIO_SYSTICK  15U /* SysTick and PendSV */
-#define BM_PRIO_TEST     12U /* memory-to-memory DMA tests, TIM5 LSI */
+#define BM_PRIO_TEST     12U /* DMA tests, TIM5 LSI, bench TIM4 and TIM14, EXTI 3 and 4 */
 
 #endif /* BM_IRQ_PRIO_H */
