@@ -56,22 +56,22 @@ Text is summarised from the specification; register and bit names are the RM0090
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-GPIO-01 | `bm_gpio_config()` shall set MODER, OTYPER, OSPEEDR, PUPDR and AFRL/AFRH for one pin from a `bm_gpio_cfg_t`, writing the output level through BSRR before switching the pin to output, so the pin never glitches to the wrong level. | UT-GPIO-01, LA-GPIO-01 |
-| BM-GPIO-02 | Pin set and clear shall be single writes to BSRR (no read-modify-write of ODR), so an interrupt cannot corrupt another pin's state on the same port. | UT-GPIO-01, HIL-GPIO-01 |
-| BM-GPIO-03 | The BSP shall put every unused pin in analog mode at boot to reduce leakage, except the SWD pins. | RN-GPIO-01, HIL-PWR-01 |
-| BM-GPIO-04 | `bm_gpio_lock()` shall apply the LCKR lock key sequence to pins whose configuration must never change at run time (SWD, CAN, console) and verify that LCKK reads back as set. | RN-GPIO-01, HIL-GPIO-01 |
+| BM-GPIO-01 | `bm_gpio_config()` shall set MODER, OTYPER, OSPEEDR, PUPDR and AFRL/AFRH for one pin from a `bm_gpio_cfg_t`, writing the output level through BSRR before switching the pin to output, so the pin never glitches to the wrong level. | UT-GPIO-01, LA-GPIO-01, UT-GPIO-03 |
+| BM-GPIO-02 | Pin set and clear shall be single writes to BSRR (no read-modify-write of ODR), so an interrupt cannot corrupt another pin's state on the same port. | UT-GPIO-01, HIL-GPIO-01, UT-GPIO-03 |
+| BM-GPIO-03 | The BSP shall put every unused pin in analog mode at boot to reduce leakage, except the SWD pins. | RN-GPIO-01, HIL-PWR-01, UT-GPIO-03 |
+| BM-GPIO-04 | `bm_gpio_lock()` shall apply the LCKR lock key sequence to pins whose configuration must never change at run time (SWD, CAN, console) and verify that LCKK reads back as set. | RN-GPIO-01, HIL-GPIO-01, UT-GPIO-03 |
 | BM-GPIO-05 | The board pin table shall contain each pin at most once; a host test shall check it. | UT-GPIO-02 |
 
 ## 6.6 EXTI, NVIC and the interrupt priority scheme
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-IRQ-01 | The system shall use all 4 implemented priority bits as preemption priority with no sub-priority (AIRCR PRIGROUP set accordingly, with the VECTKEY write) [6]. | UT-IRQ-02, RN-IRQ-01 |
-| BM-IRQ-02 | Every enabled interrupt shall take its priority from one table in `bsp/board/irq_prio.h`; a host test shall fail if a source lacks an entry. | UT-IRQ-01 |
+| BM-IRQ-01 | The system shall use all 4 implemented priority bits as preemption priority with no sub-priority (AIRCR PRIGROUP set accordingly, with the VECTKEY write) [6]. | UT-IRQ-02, RN-IRQ-01, UT-IRQ-04 |
+| BM-IRQ-02 | Every enabled interrupt shall take its priority from one table in `bsp/board/irq_prio.h`; a host test shall fail if a source lacks an entry. | UT-IRQ-01, UT-IRQ-04 |
 | BM-IRQ-03 | Levels 0 to 4 shall be reserved for interrupts that never call RTOS services; levels 5 to 14 may; level 15 is PendSV and SysTick (section 5.4). | UT-IRQ-03 |
-| BM-IRQ-04 | `bm_exti_config()` shall select the port for a line through SYSCFG_EXTICRx (after enabling the SYSCFG clock), set RTSR and FTSR, clear any pending bit in PR by writing 1, then unmask IMR. | RN-IRQ-01, HIL-IRQ-01 |
+| BM-IRQ-04 | `bm_exti_config()` shall select the port for a line through SYSCFG_EXTICRx (after enabling the SYSCFG clock), set RTSR and FTSR, clear any pending bit in PR by writing 1, then unmask IMR. | RN-IRQ-01, HIL-IRQ-01, UT-IRQ-05 |
 | BM-IRQ-05 | `bm_exti_config()` shall refuse to map a line that is already mapped to another port and return `BM_ERR_BUSY` (the PA0 and PE0 conflict in section 4.3). | UT-IRQ-03 |
-| BM-IRQ-06 | EXTI handlers shall clear the PR bit by writing 1 to that bit only, before calling the callback, and read PR back before returning so the clear completes before exception return. | HIL-IRQ-01, LA-IRQ-01 |
+| BM-IRQ-06 | EXTI handlers shall clear the PR bit by writing 1 to that bit only, before calling the callback, and read PR back before returning so the clear completes before exception return. | HIL-IRQ-01, LA-IRQ-01, UT-IRQ-05 |
 | BM-IRQ-07 | Critical sections shall use BASEPRI at level 5 (masking only RTOS-aware interrupts) by default and PRIMASK only where every interrupt must be blocked, with nesting support. | UT-IRQ-03, HIL-IRQ-02 |
 
 ## 6.7 Time base: SysTick, TIM2 and the DWT cycle counter
@@ -191,24 +191,24 @@ Text is summarised from the specification; register and bit names are the RM0090
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-TIM-01 | `bm_pwm_init()` shall configure TIM4 channels 1 to 4 (PD12 to PD15, AF2) in PWM mode 1 with preload enabled (OCxPE, ARPE) and generate an update event (EGR UG) before enabling the counter, so the first period uses the programmed values. | RN-TIM-01, LA-TIM-01 |
-| BM-TIM-02 | `bm_pwm_set(ch, freq_hz, duty_permille)` shall compute PSC and ARR from the 84 MHz timer clock so that the frequency error is under 0.1 percent for 1 Hz to 100 kHz, and shall update duty glitch-free through the preload register. | UT-TIM-01, HIL-TIM-01 |
-| BM-TIM-03 | `bm_ic_init()` shall configure TIM3 channel 1 (PB4, AF2) in PWM input mode: IC1 on TI1 rising, IC2 on TI1 falling, slave mode reset on TI1FP1, at a 1 MHz count rate, and shall report period and high time in microseconds through a callback. | HIL-TIM-02 |
-| BM-TIM-04 | Input capture shall detect counter overflow between edges and report `BM_ERR_RANGE` for signals slower than the 65.5 ms window, and shall count overcapture events (CCxOF). | UT-TIM-02, HIL-TIM-02 |
-| BM-TIM-05 | `bm_lsi_measure()` shall measure the LSI frequency by connecting LSI internally to TIM5 channel 4 (TIM5_OR remap, check RM0090 TIM5 option register [1]) and capturing several periods against the HSE-derived timer clock, returning the LSI frequency in Hz to within 0.5 percent. | HIL-TIM-03 |
+| BM-TIM-01 | `bm_pwm_init()` shall configure TIM4 channels 1 to 4 (PD12 to PD15, AF2) in PWM mode 1 with preload enabled (OCxPE, ARPE) and generate an update event (EGR UG) before enabling the counter, so the first period uses the programmed values. | RN-TIM-01, LA-TIM-01, UT-TIM-03 |
+| BM-TIM-02 | `bm_pwm_set(ch, freq_hz, duty_permille)` shall compute PSC and ARR from the 84 MHz timer clock so that the frequency error is under 0.1 percent for 1 Hz to 100 kHz, and shall update duty glitch-free through the preload register. | UT-TIM-01, HIL-TIM-01, UT-TIM-03 |
+| BM-TIM-03 | `bm_ic_init()` shall configure TIM3 channel 1 (PB4, AF2) in PWM input mode: IC1 on TI1 rising, IC2 on TI1 falling, slave mode reset on TI1FP1, at a 1 MHz count rate, and shall report period and high time in microseconds through a callback. | HIL-TIM-02, UT-TIM-03 |
+| BM-TIM-04 | Input capture shall detect counter overflow between edges and report `BM_ERR_RANGE` for signals slower than the 65.5 ms window, and shall count overcapture events (CCxOF). | UT-TIM-02, HIL-TIM-02, UT-TIM-03 |
+| BM-TIM-05 | `bm_lsi_measure()` shall measure the LSI frequency by connecting LSI internally to TIM5 channel 4 (TIM5_OR remap, check RM0090 TIM5 option register [1]) and capturing several periods against the HSE-derived timer clock, returning the LSI frequency in Hz to within 0.5 percent. | HIL-TIM-03, UT-TIM-04 |
 | BM-TIM-06 | A self-test shall loop TIM4 CH1 (PD12) to TIM3 CH1 (PB4) with a jumper and check that a 1 kHz, 25 percent PWM is measured within 0.1 percent in period and 1 us in high time. | HIL-TIM-02, LA-TIM-01 |
 
 ## 6.17 ADC with DMA: temperature sensor, Vrefint and one external channel
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-ADC-01 | ADC1 shall be clocked at PCLK2 / 4 = 21 MHz (ADC_CCR ADCPRE), inside the datasheet maximum [2]. | RN-ADC-01 |
-| BM-ADC-02 | The scan sequence shall be IN16 (temperature sensor), IN17 (Vrefint) and IN1 (PA1), with TSVREFE set in ADC_CCR, sampling time 480 cycles on IN16 and IN17 (22.9 us at 21 MHz, above the datasheet minimum sampling time for the temperature sensor [2]) and 84 cycles on IN1. | RN-ADC-01, HIL-ADC-01 |
-| BM-ADC-03 | Conversions shall be triggered by TIM8 TRGO at 100 Hz (external trigger, rising edge), with results moved by DMA2 stream 4 channel 0 in circular mode into a 3-sample buffer in SRAM1 and a TC callback per scan. | RN-ADC-01, HIL-ADC-01 |
-| BM-ADC-04 | VDDA shall be computed from the factory Vrefint calibration value (`VREFINT_CAL`, taken at VDDA = 3.3 V) as `VDDA = 3300 mV x VREFINT_CAL / Vrefint_raw`, and the calibration address shall be taken from the DS8626 "internal reference voltage" table [2]. | UT-ADC-01, HIL-ADC-02 |
-| BM-ADC-05 | Temperature shall be computed from the two factory calibration points (`TS_CAL1` at 30 degC and `TS_CAL2` at 110 degC, both at VDDA = 3.3 V) after scaling the raw reading by VDDA / 3.3 V, with addresses taken from the DS8626 temperature sensor calibration table [2]. Sibling F4 datasheets place `TS_CAL1` at 0x1FFF7A2C; you confirm all three addresses for the F407 before coding them (milestone M6). | UT-ADC-02, HIL-ADC-02 |
-| BM-ADC-06 | The driver shall detect DMA or ADC overrun (ADC_SR OVR), stop, clear, restart the scan, and count the event. | RN-ADC-01 |
-| BM-ADC-07 | Each result shall be published with a sequence number so a consumer can detect missed scans. | RN-ADC-01 |
+| BM-ADC-01 | ADC1 shall be clocked at PCLK2 / 4 = 21 MHz (ADC_CCR ADCPRE), inside the datasheet maximum [2]. | RN-ADC-01, UT-ADC-03 |
+| BM-ADC-02 | The scan sequence shall be IN16 (temperature sensor), IN17 (Vrefint) and IN1 (PA1), with TSVREFE set in ADC_CCR, sampling time 480 cycles on IN16 and IN17 (22.9 us at 21 MHz, above the datasheet minimum sampling time for the temperature sensor [2]) and 84 cycles on IN1. | RN-ADC-01, HIL-ADC-01, UT-ADC-03 |
+| BM-ADC-03 | Conversions shall be triggered by TIM8 TRGO at 100 Hz (external trigger, rising edge), with results moved by DMA2 stream 4 channel 0 in circular mode into a 3-sample buffer in SRAM1 and a TC callback per scan. | RN-ADC-01, HIL-ADC-01, UT-ADC-03, UT-ADC-04 |
+| BM-ADC-04 | VDDA shall be computed from the factory Vrefint calibration value (`VREFINT_CAL`, taken at VDDA = 3.3 V) as `VDDA = 3300 mV x VREFINT_CAL / Vrefint_raw`, and the calibration address shall be taken from the DS8626 "internal reference voltage" table [2]. | UT-ADC-01, HIL-ADC-02, UT-ADC-04 |
+| BM-ADC-05 | Temperature shall be computed from the two factory calibration points (`TS_CAL1` at 30 degC and `TS_CAL2` at 110 degC, both at VDDA = 3.3 V) after scaling the raw reading by VDDA / 3.3 V, with addresses taken from the DS8626 temperature sensor calibration table [2]. Sibling F4 datasheets place `TS_CAL1` at 0x1FFF7A2C; you confirm all three addresses for the F407 before coding them (milestone M6). | UT-ADC-02, HIL-ADC-02, UT-ADC-04 |
+| BM-ADC-06 | The driver shall detect DMA or ADC overrun (ADC_SR OVR), stop, clear, restart the scan, and count the event. | RN-ADC-01, UT-ADC-05 |
+| BM-ADC-07 | Each result shall be published with a sequence number so a consumer can detect missed scans. | RN-ADC-01, UT-ADC-04 |
 
 ## 6.18 Flash driver
 
@@ -236,12 +236,12 @@ Text is summarised from the specification; register and bit names are the RM0090
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-WDG-01 | `bm_iwdg_start(timeout_ms)` shall write 0xCCCC to IWDG_KR (start), 0x5555 (unlock PR and RLR), set PR and RLR for the timeout using the nominal 32 kHz LSI, wait (bounded) for SR.PVU and SR.RVU to clear, then write 0xAAAA (refresh) [1]. | RN-WDG-01, HIL-WDG-01 |
-| BM-WDG-02 | Because the LSI tolerance on the F407 is wide (DS8626 LSI characteristics give roughly 17 to 47 kHz [2]), the driver shall compute the reload from the measured LSI frequency (`bm_lsi_measure()`, BM-TIM-05) when available (`bm_sup_lsi_calibrate()` measures it at boot and passes it to the IWDG and RTC drivers; a reading outside 17 to 47 kHz is refused), and the documentation shall state the timeout range for the uncalibrated case. | UT-WDG-01, HIL-WDG-01, UT-WDG-03 |
-| BM-WDG-03 | The driver shall wait for PVU and RVU to clear before entering Stop mode, because the F4 errata say these flags are not reset if Stop is entered right after a PR or RLR write, and a later wait on them would loop until the watchdog fires (erratum "RVU and PVU flags are not reset in Stop mode" [4]). | HIL-WDG-03 |
-| BM-WDG-04 | The debug build shall freeze both watchdogs when the core is halted (DBGMCU_APB1_FZ DBG_IWDG_STOP and DBG_WWDG_STOP); release builds shall not. | HIL-WDG-02 |
-| BM-WDG-05 | `bm_wwdg_start()` shall configure the WWDG with WDGTB = 3, a counter start of 0x7F and a window value, enable the early wake-up interrupt (EWI), and document the timing: tick = 4096 x 2^WDGTB / PCLK1 = 780 us at 42 MHz, so the counter goes from 0x7F to 0x3F (reset) in 64 ticks, about 49.9 ms [1]. | UT-WDG-01, FI-WDG-02 |
-| BM-WDG-06 | The WWDG EWI handler (priority 2) shall write a crash record with reason `WDG_EARLY` and the stacked PC of the interrupted code, which shows where the main loop was stuck, then let the reset happen. | FI-WDG-02 |
+| BM-WDG-01 | `bm_iwdg_start(timeout_ms)` shall write 0xCCCC to IWDG_KR (start), 0x5555 (unlock PR and RLR), set PR and RLR for the timeout using the nominal 32 kHz LSI, wait (bounded) for SR.PVU and SR.RVU to clear, then write 0xAAAA (refresh) [1]. | RN-WDG-01, HIL-WDG-01, UT-WDG-04 |
+| BM-WDG-02 | Because the LSI tolerance on the F407 is wide (DS8626 LSI characteristics give roughly 17 to 47 kHz [2]), the driver shall compute the reload from the measured LSI frequency (`bm_lsi_measure()`, BM-TIM-05) when available (`bm_sup_lsi_calibrate()` measures it at boot and passes it to the IWDG and RTC drivers; a reading outside 17 to 47 kHz is refused), and the documentation shall state the timeout range for the uncalibrated case. | UT-WDG-01, HIL-WDG-01, UT-WDG-03, UT-WDG-04 |
+| BM-WDG-03 | The driver shall wait for PVU and RVU to clear before entering Stop mode, because the F4 errata say these flags are not reset if Stop is entered right after a PR or RLR write, and a later wait on them would loop until the watchdog fires (erratum "RVU and PVU flags are not reset in Stop mode" [4]). | HIL-WDG-03, UT-WDG-04 |
+| BM-WDG-04 | The debug build shall freeze both watchdogs when the core is halted (DBGMCU_APB1_FZ DBG_IWDG_STOP and DBG_WWDG_STOP); release builds shall not. | HIL-WDG-02, UT-WDG-06 |
+| BM-WDG-05 | `bm_wwdg_start()` shall configure the WWDG with WDGTB = 3, a counter start of 0x7F and a window value, enable the early wake-up interrupt (EWI), and document the timing: tick = 4096 x 2^WDGTB / PCLK1 = 780 us at 42 MHz, so the counter goes from 0x7F to 0x3F (reset) in 64 ticks, about 49.9 ms [1]. | UT-WDG-01, FI-WDG-02, UT-WDG-05 |
+| BM-WDG-06 | The WWDG EWI handler (priority 2) shall write a crash record with reason `WDG_EARLY` and the stacked PC of the interrupted code, which shows where the main loop was stuck, then let the reset happen. | FI-WDG-02, UT-WDG-05 |
 | BM-WDG-07 | A supervision helper shall refresh the IWDG only when every registered checkpoint has checked in since the last refresh; repo 3 maps checkpoints to tasks. | UT-WDG-02, FI-WDG-01 |
 | BM-WDG-08 | At boot, the reset cause (section 6.21) shall distinguish IWDG and WWDG resets and increment per-cause counters kept in RTC backup registers. | HIL-RST-01 |
 
@@ -259,14 +259,14 @@ Text is summarised from the specification; register and bit names are the RM0090
 
 | ID | Requirement | Tests |
 |---|---|---|
-| BM-RTC-01 | Backup domain access shall follow: enable the PWR clock, set PWR_CR DBP, then perform a dummy read of PWR_CR before the first backup-domain write, because the F4 errata describe a delay between setting DBP and the protection being lifted (erratum "Possible delay in backup domain protection disabling/enabling after programming the DBP bit" [4]). | HIL-RTC-01 |
-| BM-RTC-02 | The RTC clock source shall be LSE when a crystal is fitted and detected (LSERDY within 2 s), otherwise LSI; the selection shall be reported, and with LSI the prescalers shall be set from the measured LSI frequency (BM-TIM-05) so that the 1 Hz calendar tick is correct to within 0.5 percent at the time of calibration. | HIL-RTC-02, UT-RTC-03 |
-| BM-RTC-03 | RTC initialisation shall unlock the write protection (RTC_WPR keys 0xCA then 0x53), enter init mode (ISR INIT = 1, wait INITF), program PRER (PREDIV_A = 127 and PREDIV_S = 255 for LSE; PREDIV_S from the measured LSI otherwise), program time, date and 24-hour format, leave init mode and re-lock [1]. | RN-RTC-01, HIL-RTC-01 |
-| BM-RTC-04 | Calendar reads shall read SSR and TR then DR (reading the time register locks the shadow date until DR is read), and after waking from Stop or Standby the driver shall clear RSF and wait for it to be set again (bounded) before reading, so stale shadow registers are not returned [1]. | UT-RTC-01, HIL-PWR-02 |
-| BM-RTC-05 | Because the F4 errata report that calendar registers are not locked properly in some read sequences ("RTC calendar registers are not locked properly" [4]), the driver shall read the calendar twice and accept it only when two consecutive reads match. | UT-RTC-01 |
-| BM-RTC-06 | The wake-up timer shall be programmable from 1 s to 18 hours (WUCKSEL = ck_spre, WUTR) and shall raise EXTI line 22 for Stop-mode wake-up; alarm A shall use EXTI line 17 [1]. | RN-RTC-01, HIL-PWR-02 |
-| BM-RTC-07 | Backup SRAM shall be enabled (RCC_AHB1ENR BKPSRAMEN) and its retention in Standby and VBAT mode turned on with PWR_CSR BRE, waiting (bounded) for BRR [1]. | HIL-RTC-03 |
-| BM-RTC-08 | The backup SRAM map in section 5.4 shall be declared in one header shared with repos 2 and 3, each area starting with a magic, version and CRC so that an uninitialised area (random contents after the first power-up) is detected and cleared. | UT-RTC-02, HIL-RTC-03 |
+| BM-RTC-01 | Backup domain access shall follow: enable the PWR clock, set PWR_CR DBP, then perform a dummy read of PWR_CR before the first backup-domain write, because the F4 errata describe a delay between setting DBP and the protection being lifted (erratum "Possible delay in backup domain protection disabling/enabling after programming the DBP bit" [4]). | HIL-RTC-01, UT-RTC-04 |
+| BM-RTC-02 | The RTC clock source shall be LSE when a crystal is fitted and detected (LSERDY within 2 s), otherwise LSI; the selection shall be reported, and with LSI the prescalers shall be set from the measured LSI frequency (BM-TIM-05) so that the 1 Hz calendar tick is correct to within 0.5 percent at the time of calibration. | HIL-RTC-02, UT-RTC-03, UT-RTC-04 |
+| BM-RTC-03 | RTC initialisation shall unlock the write protection (RTC_WPR keys 0xCA then 0x53), enter init mode (ISR INIT = 1, wait INITF), program PRER (PREDIV_A = 127 and PREDIV_S = 255 for LSE; PREDIV_S from the measured LSI otherwise), program time, date and 24-hour format, leave init mode and re-lock [1]. | RN-RTC-01, HIL-RTC-01, UT-RTC-04 |
+| BM-RTC-04 | Calendar reads shall read SSR and TR then DR (reading the time register locks the shadow date until DR is read), and after waking from Stop or Standby the driver shall clear RSF and wait for it to be set again (bounded) before reading, so stale shadow registers are not returned [1]. | UT-RTC-01, HIL-PWR-02, UT-RTC-05 |
+| BM-RTC-05 | Because the F4 errata report that calendar registers are not locked properly in some read sequences ("RTC calendar registers are not locked properly" [4]), the driver shall read the calendar twice and accept it only when two consecutive reads match. | UT-RTC-01, UT-RTC-05 |
+| BM-RTC-06 | The wake-up timer shall be programmable from 1 s to 18 hours (WUCKSEL = ck_spre, WUTR) and shall raise EXTI line 22 for Stop-mode wake-up; alarm A shall use EXTI line 17 [1]. | RN-RTC-01, HIL-PWR-02, UT-RTC-06 |
+| BM-RTC-07 | Backup SRAM shall be enabled (RCC_AHB1ENR BKPSRAMEN) and its retention in Standby and VBAT mode turned on with PWR_CSR BRE, waiting (bounded) for BRR [1]. | HIL-RTC-03, UT-RTC-07 |
+| BM-RTC-08 | The backup SRAM map in section 5.4 shall be declared in one header shared with repos 2 and 3, each area starting with a magic, version and CRC so that an uninitialised area (random contents after the first power-up) is detected and cleared. | UT-RTC-02, HIL-RTC-03, UT-RTC-07 |
 
 ## 6.23 Low-power modes: Sleep, Stop and Standby
 
