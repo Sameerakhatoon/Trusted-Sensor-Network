@@ -37,6 +37,12 @@ def parse_info(b: bytes) -> dict:
     bor, safe = b[i], b[i + 1]
     i += 2
     (css,) = struct.unpack_from("<I", b, i)
+    i += 4
+    # Appended fields: present only when the firmware is new enough.
+    extra = {}
+    if len(b) >= i + 4:
+        (extra["dbgmcu_cr"],) = struct.unpack_from("<I", b, i)
+        i += 4
     rev = idcode >> 16
     return {
         "info_version": ver,
@@ -57,4 +63,5 @@ def parse_info(b: bytes) -> dict:
         "bor_level": bor,
         "safe_mode": bool(safe),
         "css_events": css,
+        **extra,
     }

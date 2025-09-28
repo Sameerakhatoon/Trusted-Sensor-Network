@@ -40,7 +40,11 @@ static bm_err_t cmd_ping(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *
  *  2  version string (n bytes)   then: build ID (20), IDCODE (4), reset cause
  *  (1), raw RCC_CSR (4), software reason (1), uptime ms (4), clock status (1),
  *  accelerometer type (1), RTC source (1), crash count (4), boot count (4),
- *  BOR level (1), safe mode (1), CSS events (4). */
+ *  BOR level (1), safe mode (1), CSS events (4), DBGMCU_CR (4).
+ * Fields are only ever appended, so a reader that knows fewer of them still
+ * parses the start. DBGMCU_CR is here because release images, which have no
+ * test commands, must show DBG_SLEEP, DBG_STOP and DBG_STANDBY clear
+ * (BM-PWR-06, HIL-PWR-01). */
 static bm_err_t cmd_get_info(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8_t *body, size_t len, uint8_t *resp,
                              size_t *rlen)
 {
@@ -75,6 +79,8 @@ static bm_err_t cmd_get_info(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
     resp[o++] = (uint8_t)((BM_RD(BM_FLASHIF->OPTCR) >> BM_FLASH_OPTCR_BOR_LEV_Pos) & 3U);
     resp[o++] = b->safe_mode ? 1U : 0U;
     bm_put_le32(&resp[o], bm_clock_css_events());
+    o += 4U;
+    bm_put_le32(&resp[o], BM_RD(BM_DBGMCU->CR));
     o += 4U;
     *rlen = o;
     return BM_OK;

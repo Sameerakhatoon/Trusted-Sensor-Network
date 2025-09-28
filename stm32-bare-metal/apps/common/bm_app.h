@@ -32,7 +32,9 @@ void bm_app_print(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 extern const bm_proto_cmd_t g_bm_core_cmds[];
 extern const uint32_t g_bm_core_cmd_count;
 
-/* GET_INFO layout version, bumped on change. */
+/* GET_INFO layout version, bumped when an existing field moves or changes
+ * meaning. A field appended at the end keeps the version: readers take it
+ * when the reply is long enough (dbgmcu_cr was added that way). */
 #define BM_INFO_VERSION 1U
 
 #endif /* BM_APP_H */
