@@ -71,3 +71,9 @@ misra-c2012-14.2:services/log/bm_fmt.c
 # those bytes without an aliasing cast.
 misra-c2012-21.15:drivers/flash/bm_flash.c
 misra-c2012-21.15:services/log/bm_log.c
+# Rule 9.3 at BM_LOG call sites in the test agent: the macro sizes its
+# argument array from the argument count and fills every element, but
+# cppcheck 2.13 does not follow the count through BM_LOG_NARG and reports a
+# partly initialised array (tool limit; apps are checked by hand with these
+# flags, tools/static_analysis.sh covers bsp, drivers and services).
+misra-c2012-9.3:apps/test_agent/bench_cmds.c

@@ -15,11 +15,15 @@
 #include "bm_time.h"
 #include "test_cmds.h"
 #if !BM_RELEASE
+#include "bench_cmds.h"
 #include "periph_cmds.h"
 #endif
 
 int main(void)
 {
+#if !BM_RELEASE
+    bm_bench_boot_trace(); /* TP0 high first thing when armed (HIL-BOOT-01) */
+#endif
     static bm_proto_cmd_t cmds[24];
     uint32_t n = 0U;
     for (uint32_t i = 0U; (i < g_bm_test_cmd_count) && (n < 24U); i++) {

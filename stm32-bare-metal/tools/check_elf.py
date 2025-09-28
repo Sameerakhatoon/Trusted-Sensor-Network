@@ -21,7 +21,8 @@ from elftools.elf.elffile import ELFFile
 
 TEST_ONLY_SYMBOLS = ["bm_fi_inject", "cmd_fault_inject", "cmd_gpio_set", "cmd_gpio_get", "cmd_test_run",
                      "cmd_flash_test", "cmd_i2c", "cmd_spi", "cmd_can_send", "cmd_pwm", "cmd_lowpower",
-                     "bm_flash_test_raw_program", "bm_periph_test_run"]
+                     "bm_flash_test_raw_program", "bm_periph_test_run", "bm_bench_test_run", "bm_dma_test_set_par",
+                     "bm_log_test_tear"]
 
 
 def main():
