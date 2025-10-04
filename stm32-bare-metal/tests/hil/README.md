@@ -11,67 +11,122 @@ gives the requirement IDs, the bench setup, the numbered procedure, the
 expected values and the pass criterion. The body runs the automated part
 through `bmtool`; manual steps prompt the operator.
 
-## Firmware commands still to add
+## Bench TEST_RUN commands
 
-The tests below call TEST_RUN names that the firmware does not serve yet (and
-that `tools/bmtool/bmtool/protocol.py` `TR` does not list). Until they exist,
-`Board.tr()` fails the test with a pointer to this list. Each entry gives the
+The suite's bench commands are served by `apps/test_agent/bench_cmds.c`
+(ids in `bench_cmds.h`, mirrored in `tools/bmtool/bmtool/protocol.py` `TR`;
+`tests/host/check_tr_table.py` keeps the two in step and checks that every
+name a test here passes to `Board.tr()` is in `TR`). Each entry gives the
 arguments after the TEST_RUN id byte and the reply body after the status
-byte; all integers are little-endian.
+byte; all integers are little-endian. Every command takes exactly the
+arguments listed: any other length answers BM_ERR_BADARG with an empty
+reply. `tests/host/test_bench_cmds.c` runs every command on the register
+fakes.
 
-| TEST_RUN name | Arguments | Reply | Used by |
-|---|---|---|---|
-| `boot_trace` | enable (1) | none; on the next boot TP0 (PE7) goes high on the first instruction of `main()` (flag kept in a backup register) | HIL-BOOT-01 |
-| `mco1` | enable (1) | none; PA8 as MCO1 = HSE / 5 through `bm_clock_mco1_hse_div5()` | HIL-CLK-01, LA-CLK-01 |
-| `gpio_toggle_stress` | toggles (4) | main toggles (4), ISR toggles (4), read-back mismatches (4); main toggles TP0 and a timer ISR toggles TP1, both through BSRR | HIL-GPIO-01 |
-| `gpio_lock_probe` | none | PE10 MODER word before (4) and after (4) an attempt to change it after `gpio_lock` | HIL-GPIO-01 |
-| `gpio_reconfig_leds` | cycles (4) | none; PD12 to PD15 input, 100 us, then output with alternating preset levels through `bm_gpio_config()` | LA-GPIO-01 |
-| `exti_loop_count` | frequency Hz (4), duration ms (4) | callbacks (4), TIM4 periods (4), PR-still-set count (4); TIM4 CH1 on PD12 looped to PB4, EXTI 4 moved from PE4 to PB4 | HIL-IRQ-01 |
-| `irq_latency` | events (4), mode (1): 0 idle, 1 BASEPRI section in main, 2 PRIMASK section | DWT min (4), max (4) cycles; TP0 set on EXTI 4 entry, cleared before return | HIL-IRQ-02, LA-IRQ-01 |
-| `time_pulse` | period ms (4), pulses (4) | none; TP1 rises each period of the image's time base (SysTick or TIM2) | HIL-TIME-01 |
-| `delay_pulse` | microseconds (4), repetitions (4) | none; TP1 high around each `bm_delay_us()` call | HIL-TIME-02, LA-TIME-01 |
-| `dma_m2m_64k` | none | intact (1), CRC of the destination (4), CPU CRC of the source (4), CPU iterations during the DMA (4); 64 KB from flash to SRAM1 | HIL-DMA-01 |
-| `dma_teif` | none | TEIF seen (1), EN after (1), stream error counter increment (4), driver status (1); stream started with a reserved peripheral address | HIL-DMA-01, FI-DMA-01 |
-| `uart_set_baud` | baud (4) | none; reply sent at the old rate, then USART2 switches | HIL-UART-01, LA-UART-01 |
-| `uart_echo` | bytes (4) | none; after the reply, raw echo of that many bytes, then back to the framed protocol | HIL-UART-01 |
-| `uart_rx_latency` | reset (1) | deliveries by IDLE (4), half transfer (4), transfer complete (4), 1 ms poll (4); worst byte age at delivery in us (4) | HIL-UART-02 |
-| `log_ring_tear` | none | none; writes a record header with no body at the backup SRAM ring head | HIL-LOG-01 |
-| `log_text_vs_token` | lines (4) | tokenized bytes (4), text bytes (4), dropped (4) | HIL-LOG-02 |
-| `log_swo` | enable (1) | none; every log record also on ITM stimulus port 1, COBS-framed, 0x00-delimited | HIL-LOG-03 |
-| `i2c_speed` | 0 = 400 kHz, 1 = 88 kHz (1) | none; re-initialises I2C1 | HIL-I2C-01, LA-I2C-02 |
-| `i2c_soak` | transfers (4), address (1) | done (4), failed (4); BME280 burst reads 0xF7..0xFE back to back | HIL-I2C-02 |
-| `bme_stream` | enable (1) | none; continuous BME280 burst reads until the next reset | LA-I2C-02, FI-I2C-01 |
-| `bme_cycles` | none | min and max DWT cycles for temperature, pressure, humidity compensation (6 x 4) | HIL-BME-02 |
-| `can_bitrate` | bit rate (4) | none; re-initialises CAN1 at that rate, normal mode | FI-CAN-01 |
-| `can_esr` | none | CAN1 ESR raw (4) | FI-CAN-02 |
-| `can_reinit` | PD0 pull-up enable (1) | none; status is the `bm_can_init()` result | FI-CAN-03 |
-| `ic_status` | none | last input-capture result code (1, signed), overcapture count (4) | HIL-TIM-02 |
-| `crc_busy` | none | ISR status (1, signed), main CRC of "123456789" (4) | HIL-CRC-01 |
-| `flash_inject` | kind (1): 1 PG with SER set, 2 odd address, 3 wrong PSIZE | driver status (1, signed), FLASH_SR after the clear (4); sector 11 only | FI-FLASH-01, FI-FLASH-02 |
-| `iwdg_timeout_trace` | timeout ms (4), use measured LSI (1) | none; TP2 pulse at every refresh, 5 refreshes, then stop | HIL-WDG-01 |
-| `iwdg_reload_stop` | cycles (4) | cycles done (4); IWDG at 4 s, new RLR then Stop with RTC wake 1 s, each cycle | HIL-WDG-03 |
-| `sup_breadcrumb` | none | registered checkpoint mask (4), checked-in mask at the last refresh attempt (4), kept across the reset | FI-WDG-01 |
-| `rtc_lock_check` | none | INITF (1), TR before (4), value written (4), TR after an unkeyed write (4) | HIL-RTC-01 |
-| `rtc_config` | source (1): 1 LSE, 2 LSI; calibrate from measured LSI (1) | none | HIL-RTC-02 |
-| `bkpsram_pattern` | op (1): 1 write, 2 check, 3 BRE on, 4 BRE off | op 2: words matching (4), words checked (4) | HIL-RTC-03, HIL-PWR-05 |
-| `pwr_audit` | none | MODER of ports A to I (9 x 4), AHB1ENR, APB1ENR, APB2ENR (3 x 4), DBGMCU_CR (4) | HIL-PWR-01 |
-| `run_hold` | seconds (4) | none; busy loop at 168 MHz, no WFI | HIL-PWR-01, HIL-PWR-05 |
-| `sleep_hold` | seconds (4) | none; Sleep (WFI) woken only by the 1 ms tick | HIL-PWR-01, HIL-PWR-05 |
-| `stop_hold` | LPDS (1), FPDS (1), seconds (4, 0 = no RTC, UART edge wakes), trace (1) | wake source (1); with trace, TP2 high before WFI and low after, TP3 pulse when clocks are restored | HIL-PWR-05, LA-PWR-01 |
-| `fpu_latency` | none | min and max cycles for no FPU context, FPU context with a non-FPU ISR, FPU context with an FPU ISR (6 x 4), cycles to the end of the first FPU instruction (4), FPCCR (4) | HIL-FPU-01 |
+| Id | TEST_RUN name | Arguments | Reply | Used by |
+|---|---|---|---|---|
+| 29 | `boot_trace` | enable (1) | none; on the next boot TP0 (PE7) goes high on the first instruction of `main()` (flag kept in a backup register) | HIL-BOOT-01 |
+| 30 | `mco1` | enable (1) | none; PA8 as MCO1 = HSE / 5 through `bm_clock_mco1_hse_div5()` | HIL-CLK-01, LA-CLK-01 |
+| 31 | `gpio_toggle_stress` | toggles (4) | main toggles (4), ISR toggles (4), read-back mismatches (4); main toggles TP0 and a timer ISR toggles TP1, both through BSRR | HIL-GPIO-01 |
+| 32 | `gpio_lock_probe` | none | PE10 MODER word before (4) and after (4) an attempt to change it after `gpio_lock` | HIL-GPIO-01 |
+| 33 | `gpio_reconfig_leds` | cycles (4) | none; PD12 to PD15 input, 100 us, then output with alternating preset levels through `bm_gpio_config()` | LA-GPIO-01 |
+| 34 | `exti_loop_count` | frequency Hz (4), duration ms (4) | callbacks (4), TIM4 periods (4), PR-still-set count (4); TIM4 CH1 on PD12 looped to PB4, EXTI 4 moved from PE4 to PB4 | HIL-IRQ-01 |
+| 35 | `irq_latency` | events (4), mode (1): 0 idle, 1 BASEPRI section in main, 2 PRIMASK section | min (4), max (4) latency in core cycles, from the TIM4 counter read in the handler (see notes); TP0 set on EXTI 4 entry, cleared before return | HIL-IRQ-02, LA-IRQ-01 |
+| 36 | `time_pulse` | period ms (4), pulses (4) | none; TP1 rises each period of the image's time base (SysTick or TIM2) | HIL-TIME-01 |
+| 37 | `delay_pulse` | microseconds (4), repetitions (4) | none; TP1 high around each `bm_delay_us()` call | HIL-TIME-02, LA-TIME-01 |
+| 38 | `dma_m2m_64k` | none | intact (1), CRC of the destination (4), CPU CRC of the source (4), CPU iterations during the DMA (4); 64 KB from flash to SRAM1 | HIL-DMA-01 |
+| 39 | `dma_teif` | none | TEIF seen (1), EN after (1), stream error counter increment (4), driver status (1); stream started with a reserved peripheral address | HIL-DMA-01, FI-DMA-01 |
+| 40 | `uart_set_baud` | baud (4) | none; reply sent at the old rate, then USART2 switches | HIL-UART-01, LA-UART-01 |
+| 41 | `uart_echo` | bytes (4) | none; after the reply, raw echo of that many bytes, then back to the framed protocol | HIL-UART-01 |
+| 42 | `uart_rx_latency` | reset (1) | deliveries by IDLE (4), half transfer (4), transfer complete (4), 1 ms poll (4); worst byte age at delivery in us (4) | HIL-UART-02 |
+| 43 | `log_ring_tear` | none | none; writes a record header with no body at the backup SRAM ring head | HIL-LOG-01 |
+| 44 | `log_text_vs_token` | lines (4) | tokenized bytes (4), text bytes (4), dropped (4) | HIL-LOG-02 |
+| 45 | `log_swo` | enable (1) | none; every log record also on ITM stimulus port 1, COBS-framed, 0x00-delimited | HIL-LOG-03 |
+| 46 | `i2c_speed` | 0 = 400 kHz, 1 = 88 kHz (1) | none; re-initialises I2C1 | HIL-I2C-01, LA-I2C-02 |
+| 47 | `i2c_soak` | transfers (4), address (1) | done (4), failed (4); BME280 burst reads 0xF7..0xFE back to back | HIL-I2C-02 |
+| 48 | `bme_stream` | enable (1) | none; continuous BME280 burst reads until the next reset | LA-I2C-02, FI-I2C-01 |
+| 49 | `bme_cycles` | none | min and max DWT cycles for temperature, pressure, humidity compensation (6 x 4) | HIL-BME-02 |
+| 50 | `can_bitrate` | bit rate (4) | none; re-initialises CAN1 at that rate, normal mode | FI-CAN-01 |
+| 51 | `can_esr` | none | CAN1 ESR raw (4) | FI-CAN-02 |
+| 52 | `can_reinit` | PD0 pull-up enable (1) | none; status is the `bm_can_init()` result | FI-CAN-03 |
+| 53 | `ic_status` | none | last input-capture result code (1, signed), overcapture count (4) | HIL-TIM-02 |
+| 54 | `crc_busy` | none | ISR status (1, signed), main CRC of "123456789" (4) | HIL-CRC-01 |
+| 55 | `flash_inject` | kind (1): 1 PG with SER set, 2 odd address, 3 wrong PSIZE | driver status (1, signed), FLASH_SR after the clear (4); sector 11 only | FI-FLASH-01, FI-FLASH-02 |
+| 56 | `iwdg_timeout_trace` | timeout ms (4), use measured LSI (1) | none; TP2 pulse at every refresh, 5 refreshes, then stop | HIL-WDG-01 |
+| 57 | `iwdg_reload_stop` | cycles (4) | cycles done (4); IWDG at 4 s, new RLR then Stop with RTC wake 1 s, each cycle | HIL-WDG-03 |
+| 58 | `sup_breadcrumb` | none | registered checkpoint mask (4), checked-in mask at the last refresh attempt (4), kept across the reset | FI-WDG-01 |
+| 59 | `rtc_lock_check` | none | INITF (1), TR before (4), value written (4), TR after an unkeyed write (4) | HIL-RTC-01 |
+| 60 | `rtc_config` | source (1): 1 LSE, 2 LSI; calibrate from measured LSI (1) | none | HIL-RTC-02 |
+| 61 | `bkpsram_pattern` | op (1): 1 write, 2 check, 3 BRE on, 4 BRE off | op 2: words matching (4), words checked (4) | HIL-RTC-03, HIL-PWR-05 |
+| 62 | `pwr_audit` | none | MODER of ports A to I (9 x 4), AHB1ENR, APB1ENR, APB2ENR (3 x 4), DBGMCU_CR (4) | HIL-PWR-01 |
+| 63 | `run_hold` | seconds (4) | none; busy loop at 168 MHz, no WFI | HIL-PWR-01, HIL-PWR-05 |
+| 64 | `sleep_hold` | seconds (4) | none; Sleep (WFI) woken only by the 1 ms tick | HIL-PWR-01, HIL-PWR-05 |
+| 65 | `stop_hold` | LPDS (1), FPDS (1), seconds (4, 0 = no RTC, UART edge wakes), trace (1) | wake source (1); with trace, TP2 high before WFI and low after, TP3 pulse when clocks are restored | HIL-PWR-05, LA-PWR-01 |
+| 66 | `fpu_latency` | none | min and max cycles for no FPU context, FPU context with a non-FPU ISR, FPU context with an FPU ISR (6 x 4), cycles to the end of the first FPU instruction (4), FPCCR (4) | HIL-FPU-01 |
 
-One item is not a TEST_RUN: HIL-PWR-01 needs DBGMCU_CR visible in a release
-image, where test commands are compiled out. The test expects a `dbgmcu_cr`
-field in the GET_INFO reply (and a matching field in `bmtool.info`).
+HIL-PWR-01 also needs DBGMCU_CR in a release image, where test commands are
+compiled out: GET_INFO now ends with a `dbgmcu_cr` field (4 bytes, appended,
+so older readers still parse the reply; the layout version stays 1), and
+`bmtool` `info()` returns it as `dbgmcu_cr` when the reply carries it.
 
-### Name table mismatches found while writing the suite
+### How the commands measure, where the row leaves room
 
-- `bmtool` `TR` lists `pwm` (16), `adc_scan` (17), `sleep` (19), `stop` (23)
-  and `i2c_stuck` (24), which the firmware does not serve (they answer
-  UNSUPPORTED). The suite uses the dedicated frames (PWM_SET, ADC_READ,
-  LOWPOWER, GPIO_SET on PE11) instead.
-- Id 19 is `sleep` in `bmtool` but `BM_TR_MPU_REGIONS_EXT` in
-  `apps/test_agent/periph_cmds.h`.
+- `boot_trace` keeps its flag in BKP9R (marker 0xBE in the top byte, so a
+  value left by other firmware is ignored). The first statement of
+  `main()` drives TP0 high; the clock tree is already up by then
+  (`Reset_Handler` runs `bm_clock_init()`).
+- `irq_latency` and `fpu_latency` time the interrupt from the timer that
+  raised it: the handler reads the counter (TIM4 for the PD12 edge, TIM14
+  for `fpu_latency`) and converts it to core cycles (2 cycles per count at
+  PSC 0). The cycle counter cannot timestamp a hardware edge, so it is used
+  only for the time to the end of the first FPU instruction. Both numbers
+  include the driver's dispatch before the callback, a constant offset.
+  `irq_latency` runs main in 20 us sections: plain, under BASEPRI level 5,
+  or under PRIMASK.
+- `uart_rx_latency` counts receive passes that delivered bytes. The half
+  transfer interrupt only marks a buffer boundary and never delivers, so
+  its count stays 0 in circular mode. The age is measured from the
+  previous receive pass, which the 1 ms poll keeps at most a tick earlier:
+  an upper bound on how long a byte waited.
+- `uart_set_baud` checks the rate (BRR error within 2 percent), replies,
+  and switches in the main loop once the reply has left.
+- `log_text_vs_token` emits three representative lines (two integers; a
+  hex value and an integer; a string and an integer) in turn, paced so the
+  TX ring never overflows; the byte counts are the UART's TX counters for
+  each phase, after a flush.
+- `bme_stream` reads in the main loop, up to four bursts per millisecond,
+  so the protocol is still served; `bme_stream 0` stops it.
+- `crc_busy` repeats the main calculation while a 100 kHz TIM14 interrupt
+  tries the unit, until one attempt finds it locked (at most 1 s).
+- `flash_inject 2` writes a word at an odd address that crosses a 128-bit
+  row of sector 11, with UNALIGN_TRP cleared for that one store (debug
+  images trap unaligned accesses). How the bus splits that store decides
+  whether FLASH_SR shows PGAERR, PGPERR or both; the test records it.
+- `iwdg_timeout_trace` stops the main loop's supervision check-in, starts
+  the IWDG, refreshes five times half a timeout apart (TP2 high for 10 us
+  at each), then lets it expire.
+- `iwdg_reload_stop` writes the new reload with `bm_iwdg_reload()` (no wait)
+  and enters Stop through the path that waits for PVU and RVU.
+- `sup_breadcrumb` reads BKP8R, which `bm_sup_poll()` writes when it
+  refuses a refresh (registered checkpoints in the high half, checked-in
+  ones in the low half).
+- `rtc_config` to another clock source needs a backup domain reset; the
+  driver keeps the 20 backup registers and the time across it.
+- `bkpsram_pattern` uses the repo 1 test area at backup SRAM 0x400 to
+  0x4FF, after the crash record (`bm_bkp_map.h`).
+- `stop_hold` with 0 seconds maps EXTI 3 to PA3 (falling edge) for the
+  hold, so the first start bit wakes the core; nothing else maps it.
+- `run_hold`, `sleep_hold` and `stop_hold` accept at most 3600 s.
+
+### Name table mismatches found while writing the suite (fixed)
+
+- `bmtool` `TR` listed `pwm` (16), `adc_scan` (17), `sleep` (19), `stop`
+  (23) and `i2c_stuck` (24), which the firmware does not serve. They are
+  gone from `TR`; the suite uses the dedicated frames (PWM_SET, ADC_READ,
+  LOWPOWER, GPIO_SET on PE11) and no test calls those names. Ids 16, 17,
+  23 and 24 stay unused.
+- Id 19 is now `mpu_regions_ext` in `TR`, as `BM_TR_MPU_REGIONS_EXT` in
+  `apps/test_agent/periph_cmds.h` (it still answers UNSUPPORTED).
 
 ## Required parts
 
