@@ -52,6 +52,14 @@ bm_host_test(test_tim_adc_wdg SOURCES ${_t}/test_tim_adc_wdg.c LIBS bm_tim bm_ad
 bm_host_test(test_rtc_pwr SOURCES ${_t}/test_rtc_pwr.c LIBS bm_rtc bm_pwr bm_diag)
 bm_host_test(test_lsi_cal SOURCES ${_t}/test_lsi_cal.c LIBS bm_supervise bm_tim bm_wdg bm_rtc bm_diag)
 bm_host_test(test_pvd SOURCES ${_t}/test_pvd.c LIBS bm_supervise bm_pwr bm_flash bm_log)
+# The test agent's bench commands (apps/test_agent/bench_cmds.c) against the
+# fakes; the test file stands in for the app-level symbols they use.
+bm_host_test(test_bench_cmds SOURCES ${_t}/test_bench_cmds.c ${BM_ROOT_DIR}/apps/test_agent/bench_cmds.c
+  LIBS bm_gpio bm_exti bm_dma bm_uart bm_log bm_i2c bm_can bm_tim bm_crc bm_flash bm_wdg bm_rtc bm_pwr
+       bm_supervise bm_sensors bm_time bm_proto bm_diag bm_nvic bm_mpu)
+if(TARGET test_bench_cmds)
+  target_include_directories(test_bench_cmds PRIVATE ${BM_ROOT_DIR}/apps/test_agent ${BM_ROOT_DIR}/apps/common)
+endif()
 
 # UT-PROTO-03: fuzz smoke (100k inputs per run; tools/fuzz.sh N for more).
 if(EXISTS ${_t}/fuzz_proto.c)
@@ -68,7 +76,7 @@ if(NOT BM_PYTHON)
   find_package(Python3 COMPONENTS Interpreter REQUIRED)
   set(BM_PYTHON ${Python3_EXECUTABLE})
 endif()
-foreach(_py test_tools.py check_irq_table.py)
+foreach(_py test_tools.py check_irq_table.py check_tr_table.py)
   if(NOT EXISTS ${_t}/${_py})
     continue()
   endif()
