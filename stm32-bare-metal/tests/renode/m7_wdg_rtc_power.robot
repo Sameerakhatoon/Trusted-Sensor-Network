@@ -75,7 +75,7 @@ RN-PWR-03 Stop Arms And Releases The UART RX Wake Line
     ...                nor one on EXTI input 3 driven from the monitor sets EXTI 3 pending in
     ...                Renode 1.17 (difference 31), so the RTC wake-up (1 s) ends the Stop; the
     ...                reply names the RTC (bit 0) and EXTI 3 is masked again after the wake.
-    ...                HIL-PWR-05 wakes the board with a real byte on PA3.
+    ...                HIL-PWR-03 (step 3) wakes the board with a real byte on PA3.
     ${seq}=    Proto Send    0x1A    020501
     Sleep    200ms
     Register Should Be    0x40013808    0x0000F000    0x00000000

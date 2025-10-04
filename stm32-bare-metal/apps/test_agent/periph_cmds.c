@@ -37,6 +37,9 @@ extern uint8_t g_bm_app_acc_type;
 extern uint8_t g_bm_app_rtc_src;
 
 static const acc_ops_t *s_acc;
+/* Motion wake threshold for LOWPOWER with the accelerometer source: a light
+ * tap on the board (HIL-PWR-03 step 2). */
+#define MOTION_WAKE_MG 250U
 static bme280_t s_bme;
 static bm_err_t s_bme_status = BM_ERR_STATE;
 static volatile uint32_t s_acc_samples;
@@ -318,6 +321,14 @@ static bm_err_t cmd_lowpower(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
     const uint32_t secs = (len >= 3U) ? b[2] : 1U;
     if ((mask & (uint32_t)BM_WAKE_RTC) != 0U) {
         bm_ignore(bm_rtc_wakeup_every(secs));
+    }
+    if (((mask & (uint32_t)BM_WAKE_ACC) != 0U) && (s_acc != NULL)) {
+        /* The sensor raises INT2 (PE1) on motion only once its detector is
+         * programmed; bm_pwr_stop routes PE1 to EXTI 1 (BM-PWR-03). */
+        const bm_err_t werr = s_acc->enable_motion_wake(MOTION_WAKE_MG);
+        if (werr != BM_OK) {
+            return werr;
+        }
     }
     if (b[0] == 1U) {
         const uint32_t before = bm_time_ms();
