@@ -42,6 +42,7 @@
 #define BM_TIM3_BASE       0x40000400UL
 #define BM_TIM4_BASE       0x40000800UL
 #define BM_TIM5_BASE       0x40000C00UL
+#define BM_TIM14_BASE      0x40002000UL
 #define BM_RTC_BASE        0x40002800UL
 #define BM_WWDG_BASE       0x40002C00UL
 #define BM_IWDG_BASE       0x40003000UL
@@ -156,6 +157,7 @@ BM_REG_AT(bm_rcc_t, PLLI2SCFGR, 0x84);
 #define BM_RCC_APB1ENR_TIM3EN   BM_BIT(1)
 #define BM_RCC_APB1ENR_TIM4EN   BM_BIT(2)
 #define BM_RCC_APB1ENR_TIM5EN   BM_BIT(3)
+#define BM_RCC_APB1ENR_TIM14EN  BM_BIT(8)
 #define BM_RCC_APB1ENR_WWDGEN   BM_BIT(11)
 #define BM_RCC_APB1ENR_USART2EN BM_BIT(17)
 #define BM_RCC_APB1ENR_I2C1EN   BM_BIT(21)
@@ -636,6 +638,9 @@ BM_REG_AT(bm_tim_regs_t, OR, 0x50);
 #define BM_TIM5_OR_TI4_RMP_Pos 6U
 #define BM_TIM5_OR_TI4_RMP_LSI 1U
 
+/* TIM14 (RM0090 TIM10 to TIM14 chapter) has a subset of these registers at
+ * the same offsets (CR1, DIER, SR, EGR, CNT, PSC, ARR, CCR1); only those are
+ * used through this struct. */
 #define BM_TIM(base) ((bm_tim_regs_t *)BM_PERIPH(bm_tim_regs_t, (base)))
 
 /* ------------------------------------------------------------------------ */

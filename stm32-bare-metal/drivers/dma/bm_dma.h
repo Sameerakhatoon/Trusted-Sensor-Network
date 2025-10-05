@@ -95,6 +95,14 @@ typedef struct {
 } bm_dma_stream_stats_t;
 void bm_dma_get_stats(uint8_t ctrl, uint8_t stream, bm_dma_stream_stats_t *out);
 
+/* Test hook, absent from release builds (FI-DMA-01, HIL-DMA-01): replace the
+ * peripheral address of a configured, disabled stream without the
+ * bm_dma_check_addr() test, so a transfer from a reserved address can
+ * provoke a transfer error. BM_ERR_BUSY while the stream is enabled. */
+#if !defined(BM_RELEASE) || !BM_RELEASE
+bm_err_t bm_dma_test_set_par(uint8_t ctrl, uint8_t stream, uint32_t addr) BM_MUST_CHECK;
+#endif
+
 /* Flag bit offset of a stream inside LISR/HISR (0, 6, 16, 22). */
 static inline uint32_t bm_dma_flag_shift(uint8_t stream)
 {

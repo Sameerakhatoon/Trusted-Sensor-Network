@@ -46,12 +46,23 @@ FI = {"null_read": 1, "unmapped_read": 2, "thumb_clear": 3, "unmapped_write": 4,
       "unhandled_irq": 12, "corrupt_msp": 13, "stack_overflow": 14, "exec_sram": 15, "null_struct": 16,
       "hang": 17}
 
-# TEST_RUN ids (apps/test_agent/test_cmds.h)
+# TEST_RUN ids: the BM_TR_ enums in apps/test_agent/test_cmds.h, periph_cmds.h
+# and bench_cmds.h (name = enum name without BM_TR_, lower case). Ids 16, 17,
+# 23 and 24 are not served: PWM, ADC, Stop and the stuck-bus fixture use the
+# PWM_SET, ADC_READ, LOWPOWER and GPIO_SET frames. tests/host/check_tr_table.py
+# keeps this table and the headers in step.
 TR = {"dma_m2m": 1, "crc_hw": 2, "dma_circ": 3, "delay_us": 4, "dma_badaddr": 5, "time": 6, "gpio_lock": 7,
       "log_flood": 8, "exti_sw": 9, "log_replay": 10, "can_selftest": 11, "i2c_probe": 12, "spi_whoami": 13,
-      "acc_sample": 14, "bme_measure": 15, "pwm": 16, "adc_scan": 17, "rtc": 18, "sleep": 19, "mpu_regions": 20,
-      "iwdg": 21, "wwdg": 22, "stop": 23, "i2c_stuck": 24, "can_send_many": 25, "button": 26,
-      "uart_burst": 27, "lsi": 28}
+      "acc_sample": 14, "bme_measure": 15, "rtc": 18, "mpu_regions_ext": 19, "mpu_regions": 20,
+      "iwdg": 21, "wwdg": 22, "can_send_many": 25, "button": 26, "uart_burst": 27, "lsi": 28,
+      "boot_trace": 29, "mco1": 30, "gpio_toggle_stress": 31, "gpio_lock_probe": 32, "gpio_reconfig_leds": 33,
+      "exti_loop_count": 34, "irq_latency": 35, "time_pulse": 36, "delay_pulse": 37, "dma_m2m_64k": 38,
+      "dma_teif": 39, "uart_set_baud": 40, "uart_echo": 41, "uart_rx_latency": 42, "log_ring_tear": 43,
+      "log_text_vs_token": 44, "log_swo": 45, "i2c_speed": 46, "i2c_soak": 47, "bme_stream": 48, "bme_cycles": 49,
+      "can_bitrate": 50, "can_esr": 51, "can_reinit": 52, "ic_status": 53, "crc_busy": 54, "flash_inject": 55,
+      "iwdg_timeout_trace": 56, "iwdg_reload_stop": 57, "sup_breadcrumb": 58, "rtc_lock_check": 59,
+      "rtc_config": 60, "bkpsram_pattern": 61, "pwr_audit": 62, "run_hold": 63, "sleep_hold": 64, "stop_hold": 65,
+      "fpu_latency": 66}
 
 RESET_CAUSES = ["UNKNOWN", "POR", "BOR", "IWDG", "WWDG", "LOWPOWER", "SOFTWARE", "PIN", "STANDBY_WAKE"]
 

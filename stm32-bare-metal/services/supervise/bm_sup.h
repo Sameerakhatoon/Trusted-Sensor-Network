@@ -18,10 +18,15 @@
 /* Returns a checkpoint id, or -1 when the table is full. */
 int bm_sup_register(const char *name);
 void bm_sup_checkin(int id);
-/* Refresh the IWDG if all checkpoints checked in; returns true if it did. */
+/* Refresh the IWDG if all checkpoints checked in; returns true if it did.
+ * A refused refresh records the breadcrumb below. */
 bool bm_sup_poll(void);
 /* Bit mask of checkpoints that have not checked in (for the breadcrumb). */
 uint32_t bm_sup_missing(void);
+/* The breadcrumb of the last refused refresh, kept in BKP8R across resets
+ * (FI-WDG-01): the registered checkpoints and those that had checked in, one
+ * bit per checkpoint id. Both 0 when no refresh was ever refused. */
+void bm_sup_breadcrumb(uint32_t *registered, uint32_t *checked_in);
 const char *bm_sup_name(int id);
 void bm_sup_reset(void);
 

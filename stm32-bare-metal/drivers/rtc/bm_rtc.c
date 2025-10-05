@@ -319,13 +319,102 @@ void RTC_Alarm_IRQHandler(void)
     bm_dsb();
 }
 
-bm_err_t bm_bkpsram_init(void)
+/* Start the requested clock and select it; BDCR must be freshly reset. A
+ * missing LSE falls back to the LSI (*used says which) with BM_ERR_TIMEOUT. */
+static bm_err_t start_source(bm_rtc_src_t src, bm_rtc_src_t *used)
+{
+    if (src == BM_RTC_SRC_LSE) {
+        BM_SET(BM_RCC->BDCR, BM_RCC_BDCR_LSEON);
+        if (bm_wait_reg(&BM_RCC->BDCR, BM_RCC_BDCR_LSERDY, BM_RCC_BDCR_LSERDY, LSE_TIMEOUT_US) == BM_OK) {
+            BM_MOD(BM_RCC->BDCR, BM_RCC_BDCR_RTCSEL_Msk, BM_FIELD(BM_RCC_BDCR_RTCSEL_LSE, BM_RCC_BDCR_RTCSEL_Pos));
+            *used = BM_RTC_SRC_LSE;
+            return BM_OK;
+        }
+        BM_CLR(BM_RCC->BDCR, BM_RCC_BDCR_LSEON);
+    }
+    BM_SET(BM_RCC->CSR, BM_RCC_CSR_LSION);
+    const bm_err_t err = bm_wait_reg(&BM_RCC->CSR, BM_RCC_CSR_LSIRDY, BM_RCC_CSR_LSIRDY, 1000U);
+    if (err != BM_OK) {
+        return err;
+    }
+    BM_MOD(BM_RCC->BDCR, BM_RCC_BDCR_RTCSEL_Msk, BM_FIELD(BM_RCC_BDCR_RTCSEL_LSI, BM_RCC_BDCR_RTCSEL_Pos));
+    *used = BM_RTC_SRC_LSI;
+    return (src == BM_RTC_SRC_LSE) ? BM_ERR_TIMEOUT : BM_OK;
+}
+
+bm_err_t bm_rtc_select(bm_rtc_src_t src)
+{
+    if ((src != BM_RTC_SRC_LSE) && (src != BM_RTC_SRC_LSI)) {
+        return BM_ERR_BADARG;
+    }
+    bm_bkp_unlock();
+    bm_rtc_time_t now = {0U, 0U, 0U, 0U, 1U, 1U, 2026U, 4U};
+    const uint32_t bdcr = BM_RD(BM_RCC->BDCR);
+    const uint32_t sel = (bdcr & BM_RCC_BDCR_RTCSEL_Msk) >> BM_RCC_BDCR_RTCSEL_Pos;
+    const bool running = (bdcr & BM_RCC_BDCR_RTCEN) != 0U;
+    if (running) {
+        bm_ignore(bm_rtc_get(&now)); /* keep the time; the default stands if unreadable */
+    }
+    const uint32_t want = (src == BM_RTC_SRC_LSE) ? BM_RCC_BDCR_RTCSEL_LSE : BM_RCC_BDCR_RTCSEL_LSI;
+    bm_err_t serr = BM_OK;
+    bm_rtc_src_t used = src;
+    if (!running || (sel != want)) {
+        /* RTCSEL is write-once until a backup domain reset, which also
+         * clears the backup registers: keep them across it. */
+        uint32_t keep[20];
+        for (uint32_t i = 0U; i < 20U; i++) {
+            keep[i] = BM_RD(BM_RTC->BKP[i]);
+        }
+        BM_SET(BM_RCC->BDCR, BM_RCC_BDCR_BDRST);
+        BM_CLR(BM_RCC->BDCR, BM_RCC_BDCR_BDRST);
+        serr = start_source(src, &used);
+        if ((serr != BM_OK) && (serr != BM_ERR_TIMEOUT)) {
+            return serr; /* no clock at all */
+        }
+        BM_SET(BM_RCC->BDCR, BM_RCC_BDCR_RTCEN);
+        for (uint32_t i = 0U; i < 20U; i++) {
+            BM_WR(BM_RTC->BKP[i], keep[i]);
+        }
+    } else if (src == BM_RTC_SRC_LSI) {
+        BM_SET(BM_RCC->CSR, BM_RCC_CSR_LSION); /* the LSI is not in the backup domain */
+    } else {
+        /* the LSE keeps running */
+    }
+    s_src = used;
+    s_prediv_s = (s_src == BM_RTC_SRC_LSE) ? 255U : bm_rtc_prediv_s(s_lsi_hz);
+    wp_unlock();
+    bm_err_t err = enter_init();
+    if (err == BM_OK) {
+        BM_WR(BM_RTC->PRER, s_prediv_s);
+        BM_WR(BM_RTC->PRER, s_prediv_s | BM_FIELD(127U, BM_RTC_PRER_PREDIV_A_Pos));
+        uint32_t tr;
+        uint32_t dr;
+        bm_rtc_pack(&now, &tr, &dr);
+        BM_WR(BM_RTC->TR, tr);
+        BM_WR(BM_RTC->DR, dr);
+        BM_CLR(BM_RTC->CR, BM_RTC_CR_FMT);
+        err = leave_init();
+    }
+    wp_lock();
+    return (err != BM_OK) ? err : serr;
+}
+
+bm_err_t bm_bkpsram_retention(bool on)
 {
     bm_bkpsram_enable();
+    if (!on) {
+        BM_CLR(BM_PWR->CSR, BM_PWR_CSR_BRE);
+        return BM_OK;
+    }
     /* Backup regulator: keeps the backup SRAM in Standby and VBAT mode
      * (BM-RTC-07). BRR rises once the regulator is ready. */
     BM_SET(BM_PWR->CSR, BM_PWR_CSR_BRE);
     return bm_wait_reg(&BM_PWR->CSR, BM_PWR_CSR_BRR, BM_PWR_CSR_BRR, 10000U);
+}
+
+bm_err_t bm_bkpsram_init(void)
+{
+    return bm_bkpsram_retention(true);
 }
 
 void *bm_bkpsram_area(uint32_t area, size_t *len)

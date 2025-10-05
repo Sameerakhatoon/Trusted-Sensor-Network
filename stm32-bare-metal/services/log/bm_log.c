@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "bm_bkp_map.h"
+#include "bm_cobs.h"
 #include "bm_core_regs.h"
 #include "bm_cpu.h"
 #include "bm_crc32.h"
@@ -154,18 +155,26 @@ static void ring_append(const uint8_t *rec, size_t len)
     s_stats.ring_records++;
 }
 
+/* ITM stimulus port 1: the record COBS-encoded and a 0x00 delimiter, so a
+ * reader of the SWO stream splits records the same way as UART frames. */
 static void itm_write(const uint8_t *rec, size_t len)
 {
     bm_itm_regs_t *itm = BM_ITM;
     if (((BM_RD(itm->TCR) & BM_ITM_TCR_ITMENA) == 0U) || ((BM_RD(itm->TER) & BM_BIT(1)) == 0U)) {
         return;
     }
-    for (size_t i = 0U; i < len; i++) {
+    uint8_t enc[BM_COBS_MAX_ENCODED(BM_LOG_MAX_RECORD) + 1U];
+    size_t n = bm_cobs_encode(rec, len, enc, sizeof enc - 1U);
+    if (n == 0U) {
+        return;
+    }
+    enc[n++] = 0U;
+    for (size_t i = 0U; i < n; i++) {
         uint32_t spins = 1000U;
         while ((BM_RD(itm->PORT[1]) == 0U) && (spins > 0U)) {
             spins--;
         }
-        BM_WR(itm->PORT[1], rec[i]);
+        BM_WR(itm->PORT[1], enc[i]);
     }
 }
 
@@ -251,3 +260,21 @@ void bm_log_flush(void)
 {
     bm_dsb();
 }
+
+#if !defined(BM_RELEASE) || !BM_RELEASE
+void bm_log_test_tear(void)
+{
+    if ((s_area == NULL) || (s_slots == 0U)) {
+        return;
+    }
+    const uint32_t prev = bm_crit_enter();
+    bm_log_slot_t *sl = (bm_log_slot_t *)(void *)&s_area[AREA_HDR_SIZE + (s_next_slot * BM_LOG_SLOT_SIZE)];
+    const uint8_t len = (uint8_t)sizeof sl->data;
+    sl->seq = s_seq;
+    sl->len = len;
+    sl->crc8 = (uint8_t)~bm_crc8(0U, sl->data, len); /* the body was never written */
+    s_seq++;
+    s_next_slot = (s_next_slot + 1U) % s_slots;
+    bm_crit_exit(prev);
+}
+#endif

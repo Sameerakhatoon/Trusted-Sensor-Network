@@ -28,5 +28,8 @@ enum {
 
 void bm_test_agent_init(void);
 void bm_test_agent_poll(void);
+/* Map EXTI line 4 back to PE4, the software-triggered test line (exti_sw,
+ * log_flood), after a bench command borrowed it for PB4. */
+bm_err_t bm_test_agent_exti_restore(void) BM_MUST_CHECK;
 
 #endif /* BM_TEST_CMDS_H */

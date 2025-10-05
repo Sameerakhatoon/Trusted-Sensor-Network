@@ -38,6 +38,14 @@ static bool s_rx_circular;
 static bool s_inited;
 static bm_uart_stats_t s_stats;
 
+/* What started a receive pass (bm_uart_rx_latency_t). */
+#define RX_SRC_IDLE     0U
+#define RX_SRC_HALF     1U
+#define RX_SRC_COMPLETE 2U
+#define RX_SRC_POLL     3U
+static bm_uart_rx_latency_t s_lat;
+static uint32_t s_last_pass_cyc;
+
 bm_err_t bm_uart_brr(uint32_t pclk_hz, uint32_t baud, uint32_t *brr, uint32_t *err_ppm)
 {
     if ((baud == 0U) || (pclk_hz < (16U * baud))) {
@@ -80,12 +88,40 @@ static uint32_t boundaries_crossed(uint32_t from, uint32_t dist)
     return ((from + dist) / step) - (from / step);
 }
 
+/* Called inside the receive pass's critical section: count the source of a
+ * pass that delivered bytes and the time since the previous pass. */
+static void note_pass(uint32_t src, bool delivered)
+{
+    const uint32_t now = bm_dwt_cycles();
+    if (delivered) {
+        if (src == RX_SRC_IDLE) {
+            s_lat.by_idle++;
+        } else if (src == RX_SRC_HALF) {
+            s_lat.by_half++;
+        } else if (src == RX_SRC_COMPLETE) {
+            s_lat.by_complete++;
+        } else {
+            s_lat.by_poll++;
+        }
+        uint32_t per_us = g_bm_hclk_hz / 1000000UL;
+        if (per_us == 0U) {
+            per_us = 1U;
+        }
+        const uint32_t age_us = (now - s_last_pass_cyc) / per_us;
+        if (age_us > s_lat.worst_age_us) {
+            s_lat.worst_age_us = age_us;
+        }
+    }
+    s_last_pass_cyc = now;
+}
+
 /* One function for IDLE, HT, TC and the 1 ms poll (BM-UART-02). It runs
  * with BASEPRI raised so the poll from SysTick cannot interleave with the
  * same call from a level 7 interrupt. */
-void bm_uart_rx_process(void)
+static void rx_process(uint32_t src)
 {
     const uint32_t prev = bm_crit_enter();
+    const uint32_t bytes_before = s_stats.rx_bytes;
     uint32_t pos = BM_UART_RX_BUF_SIZE - bm_dma_remaining(RX_DMA_CTRL, RX_DMA_STREAM);
     if (pos > BM_UART_RX_BUF_SIZE) {
         pos = BM_UART_RX_BUF_SIZE;
@@ -101,6 +137,7 @@ void bm_uart_rx_process(void)
         s_stats.rx_dropped += (((uint32_t)events - crossed) / per_lap) * BM_UART_RX_BUF_SIZE;
         s_rx_events_seen = s_rx_events;
         s_rx_last = pos % BM_UART_RX_BUF_SIZE;
+        note_pass(src, false);
         bm_crit_exit(prev);
         return;
     }
@@ -118,7 +155,13 @@ void bm_uart_rx_process(void)
         s_rx_events_seen += crossed; /* events for these boundaries come later */
     }
     s_rx_last = pos % BM_UART_RX_BUF_SIZE;
+    note_pass(src, s_stats.rx_bytes != bytes_before);
     bm_crit_exit(prev);
+}
+
+void bm_uart_rx_process(void)
+{
+    rx_process(RX_SRC_POLL);
 }
 
 static void rx_dma_cb(bm_dma_event_t ev, void *ctx)
@@ -136,7 +179,7 @@ static void rx_dma_cb(bm_dma_event_t ev, void *ctx)
     if (ev == BM_DMA_EV_HALF) {
         return;
     }
-    bm_uart_rx_process();
+    rx_process(RX_SRC_COMPLETE);
     if ((ev == BM_DMA_EV_DONE) && !s_rx_circular) {
         bm_ignore(bm_dma_rearm(RX_DMA_CTRL, RX_DMA_STREAM, s_rx_buf, BM_UART_RX_BUF_SIZE));
     }
@@ -228,6 +271,8 @@ bm_err_t bm_uart_init(const bm_uart_cfg_t *cfg, bm_uart_rx_cb_t rx_cb, void *ctx
     s_rx_events = 0U;
     s_rx_events_seen = 0U;
     (void)memset(&s_stats, 0, sizeof s_stats);
+    (void)memset(&s_lat, 0, sizeof s_lat);
+    s_last_pass_cyc = bm_dwt_cycles();
 
     err = start_rx_dma();
     if (err != BM_OK) {
@@ -335,8 +380,62 @@ void bm_uart_get_stats(bm_uart_stats_t *out)
 void bm_uart_poll(void)
 {
     if (s_inited) {
-        bm_uart_rx_process();
+        rx_process(RX_SRC_POLL);
     }
+}
+
+bm_err_t bm_uart_set_baud(uint32_t baud)
+{
+    uint32_t brr = 0U;
+    const bm_err_t err = bm_uart_brr(bm_clock_hz(BM_CLK_PCLK1), baud, &brr, NULL);
+    if (err != BM_OK) {
+        return err;
+    }
+    if (!s_inited) {
+        return BM_ERR_STATE;
+    }
+    bm_usart_regs_t *u = BM_USART2;
+    /* The last character must leave the shift register at the old rate:
+     * one character at 9600 baud is about 1 ms. */
+    const bm_err_t werr = bm_wait_reg(&u->SR, BM_USART_SR_TC, BM_USART_SR_TC, 2000U);
+    BM_CLR(u->CR1, BM_USART_CR1_UE);
+    BM_WR(u->BRR, brr);
+    BM_SET(u->CR1, BM_USART_CR1_UE);
+    return werr;
+}
+
+size_t bm_uart_tx_free(void)
+{
+    if (!s_inited) {
+        return 0U;
+    }
+    return bm_ring_space(&s_tx);
+}
+
+bm_uart_rx_consumer_t bm_uart_swap_rx(bm_uart_rx_consumer_t next)
+{
+    const uint32_t prev = bm_crit_enter();
+    const bm_uart_rx_consumer_t old = {s_rx_cb, s_rx_ctx};
+    s_rx_cb = next.cb;
+    s_rx_ctx = next.ctx;
+    bm_crit_exit(prev);
+    return old;
+}
+
+void bm_uart_get_rx_latency(bm_uart_rx_latency_t *out)
+{
+    if (out != NULL) {
+        const uint32_t prev = bm_crit_enter();
+        *out = s_lat;
+        bm_crit_exit(prev);
+    }
+}
+
+void bm_uart_reset_rx_latency(void)
+{
+    const uint32_t prev = bm_crit_enter();
+    (void)memset(&s_lat, 0, sizeof s_lat);
+    bm_crit_exit(prev);
 }
 
 void bm_uart_usart_isr(void)
@@ -365,7 +464,7 @@ void bm_uart_usart_isr(void)
          * so this read does not take a byte from the DMA. */
         (void)BM_RD(u->DR);
     }
-    bm_uart_rx_process();
+    rx_process(RX_SRC_IDLE);
     bm_dsb();
 }
 

@@ -2,10 +2,12 @@
 #ifndef BM_PERIPH_CMDS_H
 #define BM_PERIPH_CMDS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #include "bm_proto.h"
+#include "bme280.h"
 
 /* TEST_RUN ids served by periph_cmds.c (mirrored in bmtool.protocol.TR). */
 enum {
@@ -28,5 +30,10 @@ extern const uint32_t g_bm_periph_cmd_count;
 void bm_periph_init(void);
 void bm_periph_poll(void);
 bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r, size_t *rl);
+/* The BME280 set up at boot, or NULL when its initialisation failed. */
+const bme280_t *bm_periph_bme(void);
+/* Stop (or resume) the main loop's supervision check-in, so the IWDG is no
+ * longer refreshed (FI-WDG-01, HIL-WDG-01). */
+void bm_periph_block_checkin(bool block);
 
 #endif /* BM_PERIPH_CMDS_H */

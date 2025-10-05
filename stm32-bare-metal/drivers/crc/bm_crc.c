@@ -27,13 +27,20 @@ static void start(void)
 
 bm_err_t bm_crc_hw(const uint32_t *words, size_t n_words, uint32_t *out)
 {
+    return bm_crc_hw_continue(words, n_words, true, out);
+}
+
+bm_err_t bm_crc_hw_continue(const uint32_t *words, size_t n_words, bool first, uint32_t *out)
+{
     if ((out == NULL) || ((words == NULL) && (n_words > 0U))) {
         return BM_ERR_BADARG;
     }
     if (!lock()) {
         return BM_ERR_BUSY;
     }
-    start();
+    if (first) {
+        start();
+    }
     for (size_t i = 0U; i < n_words; i++) {
         BM_WR(BM_CRC->DR, words[i]);
     }

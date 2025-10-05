@@ -6,6 +6,8 @@
  * Backup SRAM, 4 KB at 0x40024000 (RM0090 memory map):
  *   0x000 to 0x0FF  boot mailbox            owner: repo 2
  *   0x100 to 0x4FF  crash record            owner: repo 1 (bm_crash_record_v1)
+ *                   0x400 to 0x4FF, after the 416-byte record, is the repo 1
+ *                   bench test area (HIL-RTC-03 retention pattern)
  *   0x500 to 0xCFF  event and log ring      owner: repo 1 (repo 3 appends)
  *   0xD00 to 0xFFF  application             owner: repo 3
  *
@@ -16,6 +18,8 @@
  *   BKP5R           boot counter                                owner: repo 1
  *   BKP6R           watchdog reset counters (IWDG low half, WWDG high half)
  *   BKP7R           crash counter (low half), assert-storm state (high half)
+ *   BKP8R           supervision breadcrumb (BM-WDG-07)          owner: repo 1
+ *   BKP9R           bench flags of test images (boot trace)     owner: repo 1
  *
  * Each backup SRAM area starts with a bm_bkp_area_hdr_t (magic, version,
  * length, CRC-32) so random contents after the first power-up are detected and
@@ -34,6 +38,8 @@
 #define BM_BKPSRAM_LOG_LEN     0x800U
 #define BM_BKPSRAM_APP_OFF     0xD00U
 #define BM_BKPSRAM_APP_LEN     0x300U
+#define BM_BKPSRAM_TEST_OFF    0x400U
+#define BM_BKPSRAM_TEST_LEN    0x100U
 
 #define BM_BKP_REG_BOOT_REQUEST 0U
 #define BM_BKP_REG_BOOT_FAILS   1U
@@ -41,6 +47,8 @@
 #define BM_BKP_REG_BOOT_COUNT   5U
 #define BM_BKP_REG_WDG_COUNTS   6U
 #define BM_BKP_REG_CRASH_COUNT  7U
+#define BM_BKP_REG_SUP_CRUMB    8U
+#define BM_BKP_REG_BENCH        9U
 
 typedef enum {
     BM_BKP_AREA_MAILBOX = 0,

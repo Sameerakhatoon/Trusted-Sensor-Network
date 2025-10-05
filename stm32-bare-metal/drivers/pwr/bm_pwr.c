@@ -19,6 +19,16 @@ static bm_pwr_stats_t s_stats;
 static bm_pwr_pvd_cb_t s_pvd_cb;
 static void *s_pvd_ctx;
 static volatile bool s_pvd_low;
+static bm_pwr_trace_fn_t s_tr_before;
+static bm_pwr_trace_fn_t s_tr_after;
+static bm_pwr_trace_fn_t s_tr_restored;
+
+void bm_pwr_set_stop_trace(bm_pwr_trace_fn_t before_wfi, bm_pwr_trace_fn_t after_wfi, bm_pwr_trace_fn_t clocks_restored)
+{
+    s_tr_before = before_wfi;
+    s_tr_after = after_wfi;
+    s_tr_restored = clocks_restored;
+}
 
 void bm_pwr_sleep(bool sleep_on_exit)
 {
@@ -139,12 +149,21 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
      * this the RTC wake-up handler cleared EXTI PR22 before the driver looked,
      * and every wake reported no source (found in Renode, RN-PWR-01). */
     const uint32_t prim = bm_crit_enter_all();
+    if (s_tr_before != NULL) {
+        s_tr_before();
+    }
     bm_dsb();
     bm_wfi();
+    if (s_tr_after != NULL) {
+        s_tr_after();
+    }
     BM_CLR(BM_SCB->SCR, BM_SCB_SCR_SLEEPDEEP);
 
     /* Woken on HSI: restore HSE, PLL and the bus clocks (BM-CLK-07). */
     const bm_err_t err = bm_clock_restore_after_stop();
+    if (s_tr_restored != NULL) {
+        s_tr_restored();
+    }
     const uint32_t pr = BM_RD(BM_EXTI->PR) & lines;
     BM_WR(BM_SYSTICK->CTRL, systick);
     bm_crit_exit_all(prim);

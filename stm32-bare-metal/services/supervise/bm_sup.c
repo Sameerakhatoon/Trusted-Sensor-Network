@@ -8,12 +8,37 @@
 #include "bm_nvic.h"
 #include "bm_pwr.h"
 #include "bm_rtc.h"
+#include "bm_sys.h"
 #include "bm_tim.h"
 #include "bm_wdg.h"
 
 static const char *s_names[BM_SUP_MAX];
 static uint32_t s_count;
 static volatile uint32_t s_seen;
+static uint32_t s_crumb;
+
+/* BKP8R: registered checkpoints in the high half, checked-in ones in the
+ * low half, as they stood at the last refused refresh. Written only when it
+ * changes, so a healthy loop does not touch the backup domain. */
+static void breadcrumb(uint32_t registered, uint32_t seen)
+{
+    const uint32_t v = ((registered & 0xFFFFUL) << 16) | (seen & 0xFFFFUL);
+    if (v != s_crumb) {
+        s_crumb = v;
+        bm_bkp_write(BM_BKP_REG_SUP_CRUMB, v);
+    }
+}
+
+void bm_sup_breadcrumb(uint32_t *registered, uint32_t *checked_in)
+{
+    const uint32_t v = bm_bkp_read(BM_BKP_REG_SUP_CRUMB);
+    if (registered != NULL) {
+        *registered = v >> 16;
+    }
+    if (checked_in != NULL) {
+        *checked_in = v & 0xFFFFUL;
+    }
+}
 
 int bm_sup_register(const char *name)
 {
@@ -42,7 +67,12 @@ uint32_t bm_sup_missing(void)
 
 bool bm_sup_poll(void)
 {
-    if ((s_count == 0U) || (bm_sup_missing() != 0U)) {
+    if (s_count == 0U) {
+        return false;
+    }
+    if (bm_sup_missing() != 0U) {
+        const uint32_t all = (s_count == 32U) ? 0xFFFFFFFFUL : ((1UL << s_count) - 1U);
+        breadcrumb(all, s_seen & all);
         return false;
     }
     const uint32_t prev = bm_crit_enter();

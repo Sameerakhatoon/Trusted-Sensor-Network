@@ -134,6 +134,16 @@ void bm_periph_init(void)
     s_sup_main = bm_sup_register("main");
 }
 
+const bme280_t *bm_periph_bme(void)
+{
+    return (s_bme_status == BM_OK) ? &s_bme : NULL;
+}
+
+void bm_periph_block_checkin(bool block)
+{
+    s_block_checkin = block;
+}
+
 void bm_periph_poll(void)
 {
     static bool pvd_logged;
@@ -489,7 +499,7 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
          * (RN-WDG-01, FI-WDG-01). */
         const uint32_t ms = (len >= 5U) ? bm_get_le32(&b[1]) : 100U;
         const bm_err_t err = bm_iwdg_start(ms);
-        s_block_checkin = (len >= 6U) && (b[5] != 0U);
+        bm_periph_block_checkin((len >= 6U) && (b[5] != 0U));
         return err;
     }
     case BM_TR_WWDG:

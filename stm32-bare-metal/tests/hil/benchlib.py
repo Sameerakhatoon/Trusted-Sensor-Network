@@ -493,7 +493,7 @@ class Board:
     def tr(self, name, args=b"", timeout=1.0, expect_ok=True):
         """TEST_RUN by name; fails clearly when the firmware lacks it."""
         if name not in protocol.TR:
-            pytest.fail(f"TEST_RUN '{name}' is not implemented yet (see {README}, firmware commands still to add)")
+            pytest.fail(f"TEST_RUN '{name}' is not in bmtool's TR table (see {README}, bench TEST_RUN commands)")
         st, body = self.client.test_run(name, args, timeout=timeout)
         if st == -15:
             pytest.fail(f"TEST_RUN '{name}' answered UNSUPPORTED: the firmware does not serve it yet ({README})")

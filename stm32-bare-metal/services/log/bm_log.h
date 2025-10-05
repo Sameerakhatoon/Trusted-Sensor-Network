@@ -13,7 +13,8 @@
  *
  * Records go out as LOG frames (type 0x04, seq 0, unsolicited), into a ring in
  * the backup SRAM log area so the last records survive a crash and reset, and
- * optionally to ITM stimulus port 1 (SWO). Logging from an interrupt is
+ * optionally to ITM stimulus port 1 (SWO), COBS-encoded and followed by a
+ * 0x00 delimiter like the UART frames (BM-LOG-07). Logging from an interrupt is
  * allowed and never waits: a full TX ring drops the record and counts it.
  *
  * Tokens change between builds, so the host decoder refuses an ELF whose GNU
@@ -160,5 +161,13 @@ typedef struct {
 /* Replay valid records oldest first; returns how many were passed to cb. */
 typedef void (*bm_log_replay_cb_t)(const uint8_t *record, size_t len, void *ctx);
 uint32_t bm_log_replay(const void *area, size_t area_len, bm_log_replay_cb_t cb, void *ctx);
+
+/* Test hook, absent from release builds (HIL-LOG-01): write a slot header
+ * at the ring head (next sequence number, a length) with no matching body,
+ * as an append cut short by a reset can leave it, and advance the head.
+ * Replay must skip it on its CRC-8. */
+#if !defined(BM_RELEASE) || !BM_RELEASE
+void bm_log_test_tear(void);
+#endif
 
 #endif /* BM_LOG_H */

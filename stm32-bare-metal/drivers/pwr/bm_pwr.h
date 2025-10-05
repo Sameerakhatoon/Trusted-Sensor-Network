@@ -68,6 +68,13 @@ void bm_pwr_get_stats(bm_pwr_stats_t *out);
 /* Hooks the Stop path uses, overridable by the board or application. */
 void bm_pwr_before_stop(void);
 void bm_pwr_after_stop(void);
+/* Optional trace calls for logic-analyzer captures of Stop (LA-PWR-01):
+ * before_wfi runs with interrupts masked just before WFI, after_wfi right
+ * after it (still on the HSI), clocks_restored once the clock tree is back.
+ * Each is a short pin write; NULL disables it. */
+typedef void (*bm_pwr_trace_fn_t)(void);
+void bm_pwr_set_stop_trace(bm_pwr_trace_fn_t before_wfi, bm_pwr_trace_fn_t after_wfi,
+                           bm_pwr_trace_fn_t clocks_restored);
 
 /* PWR_CR PLS[2:0] PVD level selection, nominal levels as RM0090 names them
  * (RM0090 PWR chapter, "PWR power control register (PWR_CR)"). The real

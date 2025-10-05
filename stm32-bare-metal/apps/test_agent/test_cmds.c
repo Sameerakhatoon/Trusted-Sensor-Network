@@ -7,6 +7,7 @@
 
 #include <string.h>
 
+#include "bench_cmds.h"
 #include "bm_app.h"
 #include "bm_cpu.h"
 #include "bm_crc.h"
@@ -292,6 +293,9 @@ static bm_err_t cmd_test_run(bm_proto_t *p, const bm_proto_hdr_t *h, const uint8
         return BM_OK;
     }
     default:
+        if (bm_bench_serves(b[0])) {
+            return bm_bench_test_run(b[0], b, len, r, rl);
+        }
         return bm_periph_test_run(b[0], b, len, r, rl);
     }
 }
@@ -363,21 +367,31 @@ static void log_isr_cb(uint8_t line, void *ctx)
     BM_LOG(BM_LOG_INFO, "exti line %d hit %d", (int32_t)line, (int32_t)s_exti_hits);
 }
 
+bm_err_t bm_test_agent_exti_restore(void)
+{
+    /* EXTI line 4 on port E (PE4, unused): software-triggered test line. */
+    bm_err_t err = bm_exti_config(4U, BM_PORT_E, BM_EXTI_RISING, log_isr_cb, NULL);
+    if (err == BM_OK) {
+        err = bm_exti_irq_enable(4U, BM_PRIO_TEST);
+    }
+    return err;
+}
+
 void bm_test_agent_init(void)
 {
     static const bm_flash_range_t none[1] = {{0U, 0U}};
     bm_ignore(bm_flash_init(none, 0U));
-    /* EXTI line 4 on port E (PE4, unused): software-triggered test line. */
-    bm_ignore(bm_exti_config(4U, BM_PORT_E, BM_EXTI_RISING, log_isr_cb, NULL));
-    bm_ignore(bm_exti_irq_enable(4U, BM_PRIO_TEST));
+    bm_ignore(bm_test_agent_exti_restore());
     bm_ignore(bm_button_init());
     bm_periph_init();
+    bm_bench_init();
 }
 
 void bm_test_agent_poll(void)
 {
     const uint8_t f = s_pending_fault;
     bm_periph_poll();
+    bm_bench_poll();
     if (f != 0U) {
         s_pending_fault = 0U;
         bm_ignore(bm_uart_flush(20U));

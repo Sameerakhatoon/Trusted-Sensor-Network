@@ -68,10 +68,19 @@ uint32_t bm_rtc_wakeup_count(void);
 bm_err_t bm_rtc_alarm_a(uint8_t h, uint8_t m, uint8_t s) BM_MUST_CHECK;
 uint32_t bm_rtc_alarm_count(void);
 bm_rtc_src_t bm_rtc_source(void);
+/* Run the calendar from a chosen source (HIL-RTC-02): LSE (BM_ERR_TIMEOUT if
+ * it does not start within 2 s; the RTC then runs from the LSI) or LSI with
+ * PREDIV_S from bm_rtc_set_lsi_hz(). The same source only rewrites the
+ * prescalers; another source needs a backup domain reset (RM0090 RCC_BDCR
+ * RTCSEL), around which the 20 backup registers and the time are kept. */
+bm_err_t bm_rtc_select(bm_rtc_src_t src) BM_MUST_CHECK;
 
 /* Backup SRAM with retention in Standby and VBAT (PWR_CSR BRE, BRR).
  * Returns a pointer to an area of the shared map (bm_bkp_map.h). */
 bm_err_t bm_bkpsram_init(void) BM_MUST_CHECK;
+/* Backup regulator on (wait for BRR) or off, so the backup SRAM is kept or
+ * lost in Standby (BM-RTC-07, HIL-RTC-03). */
+bm_err_t bm_bkpsram_retention(bool on) BM_MUST_CHECK;
 void *bm_bkpsram_area(uint32_t area, size_t *len);
 
 void bm_rtc_wkup_isr(void);

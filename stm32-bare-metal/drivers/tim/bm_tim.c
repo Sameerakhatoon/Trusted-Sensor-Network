@@ -14,7 +14,10 @@ static uint32_t s_arr4;
 static bm_ic_cb_t s_ic_cb;
 static void *s_ic_ctx;
 static bool s_ic_overflow;
-static bm_ic_stats_t s_ic_stats;
+static bm_ic_stats_t s_ic_stats = {.last_result = BM_ERR_STATE};
+static volatile uint32_t s_pwm_periods;
+static bm_tim_periodic_cb_t s_per_cb;
+static void *s_per_ctx;
 
 bm_err_t bm_tim_calc(uint32_t clk_hz, uint32_t freq_hz, uint16_t *psc, uint32_t *arr, uint32_t arr_max)
 {
@@ -113,6 +116,116 @@ bm_err_t bm_pwm_duty(uint8_t ch, uint16_t duty_permille)
     return BM_OK;
 }
 
+bm_err_t bm_pwm_count_periods(bool enable)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM4_BASE);
+    if (!enable) {
+        BM_CLR(t->DIER, BM_TIM_DIER_UIE);
+        return BM_OK;
+    }
+    bm_rcc_enable(&BM_RCC->APB1ENR, BM_RCC_APB1ENR_TIM4EN);
+    BM_WR(t->SR, ~BM_TIM_SR_UIF & 0xFFFFUL); /* rc_w0: clear UIF only */
+    BM_SET(t->DIER, BM_TIM_DIER_UIE);
+    return bm_nvic_enable(BM_IRQ_TIM4, BM_PRIO_TEST);
+}
+
+uint32_t bm_pwm_periods(void)
+{
+    return s_pwm_periods;
+}
+
+/* Core cycles per timer tick for a timer on APB1 with prescaler psc. */
+static uint32_t apb1_tick_cycles(uint32_t psc)
+{
+    const uint32_t timclk = bm_clock_hz(BM_CLK_TIMCLK1);
+    if (timclk == 0U) {
+        return 0U;
+    }
+    return (psc + 1U) * (bm_clock_hz(BM_CLK_HCLK) / timclk);
+}
+
+uint32_t bm_pwm_period_cycles(void)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM4_BASE);
+    const uint32_t cnt = BM_RD(t->CNT);
+    return cnt * apb1_tick_cycles(BM_RD(t->PSC));
+}
+
+void bm_pwm_isr(void)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM4_BASE);
+    if ((BM_RD(t->SR) & BM_TIM_SR_UIF) != 0U) {
+        BM_WR(t->SR, ~BM_TIM_SR_UIF & 0xFFFFUL);
+        s_pwm_periods++;
+    }
+}
+
+void TIM4_IRQHandler(void);
+void TIM4_IRQHandler(void)
+{
+    bm_pwm_isr();
+    bm_dsb();
+}
+
+bm_err_t bm_tim_periodic_start(uint32_t freq_hz, bm_tim_periodic_cb_t cb, void *ctx)
+{
+    uint16_t psc = 0U;
+    uint32_t arr = 0U;
+    const bm_err_t err = bm_tim_calc(bm_clock_hz(BM_CLK_TIMCLK1), freq_hz, &psc, &arr, 0xFFFFU);
+    if ((err != BM_OK) || (cb == NULL)) {
+        return BM_ERR_BADARG;
+    }
+    bm_rcc_enable(&BM_RCC->APB1ENR, BM_RCC_APB1ENR_TIM14EN);
+    bm_tim_regs_t *t = BM_TIM(BM_TIM14_BASE);
+    BM_WR(t->CR1, 0U);
+    BM_WR(t->DIER, 0U);
+    s_per_cb = cb;
+    s_per_ctx = ctx;
+    BM_WR(t->PSC, psc);
+    BM_WR(t->ARR, arr);
+    BM_WR(t->CR1, BM_TIM_CR1_URS); /* the UG below loads PSC without an interrupt */
+    BM_WR(t->EGR, BM_TIM_EGR_UG);
+    BM_WR(t->SR, 0U);
+    BM_WR(t->DIER, BM_TIM_DIER_UIE);
+    BM_SET(t->CR1, BM_TIM_CR1_CEN);
+    return bm_nvic_enable(BM_IRQ_TIM8_TRG_COM_TIM14, BM_PRIO_TEST);
+}
+
+void bm_tim_periodic_stop(void)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM14_BASE);
+    BM_WR(t->CR1, 0U);
+    BM_WR(t->DIER, 0U);
+    BM_WR(t->SR, 0U);
+    bm_nvic_disable(BM_IRQ_TIM8_TRG_COM_TIM14);
+    bm_nvic_clear_pending(BM_IRQ_TIM8_TRG_COM_TIM14);
+}
+
+uint32_t bm_tim_periodic_cycles(void)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM14_BASE);
+    const uint32_t cnt = BM_RD(t->CNT);
+    return cnt * apb1_tick_cycles(BM_RD(t->PSC));
+}
+
+void bm_tim_periodic_isr(void)
+{
+    bm_tim_regs_t *t = BM_TIM(BM_TIM14_BASE);
+    if ((BM_RD(t->SR) & BM_TIM_SR_UIF) != 0U) {
+        BM_WR(t->SR, ~BM_TIM_SR_UIF & 0xFFFFUL);
+        if (s_per_cb != NULL) {
+            s_per_cb(s_per_ctx);
+        }
+    }
+}
+
+void TIM8_TRG_COM_TIM14_IRQHandler(void);
+void TIM8_TRG_COM_TIM14_IRQHandler(void)
+{
+    bm_tim_periodic_isr();
+    bm_dsb();
+}
+
 bm_err_t bm_ic_process(uint32_t sr, uint32_t ccr1, uint32_t ccr2, bool *overflowed, uint32_t *period_us,
                        uint32_t *high_us, bool *overcapture)
 {
@@ -173,6 +286,9 @@ void bm_ic_isr(void)
     const bm_err_t r = bm_ic_process(sr, ccr1, ccr2, &s_ic_overflow, &period, &high, &oc);
     if (oc) {
         s_ic_stats.overcaptures++;
+    }
+    if (r != BM_ERR_STATE) {
+        s_ic_stats.last_result = r;
     }
     if (r == BM_ERR_RANGE) {
         s_ic_stats.range_errors++;
