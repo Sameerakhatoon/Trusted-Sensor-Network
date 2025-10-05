@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SA-COV-01: coverage of the host tests against the BM-STD-04 thresholds.
-#   tools/coverage.sh [build/host]
+#   tools/coverage.sh [build/host-cov]
 # Pure modules: 95 % line and 85 % branch. Drivers tested through register
-# fakes: 75 % line. Prints every number; reports a miss but does not fail the
-# build (the thresholds become a gate once every module has its tests).
+# fakes: 75 % line. Prints every number and exits 1 when any file is below
+# its threshold. Measured on the host-cov preset (same tests, no sanitizers):
+# ASan and UBSan insert branches of their own (for example a null check on
+# every memcpy argument) that no test can take, so branch coverage from the
+# sanitized build would understate the source. The sanitizers run the full
+# suite in their own job (BM-STD-05).
 set -uo pipefail
 cd "$(dirname "$0")/.."
-B=${1:-build/host}
+B=${1:-build/host-cov}
 GCOVR=${GCOVR:-gcovr}
 command -v "$GCOVR" >/dev/null || GCOVR="$HOME/embedded/.venv/bin/gcovr"
 mkdir -p "$B/coverage"
@@ -41,5 +45,5 @@ for p in pure:
         print(f"{p:44s} {'n/a':>7s} {'n/a':>8s}  95/85  (no tests yet)")
 print(f"coverage: total line {data.get('line_percent', 0):.1f} %, branch {data.get('branch_percent', 0):.1f} %, "
       f"{miss} file(s) below threshold")
+sys.exit(1 if miss else 0)
 PY
-exit 0

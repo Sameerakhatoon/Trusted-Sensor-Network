@@ -19,6 +19,10 @@ Style and naming follow the Barr Group Embedded C Coding Standard (BARR-C:2018).
 13. Interrupt handlers that end with a store finish with `bm_dsb()` (ES0182 2.1.3, Arm 838869).
 14. Floating point: `float` only, `f` suffix on literals, `-Wdouble-promotion` (BM-FPU-04). No floats in logs.
 
+## Coverage measurement
+
+Coverage (BM-STD-04, SA-COV-01) is measured on the `host-cov` preset, the same host tests built without ASan and UBSan, because sanitizer instrumentation adds branches that are not in the source (a null check on each `memcpy` argument, for example) and no test can take them; the sanitizers still run the whole suite in their own CI job (BM-STD-05), and `tools/coverage.sh` fails the build when any file is below its threshold.
+
 ## Recorded MISRA C:2012 deviations
 
 | Rule | Where | Justification |

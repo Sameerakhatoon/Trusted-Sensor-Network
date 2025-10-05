@@ -7,8 +7,16 @@
 
 set(_r ${BM_ROOT_DIR})
 
+# Host builds: ASan and UBSan by default (BM-STD-05, preset host). The
+# coverage preset (host-cov) turns them off, because the sanitizers add
+# branches that are not in the source and would distort branch coverage.
+option(BM_HOST_SANITIZE "Build host tests with ASan and UBSan" ON)
 if(BM_HOST)
-  set(BM_SANITIZE_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  if(BM_HOST_SANITIZE)
+    set(BM_SANITIZE_FLAGS -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all)
+  else()
+    set(BM_SANITIZE_FLAGS "")
+  endif()
   add_compile_options(-g -O1 ${BM_SANITIZE_FLAGS} --coverage)
   add_link_options(${BM_SANITIZE_FLAGS} --coverage)
   add_compile_definitions(BM_HOST=1)

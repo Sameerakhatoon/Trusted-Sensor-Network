@@ -39,12 +39,24 @@ jobs:
           cmake --preset host
           cmake --build build/host -j
           ctest --preset host
-      - name: SA-COV-01 coverage thresholds
-        run: tools/coverage.sh build/host
       - name: UT-PROTO-03 fuzz smoke (100k inputs)
         run: tools/fuzz.sh 100000
+
+  coverage:
+    runs-on: ubuntu-24.04
+    container: ${{ env.IMAGE }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host tests without sanitizers (host-cov preset)
+        run: |
+          cmake --preset host-cov
+          cmake --build build/host-cov -j
+          ctest --preset host-cov
+      - name: SA-COV-01 coverage thresholds (fails the build on a miss)
+        run: tools/coverage.sh build/host-cov
       - uses: actions/upload-artifact@v4
-        with: { name: coverage, path: build/host/coverage }
+        if: always()
+        with: { name: coverage, path: build/host-cov/coverage }
 
   build:
     runs-on: ubuntu-24.04
