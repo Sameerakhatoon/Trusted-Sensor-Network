@@ -114,8 +114,9 @@ so older readers still parse the reply; the layout version stays 1), and
   driver keeps the 20 backup registers and the time across it.
 - `bkpsram_pattern` uses the repo 1 test area at backup SRAM 0x400 to
   0x4FF, after the crash record (`bm_bkp_map.h`).
-- `stop_hold` with 0 seconds maps EXTI 3 to PA3 (falling edge) for the
-  hold, so the first start bit wakes the core; nothing else maps it.
+- `stop_hold` with 0 seconds asks for the UART wake source: `bm_pwr_stop`
+  routes PA3 to EXTI 3 (falling edge) for each Stop and releases it after
+  the wake (BM-PWR-03), so the first start bit wakes the core.
 - `run_hold`, `sleep_hold` and `stop_hold` accept at most 3600 s.
 
 ### Name table mismatches found while writing the suite (fixed)
