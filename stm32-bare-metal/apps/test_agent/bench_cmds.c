@@ -1302,11 +1302,9 @@ static bm_err_t run_stop_hold(const uint8_t *a, uint8_t *r, size_t *rl)
         want = (uint32_t)BM_WAKE_RTC;
         err = bm_rtc_wakeup_every(s);
     } else {
+        /* bm_pwr_stop routes PA3 to EXTI 3 for each Stop and releases it. */
         want = (uint32_t)BM_WAKE_UART;
-        err = bm_exti_config(3U, BM_PORT_A, BM_EXTI_FALLING, NULL, NULL);
-        if (err == BM_OK) {
-            err = bm_exti_irq_enable(3U, BM_PRIO_TEST);
-        }
+        err = BM_OK;
     }
     if ((err == BM_OK) && (a[6] != 0U)) {
         err = tp_config(2U);
@@ -1325,8 +1323,6 @@ static bm_err_t run_stop_hold(const uint8_t *a, uint8_t *r, size_t *rl)
     bm_ignore(bm_rtc_resync());
     if (s != 0U) {
         bm_ignore(bm_rtc_wakeup_stop());
-    } else {
-        bm_exti_release(3U);
     }
     r[0] = (uint8_t)by;
     return err;
