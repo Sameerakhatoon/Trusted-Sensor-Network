@@ -18,7 +18,7 @@ Built for the board from day one and verified in emulation until the board arriv
 | M7 watchdogs, RTC, low power | done | pending hardware |
 | M8 MPU, full suite | done | pending hardware |
 
-Emulator status at v0.9.3: 29 host test entries, run under ASan and UBSan and again without sanitizers for coverage (every file meets its BM-STD-04 gate), 39 Renode tests in 8 suites, 92 hardware tests written and skipped as pending hardware, 0 cppcheck MISRA and clang-tidy findings, traceability 202 of 202 requirements.
+Emulator status at v0.9.4: 29 host test entries, run under ASan and UBSan and again without sanitizers for coverage (every file meets its BM-STD-04 gate), 40 Renode tests in 8 suites, 92 hardware tests written and skipped as pending hardware, 0 cppcheck MISRA and clang-tidy findings, traceability 202 of 202 requirements.
 
 ## Build
 
@@ -50,7 +50,7 @@ Presets: `fw-debug` (-Og), `fw-release` (-Os, test-automation commands removed, 
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(stm32_bare_metal GIT_REPOSITORY ~/embedded/stm32-bare-metal GIT_TAG v0.9.3)
+FetchContent_Declare(stm32_bare_metal GIT_REPOSITORY ~/embedded/stm32-bare-metal GIT_TAG v0.9.4)
 FetchContent_MakeAvailable(stm32_bare_metal)
 bm_add_firmware(app SOURCES main.c LIBS bm::uart bm::flash
                 FLASH_ORIGIN 0x08020000 FLASH_LENGTH 0x60000 IMAGE_HEADER_SIZE 512)

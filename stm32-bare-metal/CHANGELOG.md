@@ -2,6 +2,16 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [0.9.4]
+
+### Added
+- CAN RX hook for an RTOS (repo 3): `bm_can_set_rx_hook(hook, ctx)`, registered before `bm_can_init()`. Called once per CAN1 RX0 or RX1 interrupt entry, in interrupt context at level 6, after the entry's frames are in the software ring and the head is published; `pending` is the ring count, or `BM_CAN_RXQ_LEN` when frames were dropped in that entry. NULL disables it; with no hook the driver behaves as before. UT-CAN-06, RN-CAN-03.
+- `bm_can_receive_ex()` also returns the FIFO of a frame, and `bm_can_filter_index(fifo, fmi)` maps a filter match index back to the filter passed to `bm_can_init()`; the header documents that fmi is numbered per FIFO.
+- TEST_RUN `can_rx_hook` (id 67) reports the test agent's hook counters.
+
+### Not added
+- A CAN wake source for Stop: CAN1 RX is PD0, which needs EXTI line 0, already owned by the accelerometer INT1 line on PE0. Waiting for a decision on the shared pin map.
+
 ## [0.9.3]
 
 Verified at the tag (v0.9.3): 39 of 39 Renode tests in 8 suites; 29 host test entries with ASan and UBSan and on the host-cov build, every file at its coverage gate; debug, release and TIM2 images without warnings; 0 cppcheck and clang-tidy findings; traceability 228 tests, 0 errors. BLD-REPRO-01 (tools/repro_check.sh, run after tagging and recorded here): bl_subset.bin, blinky.bin, main_return.bin and test_agent.bin identical across two builds from different directories, build IDs equal (test_agent fd6d72dfc7dcd37b66c5b7823ae32f50ce8a3179).
