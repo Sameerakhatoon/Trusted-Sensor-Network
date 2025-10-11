@@ -4,6 +4,8 @@ All notable changes are recorded here, in the Keep a Changelog format. The publi
 
 ## [0.9.3]
 
+Verified at the tag (v0.9.3): 39 of 39 Renode tests in 8 suites; 29 host test entries with ASan and UBSan and on the host-cov build, every file at its coverage gate; debug, release and TIM2 images without warnings; 0 cppcheck and clang-tidy findings; traceability 228 tests, 0 errors. BLD-REPRO-01 (tools/repro_check.sh, run after tagging and recorded here): bl_subset.bin, blinky.bin, main_return.bin and test_agent.bin identical across two builds from different directories, build IDs equal (test_agent fd6d72dfc7dcd37b66c5b7823ae32f50ce8a3179).
+
 ### Changed (check before moving a pin from 0.9.2)
 - `BM_PWR_PLS_2V9` now has RM0090's value for the 2.9 V level, 7 (it was 6, the 2.8 V level). `bm_pwr.h` carries the whole PWR_CR PLS table as `BM_PWR_PLS_2V0` to `BM_PWR_PLS_2V9`; the firmware's own threshold is `BM_PWR_PLS_FW` (PLS 101, 2.84 V falling typical, DS8626 Table 19).
 - Backup domain contract: BKP8R holds the supervision breadcrumb and BKP9R the bench test flags (marker 0xBE in the top byte), and backup SRAM 0x400 to 0x4FF, the unused tail of the crash area after the 416-byte record, is a test area (`bm_bkp_map.h`). Repos 2 and 3 must not use these.

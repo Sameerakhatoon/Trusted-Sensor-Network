@@ -77,7 +77,7 @@ void bm_pwr_set_stop_trace(bm_pwr_trace_fn_t before_wfi, bm_pwr_trace_fn_t after
                            bm_pwr_trace_fn_t clocks_restored);
 
 /* PWR_CR PLS[2:0] PVD level selection, nominal levels as RM0090 names them
- * (RM0090 PWR chapter, "PWR power control register (PWR_CR)"). The real
+ * (RM0090 section 5.4.1, "PWR power control register (PWR_CR)", PLS[2:0]). The real
  * thresholds are in DS8626 Table 19 and sit above the nominal ones: PLS =
  * 101 falls at 2.84 V typical and 110 at 2.93 V (docs/hw/ds8626-values.md). */
 #define BM_PWR_PLS_2V0 0U
