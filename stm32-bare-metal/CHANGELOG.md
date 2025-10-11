@@ -2,6 +2,28 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [0.9.3]
+
+### Changed (check before moving a pin from 0.9.2)
+- `BM_PWR_PLS_2V9` now has RM0090's value for the 2.9 V level, 7 (it was 6, the 2.8 V level). `bm_pwr.h` carries the whole PWR_CR PLS table as `BM_PWR_PLS_2V0` to `BM_PWR_PLS_2V9`; the firmware's own threshold is `BM_PWR_PLS_FW` (PLS 101, 2.84 V falling typical, DS8626 Table 19).
+- Backup domain contract: BKP8R holds the supervision breadcrumb and BKP9R the bench test flags (marker 0xBE in the top byte), and backup SRAM 0x400 to 0x4FF, the unused tail of the crash area after the 416-byte record, is a test area (`bm_bkp_map.h`). Repos 2 and 3 must not use these.
+- GET_INFO appends `dbgmcu_cr` (4 bytes) at the end of its reply; the layout version stays 1 and earlier fields are unchanged.
+- ITM log records are COBS-framed and 0x00-delimited (they were raw bytes).
+- Coverage is measured on a new `host-cov` preset (the host tests without sanitizers) and `tools/coverage.sh` now fails the build when a file is below its BM-STD-04 threshold; the sanitizers keep running the whole suite in their own CI job.
+
+### Added
+- The RTOS fault hook (`bm_diag_set_fault_hook`) also runs on a failed `BM_ASSERT` and on the WWDG early wake-up, with the same API (frame NULL for an assert, exception number 16 for the WWDG).
+- A full crash ring keeps its newest 8 records: they are copied to RAM, the sector is erased and they are written back before the new record (ADR-005 records the power-cut trade-off). UT-FLT-04, FI-FLT-09 (host and bench), HIL-FLT-03 updated.
+- `bm_sup_lsi_calibrate()` measures the LSI at boot and applies it to the IWDG reload and the RTC prescaler (UT-WDG-03, UT-RTC-03).
+- The PVD is armed at boot (`bm_sup_pvd_enable()`); its handler sets a flag, flushes the log ring (`bm_log_flush()`) and inhibits new flash operations (`bm_flash_set_inhibit()`). UT-PWR-03.
+- Stop routes the accelerometer (PE1, EXTI 1) and UART RX (PA3, EXTI 3) wake lines through SYSCFG and EXTI and releases them after the wake; the LOWPOWER command programs the accelerometer's motion detector first. UT-PWR-04, RN-PWR-02, RN-PWR-03.
+- The 38 bench TEST_RUN commands the HIL suite calls (ids 29 to 66, `apps/test_agent/bench_cmds.c`), with host tests for parsing and dispatch and a check that the bmtool `TR` table matches the firmware enums.
+- Host tests for the timer, ADC, watchdog, RTC, GPIO, NVIC and EXTI drivers and for the error paths of the ring, the protocol and the BME280 driver; every file now meets its coverage gate.
+
+### Fixed
+- `bm_can_timing()` multiplied the bit rate by the prescaler in 32 bits, which wraps to zero at extreme rates and divided by zero (UT-CAN-05). The calculator moved into `drivers/can/bm_can_timing.c`.
+- The bmtool `TR` table listed five names the firmware never served and named id 19 `sleep` instead of `mpu_regions_ext`.
+
 ## [0.9.2]
 
 ### Fixed
