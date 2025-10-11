@@ -306,6 +306,115 @@ static void test_UT_CAN_04_error_states(void)
     TEST_ASSERT_EQUAL_UINT32(2U, st.recoveries);
 }
 
+static uint32_t s_hook_calls;
+static uint32_t s_hook_pending[8];
+static uint8_t s_hook_fifo;
+static uint32_t s_hook_fmp_at_call; /* FIFO 0 frames still pending when the hook ran */
+static void *s_hook_ctx;
+
+static void rx_hook(uint8_t fifo, uint32_t pending, void *ctx)
+{
+    if (s_hook_calls < 8U) {
+        s_hook_pending[s_hook_calls] = pending;
+    }
+    s_hook_calls++;
+    s_hook_fifo = fifo;
+    s_hook_ctx = ctx;
+    s_hook_fmp_at_call = bm_fake_get(RF0R) & BM_CAN_RFR_FMP_Msk;
+}
+
+static void rx_entry(uint32_t frames)
+{
+    s_rx_left = frames;
+    bm_fake_put(RF0R, (frames > 0U) ? 1U : 0U);
+    bm_fake_put(RIR0, 0x123UL << 21);
+    bm_fake_put(RDTR0, 1U | (1U << 8));
+    bm_can_rx_isr(0U);
+}
+
+/* UT-CAN-06 (BM-CAN-08, repo 3 RX hook): one call per RX interrupt entry,
+ * after every frame of the entry is in the ring and its FIFO slot released;
+ * pending counts the ring, or is BM_CAN_RXQ_LEN when frames were dropped in
+ * that entry; no hook, no call and the same behaviour; fmi maps back to the
+ * filter that matched, per FIFO. */
+static void test_UT_CAN_06_rx_hook(void)
+{
+    static const bm_can_filter_t f[4] = {{0x100U, 0x7FFU, false, 0U},
+                                         {0x200U, 0x7FFU, false, 1U},
+                                         {0x300U, 0x7FFU, false, 0U},
+                                         {0x400U, 0x7FFU, false, 1U}};
+    s_hook_calls = 0U;
+    static int ctx_tag;
+    bm_can_set_rx_hook(rx_hook, &ctx_tag);
+    TEST_ASSERT_EQUAL(BM_OK, bm_can_init(500000UL, BM_CAN_MODE_NORMAL, f, 4U));
+
+    /* fmi is numbered per FIFO in the order the filters were passed */
+    TEST_ASSERT_EQUAL_INT(0, bm_can_filter_index(0U, 0U));
+    TEST_ASSERT_EQUAL_INT(2, bm_can_filter_index(0U, 1U));
+    TEST_ASSERT_EQUAL_INT(1, bm_can_filter_index(1U, 0U));
+    TEST_ASSERT_EQUAL_INT(3, bm_can_filter_index(1U, 1U));
+    TEST_ASSERT_EQUAL_INT(-1, bm_can_filter_index(1U, 2U));
+    TEST_ASSERT_EQUAL_INT(-1, bm_can_filter_index(0U, 2U));
+
+    /* three frames in one entry: one call, after all three are in the ring */
+    rx_entry(3U);
+    TEST_ASSERT_EQUAL_UINT32(1U, s_hook_calls);
+    TEST_ASSERT_EQUAL_UINT32(3U, s_hook_pending[0]);
+    TEST_ASSERT_EQUAL_UINT8(0U, s_hook_fifo);
+    TEST_ASSERT_EQUAL_PTR(&ctx_tag, s_hook_ctx);
+    TEST_ASSERT_EQUAL_UINT32(0U, s_hook_fmp_at_call); /* every slot released first */
+
+    /* the frames the hook announced are there, with FIFO and fmi */
+    bm_can_frame_t got;
+    uint8_t fmi = 0xFFU;
+    uint8_t fifo = 0xFFU;
+    TEST_ASSERT_TRUE(bm_can_receive_ex(&got, &fmi, &fifo));
+    TEST_ASSERT_EQUAL_UINT32(0x123U, got.id);
+    TEST_ASSERT_EQUAL_UINT8(1U, fmi);
+    TEST_ASSERT_EQUAL_UINT8(0U, fifo);
+    TEST_ASSERT_EQUAL_INT(2, bm_can_filter_index(fifo, fmi));
+    TEST_ASSERT_EQUAL_UINT32(1U, s_hook_calls); /* receiving never calls the hook */
+
+    /* an entry with nothing new still calls once, with the current count */
+    rx_entry(0U);
+    TEST_ASSERT_EQUAL_UINT32(2U, s_hook_calls);
+    TEST_ASSERT_EQUAL_UINT32(2U, s_hook_pending[1]);
+
+    /* fill the ring: 62 more fit, 8 are dropped in this entry */
+    rx_entry(70U);
+    TEST_ASSERT_EQUAL_UINT32(3U, s_hook_calls);
+    TEST_ASSERT_EQUAL_UINT32(BM_CAN_RXQ_LEN, s_hook_pending[2]);
+    bm_can_stats_t st;
+    bm_can_get_stats(&st);
+    TEST_ASSERT_EQUAL_UINT32(8U, st.rx_dropped);
+
+    /* drain two; an entry with one frame, no drop: the plain count again */
+    TEST_ASSERT_TRUE(bm_can_receive(&got, NULL));
+    TEST_ASSERT_TRUE(bm_can_receive(&got, NULL));
+    rx_entry(1U);
+    TEST_ASSERT_EQUAL_UINT32(4U, s_hook_calls);
+    TEST_ASSERT_EQUAL_UINT32(BM_CAN_RXQ_LEN - 1U, s_hook_pending[3]);
+
+    /* a hardware overrun alone only counts fifo_overruns */
+    bm_fake_put(RF0R, BM_CAN_RFR_FOVR);
+    bm_can_rx_isr(0U);
+    bm_can_get_stats(&st);
+    TEST_ASSERT_EQUAL_UINT32(1U, st.fifo_overruns);
+    TEST_ASSERT_EQUAL_UINT32(8U, st.rx_dropped);
+    TEST_ASSERT_EQUAL_UINT32(BM_CAN_RXQ_LEN - 1U, s_hook_pending[4]);
+
+    /* NULL disables it; the driver behaves as without a hook */
+    bm_can_set_rx_hook(NULL, NULL);
+    TEST_ASSERT_EQUAL(BM_OK, bm_can_init(500000UL, BM_CAN_MODE_NORMAL, f, 4U));
+    const uint32_t calls = s_hook_calls;
+    rx_entry(2U);
+    TEST_ASSERT_EQUAL_UINT32(calls, s_hook_calls);
+    bm_can_get_stats(&st);
+    TEST_ASSERT_EQUAL_UINT32(2U, st.rx_fifo[0]);
+    TEST_ASSERT_TRUE(bm_can_receive(&got, &fmi));
+    TEST_ASSERT_EQUAL_UINT8(1U, fmi);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -314,5 +423,6 @@ int main(void)
     RUN_TEST(test_UT_CAN_02_init_image);
     RUN_TEST(test_UT_CAN_03_queues);
     RUN_TEST(test_UT_CAN_04_error_states);
+    RUN_TEST(test_UT_CAN_06_rx_hook);
     return UNITY_END();
 }

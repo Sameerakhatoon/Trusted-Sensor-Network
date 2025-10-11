@@ -92,7 +92,38 @@ bm_err_t bm_can_init(uint32_t bitrate, bm_can_mode_t mode, const bm_can_filter_t
  * back-off; call before bm_can_init(). */
 void bm_can_set_auto_bus_off(bool abom);
 bm_err_t bm_can_send(const bm_can_frame_t *f) BM_MUST_CHECK; /* queued, never blocks */
+
+/* Received frames: *fmi is the hardware filter match index from RDTR (RM0090
+ * bxCAN "Filter match index"). bm_can_init() puts filters[i] in bank i, one
+ * 32-bit mask filter per bank, and bxCAN numbers filters separately for each
+ * FIFO, in bank order. So fmi is the position of the matching filter among
+ * the filters passed with the same .fifo, counted from 0 in the order they
+ * were passed: equal to the index in the filters array only when every
+ * filter targets the same FIFO. bm_can_receive_ex() also returns the FIFO,
+ * and bm_can_filter_index() maps (fifo, fmi) back to the array index. */
 bool bm_can_receive(bm_can_frame_t *f, uint8_t *fmi);
+bool bm_can_receive_ex(bm_can_frame_t *f, uint8_t *fmi, uint8_t *fifo);
+/* Index into the filters passed to bm_can_init() for a (fifo, fmi) pair, or
+ * -1 when no such filter was configured. */
+int bm_can_filter_index(uint8_t fifo, uint8_t fmi);
+
+/* RX hook for an RTOS (repo 3). bm_can_rx_isr() calls it once per entry of
+ * the CAN1 RX0 or RX1 interrupt, in interrupt context, after every frame of
+ * that entry has been copied into the software ring and the ring head has
+ * been published (data memory barrier before the head store). fifo is 0 or
+ * 1; pending is the number of frames in the ring after this entry, or
+ * BM_CAN_RXQ_LEN when the ring was full and frames were dropped during this
+ * entry (rx_dropped went up). A hardware FIFO overrun (FOVR) only counts
+ * fifo_overruns. Never called from bm_can_receive() or with interrupts
+ * globally disabled. Register it before bm_can_init(); NULL disables it.
+ * With no hook set the driver behaves as before.
+ *
+ * Priority: CAN1 RX0 and RX1 run at BM_PRIO_CAN1_RX, level 6 (irq_prio.h).
+ * A hook that calls FreeRTOS FromISR APIs needs its interrupt at level 5
+ * or numerically higher, so that it is masked by BASEPRI 0x50
+ * (configMAX_SYSCALL_INTERRUPT_PRIORITY = 5 << 4); level 6 qualifies. */
+typedef void (*bm_can_rx_hook_t)(uint8_t fifo, uint32_t pending, void *ctx);
+void bm_can_set_rx_hook(bm_can_rx_hook_t hook, void *ctx);
 bm_can_state_t bm_can_state(void);
 void bm_can_get_stats(bm_can_stats_t *out);
 /* 1 ms tick: bus-off back-off and recovery. */

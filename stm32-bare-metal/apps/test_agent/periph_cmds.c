@@ -37,6 +37,23 @@ extern uint8_t g_bm_app_acc_type;
 extern uint8_t g_bm_app_rtc_src;
 
 static const acc_ops_t *s_acc;
+
+/* CAN RX hook as an RTOS would register it (repo 3): count the calls and
+ * keep the pending counts, reported by TEST_RUN can_rx_hook. */
+static volatile uint32_t s_can_hook_calls;
+static volatile uint32_t s_can_hook_last;
+static volatile uint32_t s_can_hook_max;
+
+static void can_rx_hook(uint8_t fifo, uint32_t pending, void *ctx)
+{
+    (void)fifo;
+    (void)ctx;
+    s_can_hook_calls++;
+    s_can_hook_last = pending;
+    if (pending > s_can_hook_max) {
+        s_can_hook_max = pending;
+    }
+}
 /* Motion wake threshold for LOWPOWER with the accelerometer source: a light
  * tap on the board (HIL-PWR-03 step 2). */
 #define MOTION_WAKE_MG 250U
@@ -110,6 +127,7 @@ void bm_periph_init(void)
     bm_ignore(bm_gpio_config(bm_board_pin(BM_PIN_CAN1_RX)));
     bm_ignore(bm_gpio_config(bm_board_pin(BM_PIN_CAN1_TX)));
     static const bm_can_filter_t all[2] = {{0U, 0U, false, 0U}, {0U, 0U, true, 1U}};
+    bm_can_set_rx_hook(can_rx_hook, NULL); /* before bm_can_init */
     const bm_err_t cerr = bm_can_init(500000U, BM_CAN_MODE_NORMAL, all, 2U);
     BM_LOG(BM_LOG_INFO, "can init %d", (int32_t)cerr);
 
@@ -537,6 +555,12 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
         *rl = 4U;
         return BM_OK;
     }
+    case BM_TR_CAN_RX_HOOK:
+        bm_put_le32(r, s_can_hook_calls);
+        bm_put_le32(&r[4], s_can_hook_last);
+        bm_put_le32(&r[8], s_can_hook_max);
+        *rl = 12U;
+        return BM_OK;
     case BM_TR_LSI: {
         uint32_t hz = 0U;
         const bm_err_t err = bm_lsi_measure(&hz);

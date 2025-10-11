@@ -17,8 +17,13 @@ static volatile uint32_t s_txq_head;
 static volatile uint32_t s_txq_tail;
 static bm_can_frame_t s_rxq[BM_CAN_RXQ_LEN];
 static uint8_t s_rxq_fmi[BM_CAN_RXQ_LEN];
+static uint8_t s_rxq_fifo[BM_CAN_RXQ_LEN];
 static volatile uint32_t s_rxq_head;
 static volatile uint32_t s_rxq_tail;
+static bm_can_rx_hook_t s_rx_hook;
+static void *s_rx_hook_ctx;
+static uint16_t s_filter_fifo1; /* bit i: filters[i] targets FIFO 1 */
+static uint8_t s_n_filters;
 static bm_can_stats_t s_stats;
 static volatile bm_can_state_t s_state;
 static volatile bool s_bus_off;
@@ -144,6 +149,8 @@ bm_err_t bm_can_init(uint32_t bitrate, bm_can_mode_t mode, const bm_can_filter_t
         }
         fa |= BM_BIT(i);
     }
+    s_filter_fifo1 = (uint16_t)ffa;
+    s_n_filters = (uint8_t)n_filters;
     BM_WR(BM_CAN1->FM1R, 0U); /* mask mode */
     BM_WR(BM_CAN1->FS1R, fs); /* 32-bit scale */
     BM_WR(BM_CAN1->FFA1R, ffa);
@@ -258,6 +265,7 @@ void bm_can_rx_isr(uint8_t fifo)
     volatile uint32_t *rfr = (fifo == 0U) ? &BM_CAN1->RF0R : &BM_CAN1->RF1R;
     bm_can_rxfifo_t *rx = &BM_CAN1->RX[fifo & 1U];
     uint32_t r = bm_reg_read(rfr);
+    bool dropped = false;
     if ((r & BM_CAN_RFR_FOVR) != 0U) {
         s_stats.fifo_overruns++;
         bm_reg_write(rfr, BM_CAN_RFR_FOVR);
@@ -282,16 +290,30 @@ void bm_can_rx_isr(uint8_t fifo)
                 f->data[4U + k] = (uint8_t)(hi >> (8U * k));
             }
             s_rxq_fmi[s_rxq_head % BM_CAN_RXQ_LEN] = (uint8_t)((rdtr >> 8) & 0xFFU);
+            s_rxq_fifo[s_rxq_head % BM_CAN_RXQ_LEN] = (uint8_t)(fifo & 1U);
+            bm_dmb(); /* the frame is complete before the head says so */
             s_rxq_head++;
             s_stats.rx_fifo[fifo & 1U]++;
         } else {
             s_stats.rx_dropped++;
+            dropped = true;
         }
         bm_reg_write(rfr, BM_CAN_RFR_RFOM); /* release the FIFO slot */
     }
+    if (s_rx_hook != NULL) {
+        bm_dmb(); /* the head store is visible before the hook runs */
+        const uint32_t pending = dropped ? BM_CAN_RXQ_LEN : (s_rxq_head - s_rxq_tail);
+        s_rx_hook((uint8_t)(fifo & 1U), pending, s_rx_hook_ctx);
+    }
 }
 
-bool bm_can_receive(bm_can_frame_t *f, uint8_t *fmi)
+void bm_can_set_rx_hook(bm_can_rx_hook_t hook, void *ctx)
+{
+    s_rx_hook_ctx = ctx;
+    s_rx_hook = hook;
+}
+
+bool bm_can_receive_ex(bm_can_frame_t *f, uint8_t *fmi, uint8_t *fifo)
 {
     if (s_rxq_tail == s_rxq_head) {
         return false;
@@ -301,9 +323,32 @@ bool bm_can_receive(bm_can_frame_t *f, uint8_t *fmi)
     if (fmi != NULL) {
         *fmi = s_rxq_fmi[i];
     }
+    if (fifo != NULL) {
+        *fifo = s_rxq_fifo[i];
+    }
     bm_dmb();
     s_rxq_tail++;
     return true;
+}
+
+bool bm_can_receive(bm_can_frame_t *f, uint8_t *fmi)
+{
+    return bm_can_receive_ex(f, fmi, NULL);
+}
+
+int bm_can_filter_index(uint8_t fifo, uint8_t fmi)
+{
+    uint32_t n = 0U;
+    for (uint32_t i = 0U; i < s_n_filters; i++) {
+        const uint8_t f = ((s_filter_fifo1 & BM_BIT(i)) != 0U) ? 1U : 0U;
+        if (f == (fifo & 1U)) {
+            if (n == fmi) {
+                return (int)i;
+            }
+            n++;
+        }
+    }
+    return -1;
 }
 
 void bm_can_sce_isr(void)

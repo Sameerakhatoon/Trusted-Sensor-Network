@@ -22,6 +22,7 @@ enum {
     BM_TR_WWDG = 22,
     BM_TR_CAN_SEND_MANY = 25,
     BM_TR_LSI = 28,
+    BM_TR_CAN_RX_HOOK = 67, /* RX hook calls, last and largest pending */
 };
 
 extern const bm_proto_cmd_t g_bm_periph_cmds[];

@@ -32,6 +32,25 @@ RN-CAN-01 Silent Loopback Self-Test Through The Filter Banks
     ${s}=    Get Stats
     Should Be Equal As Integers    ${s}[${6}][11]    0    error state active
 
+RN-CAN-03 RX Hook Runs After Frames Reach The Ring
+    [Documentation]    BM-CAN-08 (repo 3 RX hook): the test agent registers a counting hook before
+    ...                bm_can_init. The silent loopback self-test receives its frames through the
+    ...                CAN1 RX interrupts, so the hook runs at least once per received frame batch,
+    ...                in interrupt context, with a pending count that never exceeds the 64-frame
+    ...                ring. Hook order, the drop path and the NULL hook are host tests (UT-CAN-06).
+    [Setup]    Start Node And Connect
+    [Teardown]    Stop Node
+    ${before}=    Run On Target Test    can_rx_hook
+    ${calls0}=    Evaluate    int.from_bytes(bytes.fromhex('${before}')[0:4], 'little')
+    ${r}=    Run On Target Test    can_selftest    timeout=20    expect=${EMPTY}
+    ${frames_ok}=    Evaluate    int('${r}'[0:2], 16)
+    ${after}=    Run On Target Test    can_rx_hook
+    ${calls}=    Evaluate    int.from_bytes(bytes.fromhex('${after}')[0:4], 'little')
+    ${maxp}=    Evaluate    int.from_bytes(bytes.fromhex('${after}')[8:12], 'little')
+    Should Be True    ${calls} > ${calls0}    hook calls ${calls0} then ${calls}
+    Should Be True    ${calls} - ${calls0} >= 1 and ${frames_ok} >= 2    frames ${frames_ok}
+    Should Be True    1 <= ${maxp} <= 64    largest pending ${maxp}
+
 RN-CAN-02 Two Machines Exchange 1000 Frames Each Way In Order
     [Documentation]    BM-CAN-07, BM-CAN-08, ADR-008: frames sent through the 32-frame queue and
     ...                three mailboxes (TXFP = 1) arrive at the other node complete and in order.
