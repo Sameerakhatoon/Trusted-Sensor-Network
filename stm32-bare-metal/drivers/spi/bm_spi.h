@@ -28,7 +28,9 @@
 #include "bm_pins.h"
 
 #define BM_SPI_POLL_MAX 8U
-#define BM_SPI_DMA_MAX  64U
+/* Largest transfer: the accelerometer's FIFO burst of 31 samples is 187
+ * bytes (BM-ACC-07). The DMA bounce buffers are this size each. */
+#define BM_SPI_DMA_MAX 192U
 
 typedef struct {
     bm_port_t cs_port;
