@@ -3,15 +3,52 @@
 
 #include <string.h>
 
+/* LIS3DSH bit values (register comments in bm_acc.h). */
+#define LIS3DSH_CTRL3_DR_EN   0x80U
+#define LIS3DSH_CTRL3_IEA     0x40U
+#define LIS3DSH_CTRL3_INT2_EN 0x10U
+#define LIS3DSH_CTRL3_INT1_EN 0x08U
+#define LIS3DSH_CTRL6_FIFO_EN 0x40U
+#define LIS3DSH_CTRL6_WTM_EN  0x20U
+#define LIS3DSH_CTRL6_ADD_INC 0x10U
+#define LIS3DSH_CTRL6_P1_WTM  0x04U
+#define LIS3DSH_FIFO_BYPASS   0x00U /* FMODE 000 */
+#define LIS3DSH_FIFO_STREAM   0x40U /* FMODE 010 */
+#define LIS3DSH_FIFO_SRC_WTM  0x80U
+#define LIS3DSH_FIFO_SRC_OVRN 0x40U
+
+#define DRDY_BURST_LEN 7U /* address byte and OUT_X_L to OUT_Z_H */
+
+/* What INT1 (PE0) carries; one source at a time (bm_acc.h). */
+enum { INT1_OFF = 0U, INT1_DRDY = 1U, INT1_FIFO = 2U };
+
 static const bm_acc_bus_t *s_bus;
 static bm_acc_type_t s_type;
 static bm_acc_cb_t s_cb;
 static void *s_cb_ctx;
 static bm_acc_stats_t s_stats;
 static uint32_t s_last_sample_ms;
-static bool s_drdy_enabled;
-static uint8_t s_burst_tx[7];
-static uint8_t s_burst_rx[7];
+/* Read by the INT1 path and the burst completion. Written only from thread
+ * context, set to INT1_OFF before any other FIFO or data-ready setting
+ * changes and to the new mode after the part is configured. */
+static volatile uint8_t s_int1;
+static bool s_wake_on; /* LIS3DSH INT2 motion wake programmed */
+static bool s_fifo_hw; /* LIS3DSH FIFO may be enabled in the part */
+static uint16_t s_odr_hz = 100U;
+static bm_acc_fifo_cb_t volatile s_fifo_cb;
+static void *volatile s_fifo_ctx;
+static volatile uint8_t s_wtm;
+/* The burst in flight: the mode it was started for, its sample count and the
+ * OVRN flag read at the watermark. */
+static uint8_t s_burst_mode;
+static uint8_t s_burst_n;
+static uint8_t s_burst_ovrn;
+/* One buffer pair for both bursts. The SPI driver copies through its own DMA
+ * buffers (bm_spi.c), so these need not be in DMA-reachable RAM. */
+static uint8_t s_burst_tx[BM_ACC_FIFO_BURST_MAX];
+static uint8_t s_burst_rx[BM_ACC_FIFO_BURST_MAX];
+static int16_t s_fifo_mg[BM_ACC_FIFO_WTM_MAX][3];
+_Static_assert(sizeof s_burst_rx >= (1U + (6U * BM_ACC_FIFO_WTM_MAX)), "a full watermark burst fits the buffer");
 
 void bm_acc_set_bus(const bm_acc_bus_t *bus)
 {
@@ -60,18 +97,56 @@ static bm_err_t read_regs(uint8_t reg, uint8_t *out, size_t n)
 
 /* ---- LIS3DSH ---- */
 
+/* CTRL_REG3 for an INT1 mode: IEA (active high) and INT1_EN as before this
+ * mode existed, DR_EN only in data-ready mode, INT2_EN once the motion wake
+ * is programmed. Data ready 0xC8, FIFO 0x48 (the FIFO watermark reaches INT1
+ * through CTRL_REG6 P1_WTM instead). */
+static uint8_t lis3dsh_ctrl3(uint8_t mode)
+{
+    uint8_t v = (uint8_t)(LIS3DSH_CTRL3_IEA | LIS3DSH_CTRL3_INT1_EN);
+    if (mode == INT1_DRDY) {
+        v |= LIS3DSH_CTRL3_DR_EN;
+    }
+    if (s_wake_on) {
+        v |= LIS3DSH_CTRL3_INT2_EN;
+    }
+    return v;
+}
+
+/* CTRL_REG6: ADD_INC always (0x10); in FIFO mode also FIFO_EN, WTM_EN and
+ * P1_WTM, the watermark interrupt on INT1 (0x74). Check WTM_EN against the
+ * datasheet and AN3393: if it also limits the FIFO depth to the watermark,
+ * an unserviced watermark overruns after watermark + 1 samples, not 32. */
+static uint8_t lis3dsh_ctrl6(uint8_t mode)
+{
+    uint8_t v = LIS3DSH_CTRL6_ADD_INC;
+    if (mode == INT1_FIFO) {
+        v |= (uint8_t)(LIS3DSH_CTRL6_FIFO_EN | LIS3DSH_CTRL6_WTM_EN | LIS3DSH_CTRL6_P1_WTM);
+    }
+    return v;
+}
+
 static bm_err_t lis3dsh_init(uint16_t odr_hz, uint8_t range_g)
 {
-    if ((odr_hz != 100U) || (range_g != 2U)) {
-        return BM_ERR_BADARG; /* only the configuration BM-ACC-03 asks for */
+    uint8_t ctrl4;
+    if ((odr_hz == 100U) && (range_g == 2U)) {
+        ctrl4 = 0x6FU; /* ODR 0110 (100 Hz), BDU, Z, Y, X enabled (BM-ACC-03) */
+    } else if ((odr_hz == 400U) && (range_g == 2U)) {
+        ctrl4 = 0x7FU; /* ODR 0111 (400 Hz), BDU, Z, Y, X enabled (BM-ACC-07) */
+    } else {
+        return BM_ERR_BADARG; /* only the configurations BM-ACC-03 and BM-ACC-07 ask for */
     }
-    /* ODR 100 Hz (0110), BDU, Z, Y, X enabled. */
-    bm_err_t err = write_reg(LIS3DSH_CTRL_REG4, 0x6FU);
+    bm_err_t err = write_reg(LIS3DSH_CTRL_REG4, ctrl4);
     if (err == BM_OK) {
-        err = write_reg(LIS3DSH_CTRL_REG5, 0x00U); /* +/-2 g, 800 Hz anti-alias */
+        /* +/-2 g, 800 Hz anti-alias at both rates, as before 400 Hz existed. */
+        err = write_reg(LIS3DSH_CTRL_REG5, 0x00U);
     }
     if (err == BM_OK) {
-        err = write_reg(LIS3DSH_CTRL_REG6, 0x10U); /* ADD_INC: address auto-increment */
+        /* ADD_INC: address auto-increment; the FIFO bits stay set in FIFO mode. */
+        err = write_reg(LIS3DSH_CTRL_REG6, lis3dsh_ctrl6(s_int1));
+    }
+    if (err == BM_OK) {
+        s_odr_hz = odr_hz;
     }
     return err;
 }
@@ -94,13 +169,69 @@ static bm_err_t lis3dsh_read(int16_t out[3])
     return err;
 }
 
+/* FIFO off in the part: CTRL_REG6 back to ADD_INC only (FIFO_EN, WTM_EN and
+ * P1_WTM clear), then bypass mode, which also empties the FIFO. */
+static bm_err_t lis3dsh_fifo_off(void)
+{
+    bm_err_t err = BM_OK;
+    if (s_fifo_hw) {
+        err = write_reg(LIS3DSH_CTRL_REG6, lis3dsh_ctrl6(INT1_OFF));
+        if (err == BM_OK) {
+            err = write_reg(LIS3DSH_FIFO_CTRL, LIS3DSH_FIFO_BYPASS);
+        }
+        if (err == BM_OK) {
+            s_fifo_hw = false;
+        }
+    }
+    return err;
+}
+
 static bm_err_t lis3dsh_drdy(bm_acc_cb_t cb, void *ctx)
 {
+    s_int1 = INT1_OFF; /* INT1 ignored until data ready is set up */
     s_cb = cb;
     s_cb_ctx = ctx;
-    s_drdy_enabled = true;
-    /* DR_EN, IEA (active high), INT1_EN: data ready on INT1 (PE0). */
-    return write_reg(LIS3DSH_CTRL_REG3, 0xC8U);
+    bm_err_t err = lis3dsh_fifo_off();
+    if (err == BM_OK) {
+        /* DR_EN, IEA (active high), INT1_EN: data ready on INT1 (PE0). */
+        err = write_reg(LIS3DSH_CTRL_REG3, lis3dsh_ctrl3(INT1_DRDY));
+    }
+    if (err == BM_OK) {
+        s_int1 = INT1_DRDY;
+    }
+    return err;
+}
+
+static bm_err_t lis3dsh_fifo(uint8_t watermark, bm_acc_fifo_cb_t cb, void *ctx)
+{
+    if ((watermark == 0U) || (watermark > BM_ACC_FIFO_WTM_MAX)) {
+        return BM_ERR_BADARG;
+    }
+    s_int1 = INT1_OFF; /* INT1 ignored until the FIFO is set up */
+    s_fifo_cb = cb;
+    s_fifo_ctx = ctx;
+    s_wtm = watermark;
+    /* Data ready off first (DR_EN clear, IEA and INT1_EN kept), so INT1 has
+     * no source while the FIFO is set up. */
+    bm_err_t err = write_reg(LIS3DSH_CTRL_REG3, lis3dsh_ctrl3(INT1_FIFO));
+    if (err == BM_OK) {
+        /* Bypass empties the FIFO, so the first watermark counts only
+         * samples taken in stream mode (check against the datasheet). */
+        s_fifo_hw = true;
+        err = write_reg(LIS3DSH_FIFO_CTRL, LIS3DSH_FIFO_BYPASS);
+    }
+    if (err == BM_OK) {
+        err = write_reg(LIS3DSH_CTRL_REG6, lis3dsh_ctrl6(INT1_FIFO));
+    }
+    if (err == BM_OK) {
+        /* Stream mode: when full, the oldest sample is overwritten and
+         * FIFO_SRC OVRN_FIFO is set. WTMP = watermark. */
+        err = write_reg(LIS3DSH_FIFO_CTRL, (uint8_t)(LIS3DSH_FIFO_STREAM | watermark));
+    }
+    if (err == BM_OK) {
+        s_int1 = INT1_FIFO;
+    }
+    return err;
 }
 
 static bm_err_t lis3dsh_wake(uint16_t threshold_mg)
@@ -131,17 +262,23 @@ static bm_err_t lis3dsh_wake(uint16_t threshold_mg)
         err = write_reg(LIS3DSH_CTRL_REG1, 0x09U); /* SM1_PIN (INT2), SM1_EN */
     }
     if (err == BM_OK) {
-        err = write_reg(LIS3DSH_CTRL_REG3, 0x58U | (s_drdy_enabled ? 0x80U : 0U)); /* IEA, IEL, INT2_EN, INT1_EN */
+        /* IEA, INT2_EN, INT1_EN, and DR_EN in data-ready mode: 0x58 or 0xD8. */
+        s_wake_on = true;
+        err = write_reg(LIS3DSH_CTRL_REG3, lis3dsh_ctrl3(s_int1));
     }
     return err;
 }
 
-static const acc_ops_t s_lis3dsh = {lis3dsh_init, lis3dsh_read, lis3dsh_drdy, lis3dsh_wake, "LIS3DSH"};
+static const acc_ops_t s_lis3dsh = {lis3dsh_init, lis3dsh_read, lis3dsh_drdy, lis3dsh_wake, lis3dsh_fifo, "LIS3DSH"};
 
 /* ---- LIS302DL ---- */
 
 static bm_err_t lis302dl_init(uint16_t odr_hz, uint8_t range_g)
 {
+    /* The part offers 100 Hz (DR = 0) and 400 Hz (DR = 1, CTRL_REG1 0xC7;
+     * LIS302DL datasheet CTRL_REG1). 400 Hz is not offered here: the part
+     * has no FIFO, so it would mean 400 data-ready interrupts a second, and
+     * BM-ACC-07 asks for 400 Hz only together with the FIFO. */
     if ((odr_hz != 100U) || (range_g != 2U)) {
         return BM_ERR_BADARG;
     }
@@ -166,8 +303,11 @@ static bm_err_t lis302dl_drdy(bm_acc_cb_t cb, void *ctx)
 {
     s_cb = cb;
     s_cb_ctx = ctx;
-    s_drdy_enabled = true;
-    return write_reg(LIS302DL_CTRL_REG3, 0x04U); /* I1CFG = 100: data ready on INT1 */
+    const bm_err_t err = write_reg(LIS302DL_CTRL_REG3, 0x04U); /* I1CFG = 100: data ready on INT1 */
+    if (err == BM_OK) {
+        s_int1 = INT1_DRDY;
+    }
+    return err;
 }
 
 static bm_err_t lis302dl_wake(uint16_t threshold_mg)
@@ -181,17 +321,30 @@ static bm_err_t lis302dl_wake(uint16_t threshold_mg)
         err = write_reg(LIS302DL_FF_WU_CFG_1, 0x2AU); /* XHIE, YHIE, ZHIE, OR combination */
     }
     if (err == BM_OK) {
-        err = write_reg(LIS302DL_CTRL_REG3, (uint8_t)(0x08U | (s_drdy_enabled ? 0x04U : 0U))); /* FF_WU_1 on INT2 */
+        err = write_reg(LIS302DL_CTRL_REG3,
+                        (uint8_t)(0x08U | ((s_int1 == INT1_DRDY) ? 0x04U : 0U))); /* FF_WU_1 on INT2 */
     }
     return err;
 }
 
-static const acc_ops_t s_lis302dl = {lis302dl_init, lis302dl_read, lis302dl_drdy, lis302dl_wake, "LIS302DL"};
+static bm_err_t lis302dl_fifo(uint8_t watermark, bm_acc_fifo_cb_t cb, void *ctx)
+{
+    (void)watermark;
+    (void)cb;
+    (void)ctx;
+    return BM_ERR_UNSUPPORTED; /* no FIFO in the LIS302DL register map */
+}
+
+static const acc_ops_t s_lis302dl = {lis302dl_init, lis302dl_read, lis302dl_drdy,
+                                     lis302dl_wake, lis302dl_fifo, "LIS302DL"};
 
 const acc_ops_t *bm_acc_probe(uint8_t *raw_id)
 {
     uint8_t id = 0U;
     s_type = BM_ACC_NONE;
+    /* A new backend starts with no INT1 source and no motion wake. */
+    s_int1 = INT1_OFF;
+    s_wake_on = false;
     if ((s_bus == NULL) || (read_regs(BM_ACC_REG_WHO_AM_I, &id, 1U) != BM_OK)) {
         return NULL;
     }
@@ -211,13 +364,8 @@ const acc_ops_t *bm_acc_probe(uint8_t *raw_id)
     return NULL;
 }
 
-static void burst_done(bm_err_t st, void *ctx)
+static void drdy_deliver(void)
 {
-    (void)ctx;
-    if (st != BM_OK) {
-        s_stats.bus_errors++;
-        return;
-    }
     int16_t mg[3];
     if (s_type == BM_ACC_LIS3DSH) {
         lis3dsh_convert(&s_burst_rx[1], mg);
@@ -232,27 +380,106 @@ static void burst_done(bm_err_t st, void *ctx)
     }
 }
 
+static void fifo_deliver(void)
+{
+    const uint8_t n = s_burst_n;
+    for (uint32_t i = 0U; i < n; i++) {
+        lis3dsh_convert(&s_burst_rx[1U + (6U * i)], s_fifo_mg[i]);
+    }
+    s_stats.samples += n;
+    s_stats.fifo_bursts++;
+    if (s_burst_ovrn != 0U) {
+        s_stats.fifo_overruns++;
+    }
+    const bm_acc_fifo_cb_t cb = s_fifo_cb;
+    if (cb != NULL) {
+        cb((const int16_t(*)[3])s_fifo_mg, n, s_burst_ovrn, s_fifo_ctx);
+    }
+}
+
+static void burst_done(bm_err_t st, void *ctx)
+{
+    (void)ctx;
+    if (st != BM_OK) {
+        s_stats.bus_errors++;
+        return;
+    }
+    if (s_burst_mode != s_int1) {
+        return; /* the INT1 mode changed while the burst ran: dropped */
+    }
+    if (s_burst_mode == INT1_FIFO) {
+        fifo_deliver();
+    } else {
+        drdy_deliver();
+    }
+}
+
+static void start_burst(size_t len)
+{
+    if (s_bus->xfer_async != NULL) {
+        if (s_bus->xfer_async(s_burst_tx, s_burst_rx, len, burst_done, NULL) != BM_OK) {
+            s_stats.bus_errors++;
+        }
+    } else {
+        burst_done(s_bus->xfer(s_burst_tx, s_burst_rx, len), NULL);
+    }
+}
+
+/* FIFO watermark (BM-ACC-07): FIFO_SRC first, for OVRN and to skip an INT1
+ * that is not a watermark, then one burst of watermark x 6 bytes from
+ * OUT_X_L. With FIFO_EN and ADD_INC the address wraps from OUT_Z_H (0x2D)
+ * back to OUT_X_L and each wrap pops the next sample, so one burst reads
+ * consecutive samples (LIS3DSH datasheet FIFO description; check against the
+ * datasheet). */
+static void fifo_on_int1(void)
+{
+    uint8_t src = 0U;
+    if (read_regs(LIS3DSH_FIFO_SRC, &src, 1U) != BM_OK) {
+        return; /* counted as a bus error; the stall check retries */
+    }
+    if ((src & LIS3DSH_FIFO_SRC_WTM) == 0U) {
+        s_stats.fifo_skipped++;
+        return;
+    }
+    const uint8_t n = s_wtm;
+    const size_t len = 1U + (6U * (size_t)n);
+    (void)memset(s_burst_tx, 0, len);
+    s_burst_tx[0] = (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L);
+    s_burst_mode = INT1_FIFO;
+    s_burst_n = n;
+    s_burst_ovrn = ((src & LIS3DSH_FIFO_SRC_OVRN) != 0U) ? 1U : 0U;
+    start_burst(len);
+}
+
+static void drdy_on_int1(void)
+{
+    (void)memset(s_burst_tx, 0, DRDY_BURST_LEN);
+    s_burst_tx[0] = (s_type == BM_ACC_LIS3DSH) ? (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L)
+                                               : (uint8_t)(BM_ACC_READ | BM_ACC_LIS302DL_MULTI | 0x28U);
+    s_burst_mode = INT1_DRDY;
+    start_burst(DRDY_BURST_LEN);
+}
+
 void bm_acc_on_drdy(void)
 {
     if ((s_bus == NULL) || (s_type == BM_ACC_NONE) || (s_type == BM_ACC_UNKNOWN)) {
         return;
     }
-    (void)memset(s_burst_tx, 0, sizeof s_burst_tx);
-    s_burst_tx[0] = (s_type == BM_ACC_LIS3DSH) ? (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L)
-                                               : (uint8_t)(BM_ACC_READ | BM_ACC_LIS302DL_MULTI | 0x28U);
-    if (s_bus->xfer_async != NULL) {
-        if (s_bus->xfer_async(s_burst_tx, s_burst_rx, sizeof s_burst_tx, burst_done, NULL) != BM_OK) {
-            s_stats.bus_errors++;
-        }
+    const uint8_t mode = s_int1;
+    if (mode == INT1_FIFO) {
+        fifo_on_int1();
+    } else if (mode == INT1_DRDY) {
+        drdy_on_int1();
     } else {
-        burst_done(s_bus->xfer(s_burst_tx, s_burst_rx, sizeof s_burst_tx), NULL);
+        /* no INT1 source enabled */
     }
 }
 
 void bm_acc_poll(uint32_t now_ms)
 {
     static uint32_t last_count;
-    if (!s_drdy_enabled) {
+    const uint8_t mode = s_int1;
+    if (mode == INT1_OFF) {
         return;
     }
     if (s_stats.samples != last_count) {
@@ -260,9 +487,15 @@ void bm_acc_poll(uint32_t now_ms)
         s_last_sample_ms = now_ms;
         return;
     }
-    if ((now_ms - s_last_sample_ms) >= 50U) {
-        /* Data ready stuck high on an edge-triggered line: reading the
-         * outputs clears it so the next edge can come (section 6.12). */
+    uint32_t limit = 50U;
+    if (mode == INT1_FIFO) {
+        limit += ((uint32_t)s_wtm * 1000U) / s_odr_hz; /* one watermark period */
+    }
+    if ((now_ms - s_last_sample_ms) >= limit) {
+        /* An INT1 edge was missed on the edge-triggered line: data ready stays
+         * high until the outputs are read (section 6.12), the watermark until
+         * the FIFO level drops below it. Running the INT1 path once clears it
+         * so the next edge can come. */
         s_stats.drdy_stalls++;
         s_last_sample_ms = now_ms;
         bm_acc_on_drdy();
