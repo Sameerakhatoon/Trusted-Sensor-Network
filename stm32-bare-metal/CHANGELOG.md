@@ -2,7 +2,9 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
-## [Unreleased]
+## [0.9.5]
+
+Verified at the tag: 43 Renode tests in 9 suites; 29 host test entries with ASan and UBSan and on the host-cov build, every file at its coverage gate; debug, release and TIM2 images without warnings; 0 cppcheck and clang-tidy findings; traceability 203 requirements and 240 tests, 0 errors.
 
 ### Added
 - LIS3DSH 400 Hz output and FIFO watermark mode for an RTOS consumer (BM-ACC-07): `init(400, 2)` sets CTRL_REG4 0x7F; the new `acc_ops_t` member `enable_fifo(watermark, cb, ctx)` (watermark 1 to 31) sets stream mode and the watermark interrupt on INT1, and each watermark interrupt reads FIFO_SRC and then one DMA burst of watermark x 6 bytes, calling `bm_acc_fifo_cb_t` at `BM_PRIO_SENSOR` with n samples in mg and the OVRN flag. The LIS302DL returns `BM_ERR_UNSUPPORTED`. UT-ACC-03 to UT-ACC-07, RN-ACC-02, RN-ACC-03.
@@ -10,12 +12,17 @@ All notable changes are recorded here, in the Keep a Changelog format. The publi
 - TEST_RUN `acc_fifo` (id 68): a 400 Hz watermark run for a given time, optionally with EXTI0 masked first, then data ready at 100 Hz again.
 - The Renode LIS3DSH model has the 32-entry FIFO, FIFO_CTRL and FIFO_SRC, and produces samples on a LimitTimer at the ODR in virtual time.
 
+- CAN wake from Stop (`BM_WAKE_CAN`): CAN1 RX is PD0, which can only reach EXTI 0, owned by the accelerometer INT1 (PE0). For the length of the Stop `bm_pwr_stop()` lends EXTI 0 to PD0 (falling edge) through the new `bm_exti_handover()` and gives it back with its callback through `bm_exti_restore()` before interrupts run, whatever woke the core; a latched INT1 edge missed meanwhile is served once through a software pending flag and the NVIC. INT1 events are not seen during that Stop, and the frame that wakes the core is lost while the clocks restart. UT-PWR-05, RN-PWR-04.
+
 ### Changed (check before moving a pin from 0.9.4)
 - `acc_ops_t` has a new member before `name`; code that fills the struct positionally must add it.
 - Data ready and the FIFO watermark exclude each other on INT1: enabling one turns the other off. `bm_acc_on_drdy()` does nothing until one of them is enabled, and `bm_acc_probe()` forgets the INT1 mode and the motion wake.
 - Enabling data ready after the LIS3DSH motion wake keeps INT2_EN (CTRL_REG3 0xD8, it was 0xC8, which turned the wake output off).
 - In FIFO mode the stall check in `bm_acc_poll()` waits 50 ms plus one watermark period and then reads the FIFO; `drdy_stalls` counts stalls in both modes.
 - `BM_SPI_DMA_MAX` is 192 (it was 64), so one transfer holds a 31-sample FIFO burst; SPI_XFER accepts up to 192 bytes.
+- `bm_pwr_stop()` reports a pin wake source that is already at its active level when armed (accelerometer INT2 high, UART RX low, CAN RX dominant) without entering Stop. An edge that came while the core was awake between two Stops used to be lost, and a latched source never makes another: RN-PWR-02 failed intermittently at 0.9.4 for this reason. UT-PWR-06.
+- `bm_exti_dispatch()` also serves lines marked pending in software by `bm_exti_restore()`.
+- The `bm_pwr_stop()` header no longer says the driver flushes the UART and resynchronises the RTC; the caller does both.
 
 ## [0.9.4]
 
