@@ -68,6 +68,9 @@ static uint32_t wake_lines(uint32_t mask)
     if ((mask & (uint32_t)BM_WAKE_ALARM) != 0U) {
         lines |= BM_BIT(17);
     }
+    if ((mask & (uint32_t)BM_WAKE_CAN) != 0U) {
+        lines |= BM_BIT(0);
+    }
     return lines;
 }
 
@@ -89,6 +92,30 @@ static bm_err_t arm_pin(bm_pin_id_t id, bm_exti_edge_t edge, bool make_input, ui
     }
     *line = pin->pin;
     return err;
+}
+
+/* A pin source already at its active level: the edge may have come while
+ * the core was awake (between two Stops, when arming clears the stale
+ * pending bit), and a latched source will not make another one. */
+static bool pin_active(bm_pin_id_t id, bool active_high)
+{
+    const bm_gpio_cfg_t *pin = bm_board_pin(id);
+    return bm_gpio_read(pin->port, pin->pin) == active_high;
+}
+
+static uint32_t pins_already_active(uint32_t mask)
+{
+    uint32_t by = 0U;
+    if (((mask & (uint32_t)BM_WAKE_ACC) != 0U) && pin_active(BM_PIN_ACC_INT2, true)) {
+        by |= (uint32_t)BM_WAKE_ACC; /* INT2 latched high: motion seen */
+    }
+    if (((mask & (uint32_t)BM_WAKE_UART) != 0U) && pin_active(BM_PIN_USART2_RX, false)) {
+        by |= (uint32_t)BM_WAKE_UART; /* RX low: a start bit is under way */
+    }
+    if (((mask & (uint32_t)BM_WAKE_CAN) != 0U) && pin_active(BM_PIN_CAN1_RX, false)) {
+        by |= (uint32_t)BM_WAKE_CAN; /* RX dominant: a frame is on the bus */
+    }
+    return by;
 }
 
 static void release_pins(uint32_t armed)
@@ -121,8 +148,31 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
             aerr = bm_exti_irq_enable(line, BM_PRIO_UART_RX);
         }
     }
-    if (aerr != BM_OK) {
+    bm_exti_owner_t lent = {0U, 0xFFU, BM_EXTI_RISING, false, NULL, NULL};
+    bool can_armed = false;
+    if ((aerr == BM_OK) && ((cfg->wake_mask & (uint32_t)BM_WAKE_CAN) != 0U)) {
+        const bm_gpio_cfg_t *pin = bm_board_pin(BM_PIN_CAN1_RX); /* stays in its CAN alternate function */
+        aerr = bm_exti_handover(pin->pin, pin->port, BM_EXTI_FALLING, &lent);
+        can_armed = aerr == BM_OK;
+        if (can_armed) {
+            aerr = bm_exti_irq_enable(pin->pin, BM_PRIO_SENSOR);
+        }
+    }
+    const uint32_t early = (aerr == BM_OK) ? pins_already_active(cfg->wake_mask) : 0U;
+    if ((aerr != BM_OK) || (early != 0U)) {
+        if (can_armed) {
+            bm_exti_restore(&lent);
+        }
         release_pins(armed);
+        if (aerr == BM_OK) {
+            /* Woken before sleeping: report it, do not wait for an edge
+             * that already happened. */
+            s_stats.last_wake = early;
+            if (woke_by != NULL) {
+                *woke_by = early;
+            }
+            bm_pwr_after_stop();
+        }
         return aerr;
     }
     const uint32_t lines = wake_lines(cfg->wake_mask);
@@ -166,6 +216,10 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
     }
     const uint32_t pr = BM_RD(BM_EXTI->PR) & lines;
     BM_WR(BM_SYSTICK->CTRL, systick);
+    if (can_armed) {
+        /* Give EXTI 0 back to its owner before interrupts run (BM_WAKE_CAN). */
+        bm_exti_restore(&lent);
+    }
     bm_crit_exit_all(prim);
     uint32_t by = 0U;
     if ((pr & BM_BIT(22)) != 0U) {
@@ -179,6 +233,9 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
     }
     if ((pr & BM_BIT(17)) != 0U) {
         by |= (uint32_t)BM_WAKE_ALARM;
+    }
+    if (((cfg->wake_mask & (uint32_t)BM_WAKE_CAN) != 0U) && ((pr & BM_BIT(0)) != 0U)) {
+        by |= (uint32_t)BM_WAKE_CAN;
     }
     s_stats.last_wake = by;
     if (woke_by != NULL) {

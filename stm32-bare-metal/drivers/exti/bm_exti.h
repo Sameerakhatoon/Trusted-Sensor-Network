@@ -38,6 +38,28 @@ bm_err_t bm_exti_config_internal(uint8_t line, bm_exti_edge_t edge) BM_MUST_CHEC
 bm_err_t bm_exti_irq_enable(uint8_t line, uint8_t level) BM_MUST_CHECK;
 void bm_exti_mask(uint8_t line);
 void bm_exti_release(uint8_t line);
+
+/* Time-shared GPIO line (BM-IRQ-05 still refuses an accidental second
+ * port in bm_exti_config). bm_exti_handover() saves the line's current
+ * owner (port, edges, mask, callback) in *saved and gives the line to
+ * another port with no callback; bm_exti_restore() gives it back: clears
+ * the borrower's pending bit, restores the owner's mapping, edges and
+ * callback, and, when the owner's pin is already at its active level (an
+ * edge that happened while the line was lent out, for example a latched
+ * sensor interrupt), marks the line pending in software and pends its NVIC
+ * interrupt, so the owner's callback still runs once interrupts are
+ * enabled (not through SWIER: see bm_exti.c). Used by bm_pwr_stop() to borrow
+ * EXTI 0 from the accelerometer INT1 (PE0) for the CAN1 RX wake (PD0). */
+typedef struct {
+    uint8_t line;
+    uint8_t port; /* BM_PORT_xxx, or 0xFF when the line had no owner */
+    bm_exti_edge_t edge;
+    bool unmasked;
+    bm_exti_cb_t cb;
+    void *ctx;
+} bm_exti_owner_t;
+bm_err_t bm_exti_handover(uint8_t line, bm_port_t port, bm_exti_edge_t edge, bm_exti_owner_t *saved) BM_MUST_CHECK;
+void bm_exti_restore(const bm_exti_owner_t *saved);
 /* Clear a pending line: write 1 to that bit only, then read PR back so the
  * clear completes before exception return (BM-IRQ-06). */
 void bm_exti_clear(uint8_t line);

@@ -15,9 +15,14 @@
 #include "bm_core_regs.h"
 #include "bm_pwr.h"
 #include "bm_regs.h"
+#include "bm_exti.h"
 #include "bm_pins.h"
 #include "bm_rtc.h"
 #include "test_support.h"
+
+#define GPIOA_IDR  (BM_GPIOA_BASE + 0x10U)
+#define GPIOD_IDR  (BM_GPIOA_BASE + 0xC00U + 0x10U)
+#define GPIOE_IDR2 (BM_GPIOA_BASE + 0x1000U + 0x10U)
 
 #define RTC_CR  (BM_RTC_BASE + 0x08U)
 #define RTC_ISR (BM_RTC_BASE + 0x0CU)
@@ -187,6 +192,7 @@ static void wfi_motion(void)
 static void test_UT_PWR_04_stop_arms_pin_wake_sources(void)
 {
     g_fake_wfi_hook = wfi_motion;
+    bm_fake_put(GPIOA_IDR, BM_BIT(3)); /* UART RX idle high, INT2 low */
     const bm_pwr_stop_cfg_t c = {true, false, (uint32_t)BM_WAKE_ACC | (uint32_t)BM_WAKE_UART};
     uint32_t by = 0U;
     TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
@@ -220,6 +226,7 @@ static void test_UT_PWR_04_stop_arms_pin_wake_sources(void)
 #define EXTI_RTSR   (BM_EXTI_BASE + 0x08U)
 #define EXTI_PR     (BM_EXTI_BASE + 0x14U)
 #define NVIC_ISER0  0xE000E100UL
+#define NVIC_ISPR0  0xE000E200UL
 #define NVIC_IPR(n) (0xE000E400UL + 4U * (n))
 
 void RTC_WKUP_IRQHandler(void);
@@ -654,6 +661,141 @@ static void test_UT_RTC_07_backup_sram(void)
     TEST_ASSERT_EQUAL_size_t(99U, untouched);
 }
 
+#define EXTI_IMR   (BM_EXTI_BASE + 0x00U)
+#define EXTI_RTSR  (BM_EXTI_BASE + 0x08U)
+#define EXTI_FTSR  (BM_EXTI_BASE + 0x0CU)
+#define EXTI_SWIER (BM_EXTI_BASE + 0x10U)
+#define EXTI_PR    (BM_EXTI_BASE + 0x14U)
+#define SYSCFG_CR1 (BM_SYSCFG_BASE + 0x08U)
+#define GPIOE_IDR  (BM_GPIOA_BASE + 0x1000U + 0x10U)
+
+static uint32_t s_wfi_pr;     /* EXTI PR bits the wake source raises */
+static bool s_int1_high;      /* PE0 level when the core wakes */
+static uint32_t s_lent_cr1;   /* SYSCFG_EXTICR1 seen while in Stop */
+static uint32_t s_lent_edges; /* RTSR0 | FTSR0 << 1 seen while in Stop */
+static int s_owner_calls;
+
+static void owner_cb(uint8_t line, void *ctx)
+{
+    (void)line;
+    (void)ctx;
+    s_owner_calls++;
+}
+
+static void wfi_lent(void)
+{
+    s_lent_cr1 = bm_fake_get(SYSCFG_CR1);
+    s_lent_edges = (bm_fake_get(EXTI_RTSR) & 1U) | ((bm_fake_get(EXTI_FTSR) & 1U) << 1);
+    bm_fake_put(EXTI_PR, s_wfi_pr);
+    bm_fake_put(GPIOE_IDR, s_int1_high ? 1U : 0U);
+}
+
+/* UT-PWR-05 (BM-PWR-03, time-shared EXTI 0): with the CAN wake source,
+ * bm_pwr_stop lends EXTI 0 from the accelerometer INT1 (PE0, rising) to
+ * CAN1 RX (PD0, falling) for the Stop and gives it back before interrupts
+ * run, whatever woke the core; a latched INT1 is raised again through SWIER;
+ * the owner callback is back; BM-IRQ-05 still refuses a second port. */
+static void test_UT_PWR_05_can_wake_lends_exti0(void)
+{
+    static const struct {
+        uint32_t source;
+        uint32_t pr;
+    } cases[] = {
+        {(uint32_t)BM_WAKE_CAN, BM_BIT(0)},  {(uint32_t)BM_WAKE_RTC, BM_BIT(22)},   {(uint32_t)BM_WAKE_ACC, BM_BIT(1)},
+        {(uint32_t)BM_WAKE_UART, BM_BIT(3)}, {(uint32_t)BM_WAKE_ALARM, BM_BIT(17)},
+    };
+    for (size_t k = 0U; k < sizeof cases / sizeof cases[0]; k++) {
+        for (int level = 0; level < 2; level++) {
+            bm_test_reset();
+            TEST_ASSERT_EQUAL(BM_OK, bm_exti_config(0U, BM_PORT_E, BM_EXTI_RISING, owner_cb, NULL));
+            s_owner_calls = 0;
+            s_wfi_pr = cases[k].pr;
+            s_int1_high = level != 0;
+            g_fake_wfi_hook = wfi_lent;
+            bm_fake_put(GPIOA_IDR, BM_BIT(3)); /* UART RX idle */
+            bm_fake_put(GPIOD_IDR, BM_BIT(0)); /* CAN RX recessive */
+            bm_fake_put(GPIOE_IDR2, 0U);       /* INT1 and INT2 low */
+            const bm_pwr_stop_cfg_t c = {true, false, (uint32_t)BM_WAKE_CAN | cases[k].source};
+            uint32_t by = 0U;
+            TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
+            /* during the Stop: line 0 on port D, falling edge only */
+            TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_PORT_D, s_lent_cr1 & 0xFU);
+            TEST_ASSERT_EQUAL_UINT32(2U, s_lent_edges);
+            /* the right source, the CAN bit only for a CAN edge */
+            TEST_ASSERT_EQUAL_UINT32(cases[k].source, by);
+            /* afterwards: PE0 again, rising, unmasked, pending cleared */
+            TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_PORT_E, bm_fake_get(SYSCFG_CR1) & 0xFU);
+            TEST_ASSERT_EQUAL_UINT32(1U, bm_fake_get(EXTI_RTSR) & 1U);
+            TEST_ASSERT_EQUAL_UINT32(0U, bm_fake_get(EXTI_FTSR) & 1U);
+            TEST_ASSERT_EQUAL_UINT32(1U, bm_fake_get(EXTI_IMR) & 1U);
+            TEST_ASSERT_TRUE(bm_fake_log_find(0, EXTI_PR, 1U, 1U) >= 0);
+            /* never through SWIER; a latched INT1 pends the EXTI0 vector
+             * (NVIC ISPR0 bit 6) and is served once without a PR bit */
+            TEST_ASSERT_TRUE(bm_fake_log_find(0, EXTI_SWIER, 1U, 1U) < 0);
+            const long ispr = bm_fake_log_find(0, NVIC_ISPR0, BM_BIT(6), BM_BIT(6));
+            bm_fake_put(EXTI_PR, 0U);
+            bm_exti_dispatch(1U);
+            if (level != 0) {
+                TEST_ASSERT_TRUE(ispr >= 0);
+                TEST_ASSERT_EQUAL_INT(1, s_owner_calls);
+            } else {
+                TEST_ASSERT_TRUE(ispr < 0);
+                TEST_ASSERT_EQUAL_INT(0, s_owner_calls);
+            }
+            bm_exti_dispatch(1U); /* served once only */
+            TEST_ASSERT_EQUAL_INT((level != 0) ? 1 : 0, s_owner_calls);
+            /* the owner's callback is back for real edges */
+            bm_fake_put(EXTI_PR, 1U);
+            bm_exti_dispatch(1U);
+            TEST_ASSERT_EQUAL_INT((level != 0) ? 2 : 1, s_owner_calls);
+            /* BM-IRQ-05: an accidental second port is still refused */
+            TEST_ASSERT_EQUAL(BM_ERR_BUSY, bm_exti_config(0U, BM_PORT_D, BM_EXTI_FALLING, NULL, NULL));
+        }
+    }
+    /* a line with no owner: lent and then released */
+    bm_exti_release(0U); /* the driver remembers owners across bm_test_reset() */
+    bm_test_reset();
+    s_wfi_pr = BM_BIT(0);
+    s_int1_high = false;
+    g_fake_wfi_hook = wfi_lent;
+    bm_fake_put(GPIOD_IDR, BM_BIT(0));
+    const bm_pwr_stop_cfg_t c = {true, false, (uint32_t)BM_WAKE_CAN};
+    uint32_t by = 0U;
+    TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
+    TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_WAKE_CAN, by);
+    TEST_ASSERT_EQUAL_UINT32(0U, bm_fake_get(EXTI_IMR) & 1U);
+    TEST_ASSERT_EQUAL(BM_OK, bm_exti_config(0U, BM_PORT_D, BM_EXTI_FALLING, NULL, NULL));
+}
+
+/* UT-PWR-06 (BM-PWR-03): a pin source already at its active level when the
+ * Stop is armed is reported at once, without WFI, and its line released;
+ * this is the edge that came while the core was awake between two Stops. */
+static void test_UT_PWR_06_source_already_active(void)
+{
+    static const struct {
+        uint32_t source;
+        uint32_t a, d, e; /* GPIOA, GPIOD, GPIOE input levels */
+    } cases[] = {
+        {(uint32_t)BM_WAKE_ACC, BM_BIT(3), BM_BIT(0), BM_BIT(1)}, /* INT2 high */
+        {(uint32_t)BM_WAKE_UART, 0U, BM_BIT(0), 0U},              /* RX low */
+        {(uint32_t)BM_WAKE_CAN, BM_BIT(3), 0U, 0U},               /* CAN dominant */
+    };
+    for (size_t k = 0U; k < sizeof cases / sizeof cases[0]; k++) {
+        bm_exti_release(0U);
+        bm_test_reset();
+        bm_fake_put(GPIOA_IDR, cases[k].a);
+        bm_fake_put(GPIOD_IDR, cases[k].d);
+        bm_fake_put(GPIOE_IDR2, cases[k].e);
+        const uint32_t wfi_before = g_fake_wfi_count;
+        const bm_pwr_stop_cfg_t c = {true, false, cases[k].source | (uint32_t)BM_WAKE_RTC};
+        uint32_t by = 0U;
+        TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
+        TEST_ASSERT_EQUAL_UINT32(cases[k].source, by);
+        TEST_ASSERT_EQUAL_UINT32(wfi_before, g_fake_wfi_count); /* never slept */
+        TEST_ASSERT_EQUAL_UINT32(0U, bm_fake_get(BM_EXTI_BASE) & (BM_BIT(0) | BM_BIT(1) | BM_BIT(3)));
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -662,6 +804,8 @@ int main(void)
     RUN_TEST(test_UT_PWR_01_standby_order);
     RUN_TEST(test_UT_PWR_01_stop_needs_source);
     RUN_TEST(test_UT_PWR_04_stop_arms_pin_wake_sources);
+    RUN_TEST(test_UT_PWR_05_can_wake_lends_exti0);
+    RUN_TEST(test_UT_PWR_06_source_already_active);
     RUN_TEST(test_UT_RTC_04_init_lse);
     RUN_TEST(test_UT_RTC_04_init_paths);
     RUN_TEST(test_UT_RTC_05_calendar_registers);

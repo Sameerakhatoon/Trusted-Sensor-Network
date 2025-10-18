@@ -32,6 +32,16 @@ typedef enum {
     BM_WAKE_UART = 1 << 2,     /* USART2 RX line edge, EXTI 3 on PA3 */
     BM_WAKE_WKUP_PIN = 1 << 3, /* PA0 WKUP (Standby only) */
     BM_WAKE_ALARM = 1 << 4,    /* RTC alarm A, EXTI 17 */
+    /* CAN1 RX line edge, EXTI 0 on PD0, time-shared with the accelerometer
+     * INT1 (PE0): for the length of the Stop, EXTI 0 is lent to PD0
+     * (falling edge, the start of frame) and given back to PE0 with its
+     * callback before interrupts are enabled again, whatever woke the
+     * core. INT1 data-ready and FIFO watermark interrupts are not seen
+     * during the Stop (SPI and DMA are stopped anyway, and the motion wake
+     * stays on INT2, EXTI 1); a latched INT1 that rose meanwhile is served
+     * once on the way out (bm_exti_restore). The frame that wakes the core is
+     * lost: bxCAN has no clock until the clock tree is restored. */
+    BM_WAKE_CAN = 1 << 5,
 } bm_wake_src_t;
 
 typedef struct {
@@ -48,8 +58,14 @@ typedef struct {
 } bm_pwr_stats_t;
 
 void bm_pwr_sleep(bool sleep_on_exit);
-/* Flushes the UART, enters Stop, restores the clocks and the RTC shadow
- * registers after wake-up, and reports which source woke it. */
+/* Enters Stop, restores the clock tree after wake-up, and reports which
+ * source woke it in *woke_by. The caller flushes the UART before and
+ * resynchronises the RTC shadow registers after (bm_uart_flush,
+ * bm_rtc_resync). Pin sources (BM_WAKE_ACC, BM_WAKE_UART, BM_WAKE_CAN) are
+ * armed for this Stop only; a pin source that is already at its active
+ * level when armed (INT2 high, RX low) is reported at once without
+ * entering Stop, because its edge may have come while the core was awake
+ * and a latched source will not make another. */
 bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by) BM_MUST_CHECK;
 _Noreturn void bm_pwr_standby(uint32_t wake_mask);
 /* True when this boot is a wake from Standby (SBF); clears SBF (BM-PWR-05). */
