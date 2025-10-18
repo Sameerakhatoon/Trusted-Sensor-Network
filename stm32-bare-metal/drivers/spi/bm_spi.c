@@ -277,7 +277,7 @@ bm_err_t bm_spi_xfer_ex(const bm_spi_dev_t *dev, const uint8_t *tx, uint8_t *rx,
     if (!blocking) {
         return BM_OK;
     }
-    /* A 64-byte burst at 5.25 MHz takes about 100 us; allow 5 ms. */
+    /* A 192-byte burst at 5.25 MHz takes about 300 us; allow 5 ms. */
     for (uint32_t i = 0U; (i < 5000U) && !s_blocking_done; i++) {
         bm_delay_us(1U);
     }

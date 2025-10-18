@@ -38,11 +38,15 @@ static void spi_done(bm_err_t st, void *ctx)
     }
 }
 
+/* The FIFO watermark burst goes through the SPI driver's DMA buffers in one
+ * transfer (BM-ACC-07). */
+_Static_assert(BM_ACC_FIFO_BURST_MAX <= BM_SPI_DMA_MAX, "a 31-sample FIFO burst fits one SPI DMA transfer");
+
 static bm_err_t bus_xfer_async(const uint8_t *tx, uint8_t *rx, size_t len, void (*done)(bm_err_t, void *), void *ctx)
 {
     s_done = done;
     s_done_ctx = ctx;
-    /* DMA burst with no CPU polling (BM-ACC-04). */
+    /* DMA burst with no CPU polling (BM-ACC-04, BM-ACC-07). */
     return bm_spi_xfer_ex(&s_acc_dev, tx, rx, len, spi_done, NULL, true);
 }
 

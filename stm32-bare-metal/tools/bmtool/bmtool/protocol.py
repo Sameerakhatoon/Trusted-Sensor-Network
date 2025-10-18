@@ -62,7 +62,7 @@ TR = {"dma_m2m": 1, "crc_hw": 2, "dma_circ": 3, "delay_us": 4, "dma_badaddr": 5,
       "can_bitrate": 50, "can_esr": 51, "can_reinit": 52, "ic_status": 53, "crc_busy": 54, "flash_inject": 55,
       "iwdg_timeout_trace": 56, "iwdg_reload_stop": 57, "sup_breadcrumb": 58, "rtc_lock_check": 59,
       "rtc_config": 60, "bkpsram_pattern": 61, "pwr_audit": 62, "run_hold": 63, "sleep_hold": 64, "stop_hold": 65,
-      "fpu_latency": 66}
+      "fpu_latency": 66, "acc_fifo": 68}
 
 RESET_CAUSES = ["UNKNOWN", "POR", "BOR", "IWDG", "WWDG", "LOWPOWER", "SOFTWARE", "PIN", "STANDBY_WAKE"]
 

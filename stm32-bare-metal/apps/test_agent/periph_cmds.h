@@ -23,6 +23,7 @@ enum {
     BM_TR_CAN_SEND_MANY = 25,
     BM_TR_LSI = 28,
     BM_TR_CAN_RX_HOOK = 67, /* RX hook calls, last and largest pending */
+    BM_TR_ACC_FIFO = 68,    /* 400 Hz FIFO watermark run, then data ready again */
 };
 
 extern const bm_proto_cmd_t g_bm_periph_cmds[];

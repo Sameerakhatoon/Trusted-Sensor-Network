@@ -77,3 +77,8 @@ misra-c2012-21.15:services/log/bm_log.c
 # partly initialised array (tool limit; apps are checked by hand with these
 # flags, tools/static_analysis.sh covers bsp, drivers and services).
 misra-c2012-9.3:apps/test_agent/bench_cmds.c
+# Rule 8.2 at the accelerometer's enable_fifo definitions: every parameter is
+# named, but cppcheck 2.13 reports a function taking bm_acc_fifo_cb_t, whose
+# first parameter is a named pointer to an array (const int16_t (*mg)[3]);
+# the same typedef with a plain pointer is not reported (tool limit).
+misra-c2012-8.2:services/sensors/bm_acc.c
