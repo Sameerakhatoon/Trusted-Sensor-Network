@@ -11,6 +11,7 @@
 #include "bm_app.h"
 #include "bm_can.h"
 #include "bm_cpu.h"
+#include "bm_exti.h"
 #include "bm_gpio.h"
 #include "bm_i2c.h"
 #include "bm_irq.h"
@@ -28,6 +29,7 @@
 #include "bm_uart.h"
 #include "bm_wdg.h"
 #include "bme280.h"
+#include "irq_prio.h"
 #include "mb997.h"
 #include "periph_cmds.h"
 
@@ -90,6 +92,123 @@ static void acc_cb(const int16_t mg[3], void *ctx)
     s_acc_last[1] = mg[1];
     s_acc_last[2] = mg[2];
     s_acc_samples++;
+}
+
+/* FIFO watermark mode (BM-ACC-07), reported by TEST_RUN acc_fifo. */
+static volatile uint32_t s_fifo_calls;
+static volatile uint32_t s_fifo_samples;
+static volatile uint32_t s_fifo_ovrn;
+static volatile uint8_t s_fifo_nmin;
+static volatile uint8_t s_fifo_nmax;
+static int16_t s_fifo_last[3];
+
+static void acc_fifo_cb(const int16_t (*mg)[3], uint8_t n, uint8_t overrun, void *ctx)
+{
+    (void)ctx;
+    s_fifo_calls++;
+    s_fifo_samples += n;
+    if (overrun != 0U) {
+        s_fifo_ovrn++;
+    }
+    if (n < s_fifo_nmin) {
+        s_fifo_nmin = n;
+    }
+    if (n > s_fifo_nmax) {
+        s_fifo_nmax = n;
+    }
+    if (n > 0U) {
+        s_fifo_last[0] = mg[n - 1U][0];
+        s_fifo_last[1] = mg[n - 1U][1];
+        s_fifo_last[2] = mg[n - 1U][2];
+    }
+}
+
+/* init(odr) then the watermark FIFO (wtm 1 to 31) or data ready (wtm 0).
+ * An enable meets the interrupt-driven burst on the bus now and then
+ * (BM_ERR_BUSY); it is safe to repeat. */
+static bm_err_t acc_set_mode(uint16_t odr_hz, uint8_t wtm)
+{
+    bm_err_t err = BM_ERR_BUSY;
+    for (uint32_t i = 0U; (i < 5U) && (err == BM_ERR_BUSY); i++) {
+        if (i != 0U) {
+            bm_delay_us(500U);
+        }
+        err = s_acc->init(odr_hz, 2U);
+        if (err == BM_OK) {
+            err = (wtm != 0U) ? s_acc->enable_fifo(wtm, acc_fifo_cb, NULL) : s_acc->enable_drdy_irq(acc_cb, NULL);
+        }
+    }
+    return err;
+}
+
+static void wait_ms(uint32_t ms)
+{
+    const uint32_t t0 = bm_time_ms();
+    while (!bm_deadline_passed(t0, ms, bm_time_ms())) {
+        /* interrupts deliver the samples */
+    }
+}
+
+/* TEST_RUN acc_fifo: b[1] watermark, b[2..3] run ms, b[4..5] hold-off ms
+ * (optional). 400 Hz with the FIFO watermark; with a hold-off, EXTI0 is
+ * masked in the NVIC for that long first, so the watermark is not serviced
+ * and the FIFO overruns. Then data ready at 100 Hz again, as at boot.
+ * Reply: callbacks (4), samples (4), smallest and largest n (1, 1),
+ * callbacks with overrun (4), ms from the enable to the end (4), INT1
+ * stalls in the run (4), last sample X, Y, Z in mg (2 each). */
+static bm_err_t acc_fifo_run(const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
+{
+    if (s_acc == NULL) {
+        return BM_ERR_STATE;
+    }
+    if (len < 4U) {
+        return BM_ERR_BADARG;
+    }
+    const uint8_t wtm = b[1];
+    const uint32_t run_ms = bm_get_le16(&b[2]);
+    const uint32_t hold_ms = (len >= 6U) ? bm_get_le16(&b[4]) : 0U;
+    bm_acc_stats_t st0;
+    bm_acc_get_stats(&st0);
+    s_fifo_calls = 0U;
+    s_fifo_samples = 0U;
+    s_fifo_ovrn = 0U;
+    s_fifo_nmin = 0xFFU;
+    s_fifo_nmax = 0U;
+    (void)memset(s_fifo_last, 0, sizeof s_fifo_last);
+    bm_err_t err = (wtm == 0U) ? BM_ERR_BADARG : acc_set_mode(400U, wtm);
+    const uint32_t t0 = bm_time_ms();
+    if (err == BM_OK) {
+        if (hold_ms != 0U) {
+            bm_nvic_disable(BM_IRQ_EXTI0);
+            wait_ms(hold_ms);
+            err = bm_exti_irq_enable(0U, BM_PRIO_SENSOR);
+        }
+        wait_ms(run_ms);
+    }
+    const uint32_t prev = bm_crit_enter();
+    const uint32_t calls = s_fifo_calls;
+    const uint32_t samples = s_fifo_samples;
+    const uint32_t ovrn = s_fifo_ovrn;
+    const uint8_t nmin = s_fifo_nmin;
+    const uint8_t nmax = s_fifo_nmax;
+    const int16_t last[3] = {s_fifo_last[0], s_fifo_last[1], s_fifo_last[2]};
+    bm_crit_exit(prev);
+    const uint32_t elapsed = bm_time_ms() - t0;
+    const bm_err_t rerr = acc_set_mode(100U, 0U);
+    bm_acc_stats_t st1;
+    bm_acc_get_stats(&st1);
+    bm_put_le32(r, calls);
+    bm_put_le32(&r[4], samples);
+    r[8] = (calls != 0U) ? nmin : 0U;
+    r[9] = nmax;
+    bm_put_le32(&r[10], ovrn);
+    bm_put_le32(&r[14], elapsed);
+    bm_put_le32(&r[18], st1.drdy_stalls - st0.drdy_stalls);
+    bm_put_le16(&r[22], (uint16_t)last[0]);
+    bm_put_le16(&r[24], (uint16_t)last[1]);
+    bm_put_le16(&r[26], (uint16_t)last[2]);
+    *rl = 28U;
+    return (err != BM_OK) ? err : rerr;
 }
 
 static void periph_tick(uint32_t now_ms)
@@ -561,6 +680,8 @@ bm_err_t bm_periph_test_run(uint8_t id, const uint8_t *b, size_t len, uint8_t *r
         bm_put_le32(&r[8], s_can_hook_max);
         *rl = 12U;
         return BM_OK;
+    case BM_TR_ACC_FIFO:
+        return acc_fifo_run(b, len, r, rl);
     case BM_TR_LSI: {
         uint32_t hz = 0U;
         const bm_err_t err = bm_lsi_measure(&hz);
