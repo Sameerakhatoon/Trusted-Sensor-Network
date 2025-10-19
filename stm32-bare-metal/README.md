@@ -18,7 +18,7 @@ Built for the board from day one and verified in emulation until the board arriv
 | M7 watchdogs, RTC, low power | done | pending hardware |
 | M8 MPU, full suite | done | pending hardware |
 
-Emulator status at v0.9.5: 29 host test entries, run under ASan and UBSan and again without sanitizers for coverage (every file meets its BM-STD-04 gate), 43 Renode tests in 9 suites, 92 hardware tests written and skipped as pending hardware, 0 cppcheck MISRA and clang-tidy findings, traceability 202 of 202 requirements.
+Emulator status at v0.9.5: 29 host test entries, run under ASan and UBSan and again without sanitizers for coverage (every file meets its BM-STD-04 gate), 43 Renode tests in 9 suites, 92 hardware tests written and skipped as pending hardware, 0 cppcheck MISRA and clang-tidy findings, traceability 203 of 203 requirements.
 
 ## Build
 

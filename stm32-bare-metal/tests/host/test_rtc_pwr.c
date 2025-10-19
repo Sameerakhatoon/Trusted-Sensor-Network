@@ -693,7 +693,8 @@ static void wfi_lent(void)
 /* UT-PWR-05 (BM-PWR-03, time-shared EXTI 0): with the CAN wake source,
  * bm_pwr_stop lends EXTI 0 from the accelerometer INT1 (PE0, rising) to
  * CAN1 RX (PD0, falling) for the Stop and gives it back before interrupts
- * run, whatever woke the core; a latched INT1 is raised again through SWIER;
+ * run, whatever woke the core; a latched INT1 is replayed once through a
+ * software pending flag and the NVIC (never SWIER, difference 32);
  * the owner callback is back; BM-IRQ-05 still refuses a second port. */
 static void test_UT_PWR_05_can_wake_lends_exti0(void)
 {

@@ -42,7 +42,7 @@ The GPIO output speed (OSPEEDR) sets the output driver's slew rate, and DS8626's
 
 ## Conflicts found and resolved
 
-- EXTI line 0 is time-shared. PA0, PD0 and PE0 can all reach it (SYSCFG_EXTICR1 picks one port per line). It belongs to the accelerometer INT1 (PE0: data ready, or the FIFO watermark); during a Stop with BM_WAKE_CAN, `bm_pwr_stop()` lends it to CAN1 RX (PD0, falling edge) through `bm_exti_handover()` and gives it back with its callback through `bm_exti_restore()` before interrupts run, replaying a latched INT1 through the NVIC. INT1 events are not seen during that Stop; the motion wake stays on INT2 (PE1, EXTI 1) and the UART wake on EXTI 3 (PA3). the button is sampled every 1 ms with a 20 ms debounce. `bm_exti_config()` returns BM_ERR_BUSY for a second port (BM-IRQ-05).
+- EXTI line 0 is time-shared. PA0, PD0 and PE0 can all reach it (SYSCFG_EXTICR1 picks one port per line). It belongs to the accelerometer INT1 (PE0: data ready, or the FIFO watermark); during a Stop with BM_WAKE_CAN, `bm_pwr_stop()` lends it to CAN1 RX (PD0, falling edge) through `bm_exti_handover()` and gives it back with its callback through `bm_exti_restore()` before interrupts run, replaying a latched INT1 through the NVIC. INT1 events are not seen during that Stop; the motion wake stays on INT2 (PE1, EXTI 1) and the UART wake on EXTI 3 (PA3). The button is sampled every 1 ms with a 20 ms debounce. `bm_exti_config()` returns BM_ERR_BUSY for a second port (BM-IRQ-05).
 - CAN1 on PB8/PB9 collides with I2C1_SDA on PB9, and on PA11/PA12 with USB OTG FS. CAN1 uses PD0/PD1.
 - PB10 (I2C2_SCL) drives the microphone clock, so I2C2 is not used.
 - SPI1 is fixed to the accelerometer, so the BME280 is on I2C1.
