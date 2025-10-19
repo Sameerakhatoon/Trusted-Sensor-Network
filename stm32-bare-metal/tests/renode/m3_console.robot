@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M3e: UART, DMA, framed protocol and tokenized logs in Renode (spec 7.3).
 Resource          common.resource
 Test Setup        Start Node And Connect

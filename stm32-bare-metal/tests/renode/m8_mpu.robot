@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M8e: MPU regions as programmed (spec 7.3, RN-MPU-01). Guard, NULL and XN
 ...               behaviour is exercised by the fault tests in m2_faults.robot.
 Resource          common.resource

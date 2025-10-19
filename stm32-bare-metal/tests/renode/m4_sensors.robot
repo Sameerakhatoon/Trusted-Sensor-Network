@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M4e: SPI and the LIS3DSH model, I2C with the BME280 model, NACK handling
 ...               and the recovery ladder against an injected stuck SDA (spec 7.3).
 Resource          common.resource

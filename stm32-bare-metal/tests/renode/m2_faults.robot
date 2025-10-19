@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M2e: interrupts, priorities and crash capture in Renode (spec 7.3, 7.6).
 ...               Each fault test injects a fault over the protocol, waits for the reset
 ...               banner, and reads the crash record back: first from the consumed copy in

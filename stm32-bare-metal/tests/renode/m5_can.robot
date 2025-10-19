@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      6 minutes
 Documentation     M5e: bxCAN on Renode's STMCAN model (spec 7.3). Error confinement, bus-off
 ...               and bit timing are not modelled by Renode; they are hardware tests.
 Resource          common.resource

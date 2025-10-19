@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M6e: TIM4 PWM registers, the ADC stub through DMA, and flash erase, program
 ...               and hardware-CRC verify on sector 11 (spec 7.3).
 Resource          common.resource

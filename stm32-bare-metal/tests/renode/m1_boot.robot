@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M1e: reset to main, clocks, memory map, GPIO, time base (spec 7.3).
 Resource          common.resource
 Test Teardown     Stop Node
