@@ -168,6 +168,72 @@ def test_hil_acc_02_drdy_sampling_and_gravity(board, operator, rec):
     assert all(900.0 <= m <= 1100.0 for m in mags)
 
 
+def _acc_fifo(board, watermark, run_ms, hold_ms=0):
+    # Arguments after the TEST_RUN id: watermark (1), run ms (2), hold-off ms (2,
+    # optional); reply layout in apps/test_agent/periph_cmds.c acc_fifo_run.
+    args = struct.pack("<BH", watermark, run_ms)
+    if hold_ms:
+        args += struct.pack("<H", hold_ms)
+    st, r = board.tr("acc_fifo", args, timeout=run_ms / 1000.0 + 10.0)
+    calls, samples = struct.unpack_from("<II", r, 0)
+    nmin, nmax = r[8], r[9]
+    ovrn, ms, stalls = struct.unpack_from("<III", r, 10)
+    x, y, z = struct.unpack_from("<hhh", r, 22)
+    return {"st": st, "calls": calls, "samples": samples, "nmin": nmin, "nmax": nmax, "ovrn": ovrn, "ms": ms,
+            "stalls": stalls, "x": x, "y": y, "z": z}
+
+
+def test_hil_acc_02_fifo_watermark_400hz(board, operator, rec):
+    """HIL-ACC-02 FIFO step: 400 Hz output through the FIFO watermark.
+
+    Requirements: BM-ACC-07.
+
+    Bench setup:
+        Board flat and still on the bench, as for the data-ready step.
+
+    Procedure:
+        1. TEST_RUN acc_fifo, watermark 25, 10 s: init(400, 2) and
+           enable_fifo(25); every watermark interrupt reads FIFO_SRC and one
+           DMA burst of 25 x 6 bytes.
+        2. TEST_RUN acc_fifo, watermark 25, 1 s, with EXTI 0 held off for
+           200 ms: the FIFO is not serviced.
+        3. TEST_RUN acc_fifo, watermark 25, 1 s, held off for 70 ms.
+
+    Expected values (LIS3DSH datasheet: ODR 400 Hz with CTRL_REG4 ODR =
+    0111; FIFO of 32 samples of X, Y, Z; FIFO_SRC bit 7 WTM, bit 6 OVRN;
+    sensitivity 0.06 mg/digit at +/-2 g; the datasheet gives the ODR as a
+    nominal value, so the measured rate is recorded and checked to 5
+    percent):
+        1. Samples = callbacks x 25, n = 25 every time, about 4000 samples in
+           10 s, no overrun, no INT1 stall, magnitude of the last sample
+           about 1000 mg.
+        2. 200 ms at 400 Hz is 80 samples against a 32-sample FIFO: at least
+           one callback reports overrun, n stays 25, callbacks continue.
+        3. 70 ms is 28 samples: more than the watermark, fewer than 32.
+           With the FIFO 32 deep (the model's assumption, difference 33) no
+           overrun is reported; if CTRL_REG6 WTM_EN limits the depth to the
+           watermark, it is. The result is recorded to settle that question
+           for the driver and the model; it does not fail the test.
+
+    Pass criterion: steps 1 and 2 as above.
+    """
+    operator.do("Place the board flat and still; do not touch it for 15 s.")
+    r = _acc_fifo(board, 25, 10000)
+    rate = r["samples"] * 1000.0 / r["ms"] if r["ms"] else 0.0
+    mag = math.sqrt(r["x"] ** 2 + r["y"] ** 2 + r["z"] ** 2)
+    rec("fifo_run", r, rate_hz=round(rate, 1), magnitude_mg=round(mag))
+    assert r["st"] == 0
+    assert r["samples"] == r["calls"] * 25 and r["nmin"] == 25 and r["nmax"] == 25
+    assert abs(rate - 400.0) <= 0.05 * 400.0
+    assert r["ovrn"] == 0 and r["stalls"] == 0
+    assert 900.0 <= mag <= 1100.0
+    o = _acc_fifo(board, 25, 1000, 200)
+    rec("fifo_overrun_200ms", o)
+    assert o["ovrn"] >= 1 and o["nmin"] == 25 and o["nmax"] == 25 and o["calls"] >= 5
+    d = _acc_fifo(board, 25, 1000, 70)
+    rec("fifo_depth_probe_70ms", d, depth_limited_to_watermark=d["ovrn"] >= 1)
+
+
 def _i2c_ids(board):
     _st, bme = board.i2c(BME_ADDR, [0xD0], 1)
     _st, cs = board.i2c(CS43L22_ADDR, [0x01], 1)

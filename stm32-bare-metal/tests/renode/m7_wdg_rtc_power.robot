@@ -102,8 +102,8 @@ RN-PWR-04 Stop Lends EXTI 0 To CAN1 RX And Gives It Back
     ...                arrives): a latched INT1 is served once through the NVIC, not SWIER, which
     ...                in Renode raised the interrupt without PR and stormed (difference 32).
     ...                SYSCFG is not modelled (difference 22), so the port selection itself is
-    ...                checked by UT-PWR-05; a bench step for the CAN wake is not written
-    ...                yet (HIL-PWR-03 has no CAN step). PD0 is driven high
+    ...                checked by UT-PWR-05 and on the board by HIL-PWR-03 step 4
+    ...                (test_hil_pwr_03_can_wake_on_time_shared_exti0). PD0 is driven high
     ...                first, the recessive level of a CAN bus: a dominant (low) RX line counts as a
     ...                frame under way and bm_pwr_stop would report CAN at once.
     Execute Command    sysbus.gpioPortD OnGPIO 0 true

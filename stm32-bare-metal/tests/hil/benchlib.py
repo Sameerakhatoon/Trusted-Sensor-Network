@@ -48,7 +48,7 @@ CAN_STATES = ["ERROR_ACTIVE", "ERROR_WARNING", "ERROR_PASSIVE", "BUS_OFF"]
 
 # Wake source bits (drivers/pwr/bm_pwr.h) and software reset reasons
 # (bsp/core/bm_bkp_map.h).
-WAKE_RTC, WAKE_ACC, WAKE_UART, WAKE_WKUP_PIN, WAKE_ALARM = 1, 2, 4, 8, 16
+WAKE_RTC, WAKE_ACC, WAKE_UART, WAKE_WKUP_PIN, WAKE_ALARM, WAKE_CAN = 1, 2, 4, 8, 16, 32
 SW_REASONS = {0: "NONE", 1: "CRASH", 2: "ASSERT", 3: "HOST", 4: "MAIN_RETURNED", 5: "WDG_EARLY", 6: "CLOCK"}
 
 # GPIO port numbers (bsp/board/bm_pins.h).

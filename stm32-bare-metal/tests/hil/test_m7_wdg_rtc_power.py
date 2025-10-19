@@ -19,7 +19,7 @@ import time
 import pytest
 
 import benchlib
-from benchlib import DS, WAKE_ACC, WAKE_RTC, WAKE_UART, WAKE_WKUP_PIN
+from benchlib import DS, WAKE_ACC, WAKE_CAN, WAKE_RTC, WAKE_UART, WAKE_WKUP_PIN
 
 pytestmark = [pytest.mark.hil]
 
@@ -613,6 +613,68 @@ def test_hil_pwr_03_stop_wake_from_each_source(board, operator, rec):
     st, b = board.lowpower(2, WAKE_UART, 0, timeout=10.0)
     rec("uart_source_bits", b[0] if b else None)
     assert st == 0 and b[0] & WAKE_UART
+
+
+def test_hil_pwr_03_can_wake_on_time_shared_exti0(board, can_peer, rec):
+    """HIL-PWR-03 step 4: Stop wake from CAN1 RX on the time-shared EXTI 0.
+
+    Requirements: BM-PWR-03.
+
+    Bench setup:
+        The CAN bench of HIL-CAN-01: board and peer (BM_PORT_PEER) on a
+        terminated bus at 500 kbit/s, no third node.
+
+    Procedure:
+        1. TEST_RUN acc_sample on the board: the data-ready sample counter.
+        2. LOWPOWER Stop on the board with only the CAN source (mask 0x20).
+           bm_pwr_stop lends EXTI 0 from the accelerometer INT1 (PE0) to
+           CAN1 RX (PD0, falling edge) for the Stop.
+        3. 1 s later the peer sends standard frame 0x123, data 01 02 03 04.
+        4. The reply names the source; poll the board's CAN ring; read the
+           peer's CAN statistics.
+        5. TEST_RUN acc_sample again 0.5 s later.
+
+    Expected values:
+        Reply source CAN (bit 5). The start-of-frame edge of the first
+        transmission wakes the core, but bxCAN has no clock until the clock
+        tree is restored (RM0090: in Stop all 1.2 V domain clocks are
+        stopped), so that transmission is not acknowledged by the board and
+        is lost to it. The peer is the only other node, so it sees an ACK
+        error and retransmits (MCR NART = 0; RM0090 bxCAN "Transmission
+        handling", automatic retransmission), each failed attempt adding 8
+        to its TEC (CAN error confinement); once the board's bxCAN has
+        synchronised again (11 recessive bits, RM0090 bxCAN "Bit timing"),
+        a retransmission is acknowledged and received: frame 0x123 arrives
+        exactly once with its data and FMI. The peer's TEC stays below the
+        error passive limit of 128. After the wake, EXTI 0 is the
+        accelerometer's again: the data-ready counter keeps counting at
+        100 Hz (about 50 samples in 0.5 s).
+
+    Pass criterion: wake source CAN; the frame received once and intact;
+    data ready resumes.
+    """
+    board.can_poll()
+    can_peer.can_poll()
+    _st, a0 = board.tr("acc_sample")
+    n0 = struct.unpack("<I", a0[:4])[0]
+    tec0 = can_peer.stats_named()["can"]["tec"]
+    timer = threading.Timer(1.0, lambda: can_peer.can_send(0x123, bytes([1, 2, 3, 4])))
+    timer.start()
+    st, b = board.lowpower(2, WAKE_CAN, 0, timeout=10.0)
+    timer.join()
+    rec("can_source_bits", b[0] if b else None)
+    assert st == 0 and b[0] & WAKE_CAN
+    time.sleep(0.1)
+    got = [g for g in board.can_poll() if g[0] == 0x123]
+    tec1 = can_peer.stats_named()["can"]["tec"]
+    rec("can_frames_after_wake", [(hex(g[0]), g[5].hex()) for g in got], peer_tec_before=tec0, peer_tec_after=tec1)
+    assert len(got) == 1 and got[0][5] == bytes([1, 2, 3, 4])
+    assert tec1 < 128
+    time.sleep(0.5)
+    _st, a1 = board.tr("acc_sample")
+    n1 = struct.unpack("<I", a1[:4])[0]
+    rec("acc_samples_after_wake", n1 - n0)
+    assert n1 > n0
 
 
 def test_hil_pwr_04_standby_wkup_and_rtc_100_cycles(board, operator, rec):
