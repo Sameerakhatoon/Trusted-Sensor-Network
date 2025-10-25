@@ -4,3 +4,4 @@
 include $ORIGIN/BmLis3dsh.cs
 include $ORIGIN/BmStm32F4Adc.cs
 include $ORIGIN/BmStm32Wwdg.cs
+include $ORIGIN/BmStm32Syscfg.cs

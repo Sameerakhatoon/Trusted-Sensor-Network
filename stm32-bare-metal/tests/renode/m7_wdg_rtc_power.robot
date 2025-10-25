@@ -1,4 +1,5 @@
 *** Settings ***
+Test Timeout      3 minutes
 Documentation     M7e: IWDG reset, WWDG early wake-up record, RTC calendar and wake-up timer,
 ...               Sleep and Stop entry and wake (spec 7.3). Current, the LSI spread and
 ...               Standby retention are hardware tests.
@@ -70,53 +71,56 @@ RN-PWR-02 Stop Wakes On The Accelerometer Motion Line
     Should Be Equal    ${r}[1]    02
     Register Should Be    0x40013C00    0x0000000A    0x00000000
 
-RN-PWR-03 Stop Arms And Releases The UART RX Wake Line
-    [Documentation]    BM-PWR-03: Stop with the UART and RTC sources armed. While the core is in
-    ...                Stop, bm_pwr_stop has routed PA3 (USART2 RX, left in its alternate
-    ...                function) to EXTI 3: EXTI 3 is unmasked and set for the falling edge of a
-    ...                start bit (SYSCFG is not modelled, difference 22, so the port A selection
-    ...                is checked by UT-PWR-04). Neither a level on PA3
-    ...                nor one on EXTI input 3 driven from the monitor sets EXTI 3 pending in
-    ...                Renode 1.17 (difference 31), so the RTC wake-up (1 s) ends the Stop; the
-    ...                reply names the RTC (bit 0) and EXTI 3 is masked again after the wake.
-    ...                HIL-PWR-03 (step 3) wakes the board with a real byte on PA3. PA3 is driven
-    ...                high first, the idle level of a UART line: nothing drives it in Renode, and a
-    ...                low RX line counts as a start bit under way (bm_pwr_stop wakes at once).
+RN-PWR-03 Stop Wakes On The UART RX Line
+    [Documentation]    BM-PWR-03: Stop with only the UART source armed. bm_pwr_stop routes PA3
+    ...                (USART2 RX, left in its alternate function) to EXTI 3 on the falling edge
+    ...                of a start bit: SYSCFG_EXTICR1 selects port A for line 3, EXTI 3 is unmasked
+    ...                and falling-edge. PA3 is held at the idle level of a UART line, then pulled
+    ...                low as a start bit would; the reply names the UART (bit 2) and EXTI 3 is
+    ...                masked again after the wake. Until v0.9.6 the node had no SYSCFG and line 3
+    ...                also followed PE3 (the accelerometer chip select), so no wake came
+    ...                (differences 22 and 31); the SYSCFG model selects the port as silicon does.
     Execute Command    sysbus.gpioPortA OnGPIO 3 true
-    ${seq}=    Proto Send    0x1A    020501
+    ${seq}=    Proto Send    0x1A    0204
     Sleep    200ms
+    Register Should Be    0x40013808    0x0000F000    0x00000000
     Register Should Be    0x40013C0C    0x00000008    0x00000008
     Register Should Be    0x40013C00    0x00000008    0x00000008
+    Execute Command    sysbus.gpioPortA OnGPIO 3 false
     ${r}=    Proto Wait Response    0x1A    ${seq}    timeout=20
+    Execute Command    sysbus.gpioPortA OnGPIO 3 true
     Should Be Equal    ${r}[0]    OK
-    Should Be Equal    ${r}[1]    01
-    Register Should Be    0x40013C00    0x0000000A    0x00000000
+    Should Be Equal    ${r}[1]    04
+    Register Should Be    0x40013C00    0x00000008    0x00000000
 
 RN-PWR-04 Stop Lends EXTI 0 To CAN1 RX And Gives It Back
-    [Documentation]    BM-PWR-03 (time-shared EXTI 0): Stop with the CAN and RTC sources armed.
-    ...                During the Stop EXTI 0 is unmasked for the falling edge of CAN1 RX (PD0)
-    ...                instead of the rising edge of the accelerometer INT1 (PE0). A level driven
-    ...                on PD0, in its CAN alternate function, does not reach EXTI 0 in Renode 1.17
-    ...                (difference 31), so the RTC wake-up ends the Stop. Afterwards EXTI 0 is
-    ...                rising-edge and unmasked again for INT1, and the main loop runs (the reply
-    ...                arrives): a latched INT1 is served once through the NVIC, not SWIER, which
-    ...                in Renode raised the interrupt without PR and stormed (difference 32).
-    ...                SYSCFG is not modelled (difference 22), so the port selection itself is
-    ...                checked by UT-PWR-05 and on the board by HIL-PWR-03 step 4
-    ...                (test_hil_pwr_03_can_wake_on_time_shared_exti0). PD0 is driven high
-    ...                first, the recessive level of a CAN bus: a dominant (low) RX line counts as a
-    ...                frame under way and bm_pwr_stop would report CAN at once.
+    [Documentation]    BM-PWR-03 (time-shared EXTI 0): Stop with only the CAN source armed. During
+    ...                the Stop SYSCFG_EXTICR1 selects port D for line 0 and EXTI 0 is unmasked for
+    ...                the falling edge of CAN1 RX (PD0) instead of the rising edge of the
+    ...                accelerometer INT1 (PE0). PD0 is held at the recessive level, then pulled
+    ...                low as a start of frame would; the reply names CAN (bit 5). Afterwards
+    ...                line 0 selects port E again, rising-edge and unmasked for INT1, and the
+    ...                accelerometer delivers samples. A latched INT1 is served once through the
+    ...                NVIC, not SWIER (difference 32).
     Execute Command    sysbus.gpioPortD OnGPIO 0 true
-    ${seq}=    Proto Send    0x1A    022102
+    ${seq}=    Proto Send    0x1A    0220
     Sleep    200ms
+    Register Should Be    0x40013808    0x0000000F    0x00000003
     Register Should Be    0x40013C0C    0x00000001    0x00000001
     Register Should Be    0x40013C08    0x00000001    0x00000000
     Register Should Be    0x40013C00    0x00000001    0x00000001
+    Execute Command    sysbus.gpioPortD OnGPIO 0 false
     ${r}=    Proto Wait Response    0x1A    ${seq}    timeout=20
+    Execute Command    sysbus.gpioPortD OnGPIO 0 true
     Should Be Equal    ${r}[0]    OK
-    Should Be Equal    ${r}[1]    01
+    Should Be Equal    ${r}[1]    20
+    Register Should Be    0x40013808    0x0000000F    0x00000004
     Register Should Be    0x40013C08    0x00000001    0x00000001
     Register Should Be    0x40013C0C    0x00000001    0x00000000
     Register Should Be    0x40013C00    0x00000001    0x00000001
-    ${r}=    Run On Target Test    acc_sample
-    Log    acc_sample after the Stop ${r}
+    ${a0}=    Run On Target Test    acc_sample
+    Sleep    500ms
+    ${a1}=    Run On Target Test    acc_sample
+    ${n0}=    Evaluate    int.from_bytes(bytes.fromhex('${a0}')[0:4], 'little')
+    ${n1}=    Evaluate    int.from_bytes(bytes.fromhex('${a1}')[0:4], 'little')
+    Should Be True    ${n1} > ${n0}    data ready after the wake: ${n0} then ${n1}

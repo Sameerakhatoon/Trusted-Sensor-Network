@@ -9,8 +9,45 @@ using "./bm-overlay.repl"
 lis3dsh: Sensors.BmLis3dsh @ spi1
     Int1 -> gpioPortE@0
 
+// SYSCFG: the EXTI line multiplexer (difference 22). Every GPIO port goes
+// through it, so each EXTI line sees only the port its EXTICR field selects.
+syscfg: Miscellaneous.BmStm32Syscfg @ sysbus 0x40013800
+    [0-15] -> exti@[0-15]
+
+gpioPortA:
+    [0-15] -> syscfg@[0-15]
+
+gpioPortB:
+    [0-15] -> syscfg@[16-31]
+
+gpioPortC:
+    [0-15] -> syscfg@[32-47]
+
+gpioPortD:
+    [0-15] -> syscfg@[48-63]
+
 gpioPortE:
-    3 -> exti@3 | lis3dsh@0
+    [0-2] -> syscfg@[64-66]
+    3 -> syscfg@67 | lis3dsh@0
+    [4-15] -> syscfg@[68-79]
+
+gpioPortF:
+    [0-15] -> syscfg@[80-95]
+
+gpioPortG:
+    [0-15] -> syscfg@[96-111]
+
+gpioPortH:
+    [0-15] -> syscfg@[112-127]
+
+gpioPortI:
+    [0-15] -> syscfg@[128-143]
+
+gpioPortJ:
+    [0-15] -> syscfg@[144-159]
+
+gpioPortK:
+    [0-15] -> syscfg@[160-175]
 
 // BME280 on I2C1 at 0x76 (SDO to GND): Renode's own model.
 bme280: I2C.BME280 @ i2c1 0x76
