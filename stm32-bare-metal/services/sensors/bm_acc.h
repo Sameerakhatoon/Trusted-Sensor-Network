@@ -61,6 +61,10 @@ typedef struct {
     bm_err_t (*xfer)(const uint8_t *tx, uint8_t *rx, size_t len);
     /* Optional: start an asynchronous burst and call done(status) later. */
     bm_err_t (*xfer_async)(const uint8_t *tx, uint8_t *rx, size_t len, void (*done)(bm_err_t, void *), void *ctx);
+    /* Optional, with xfer_async: run the INT1 path again from a fresh
+     * interrupt (the board pends the INT1 EXTI line), so a FIFO drain that
+     * needs another burst continues without nesting (BM-ACC-07). */
+    void (*rerun)(void);
 } bm_acc_bus_t;
 
 typedef void (*bm_acc_cb_t)(const int16_t mg[3], void *ctx);

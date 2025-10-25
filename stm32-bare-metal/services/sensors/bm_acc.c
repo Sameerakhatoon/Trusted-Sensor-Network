@@ -16,6 +16,10 @@
 #define LIS3DSH_FIFO_STREAM   0x40U /* FMODE 010 */
 #define LIS3DSH_FIFO_SRC_WTM  0x80U
 #define LIS3DSH_FIFO_SRC_OVRN 0x40U
+#define LIS3DSH_FIFO_SRC_FSS  0x1FU /* unread samples (FSS4:0) */
+/* Bursts chained after one INT1 edge while the FIFO stays at or above the
+ * watermark (BM-ACC-07); bounds the work done in interrupt context. */
+#define FIFO_DRAIN_MAX 4U
 
 #define DRDY_BURST_LEN 7U /* address byte and OUT_X_L to OUT_Z_H */
 
@@ -38,6 +42,8 @@ static uint16_t s_odr_hz = 100U;
 static bm_acc_fifo_cb_t volatile s_fifo_cb;
 static void *volatile s_fifo_ctx;
 static volatile uint8_t s_wtm;
+static volatile uint8_t s_drain_left;
+static volatile bool s_rerun_due; /* the next INT1 entry continues a drain */
 /* The burst in flight: the mode it was started for, its sample count and the
  * OVRN flag read at the watermark. */
 static uint8_t s_burst_mode;
@@ -188,7 +194,8 @@ static bm_err_t lis3dsh_fifo_off(void)
 
 static bm_err_t lis3dsh_drdy(bm_acc_cb_t cb, void *ctx)
 {
-    s_int1 = INT1_OFF; /* INT1 ignored until data ready is set up */
+    s_int1 = INT1_OFF;
+    s_rerun_due = false; /* INT1 ignored until data ready is set up */
     s_cb = cb;
     s_cb_ctx = ctx;
     bm_err_t err = lis3dsh_fifo_off();
@@ -207,7 +214,8 @@ static bm_err_t lis3dsh_fifo(uint8_t watermark, bm_acc_fifo_cb_t cb, void *ctx)
     if ((watermark == 0U) || (watermark > BM_ACC_FIFO_WTM_MAX)) {
         return BM_ERR_BADARG;
     }
-    s_int1 = INT1_OFF; /* INT1 ignored until the FIFO is set up */
+    s_int1 = INT1_OFF;
+    s_rerun_due = false; /* INT1 ignored until the FIFO is set up */
     s_fifo_cb = cb;
     s_fifo_ctx = ctx;
     s_wtm = watermark;
@@ -344,6 +352,7 @@ const acc_ops_t *bm_acc_probe(uint8_t *raw_id)
     s_type = BM_ACC_NONE;
     /* A new backend starts with no INT1 source and no motion wake. */
     s_int1 = INT1_OFF;
+    s_rerun_due = false;
     s_wake_on = false;
     if ((s_bus == NULL) || (read_regs(BM_ACC_REG_WHO_AM_I, &id, 1U) != BM_OK)) {
         return NULL;
@@ -397,58 +406,111 @@ static void fifo_deliver(void)
     }
 }
 
-static void burst_done(bm_err_t st, void *ctx)
+/* A burst finished: deliver it. Returns true when the FIFO path should run
+ * another drain step (FIFO_SRC may still show WTM). */
+static bool burst_complete(bm_err_t st)
 {
-    (void)ctx;
     if (st != BM_OK) {
         s_stats.bus_errors++;
-        return;
+        return false;
     }
     if (s_burst_mode != s_int1) {
-        return; /* the INT1 mode changed while the burst ran: dropped */
+        return false; /* the INT1 mode changed while the burst ran: dropped */
     }
     if (s_burst_mode == INT1_FIFO) {
         fifo_deliver();
-    } else {
-        drdy_deliver();
+        if (s_drain_left > 0U) {
+            s_drain_left--;
+            return true;
+        }
+        return false;
+    }
+    drdy_deliver();
+    return false;
+}
+
+/* DMA completion: the next drain step runs from a fresh INT1 interrupt that
+ * the board pends, not from here, so nothing nests (MISRA C:2012 17.2). */
+static void burst_done(bm_err_t st, void *ctx)
+{
+    (void)ctx;
+    if (burst_complete(st) && (s_bus->rerun != NULL)) {
+        uint8_t src = 0U;
+        if ((read_regs(LIS3DSH_FIFO_SRC, &src, 1U) == BM_OK) && ((src & LIS3DSH_FIFO_SRC_WTM) != 0U)) {
+            s_rerun_due = true; /* still at the watermark: one more step */
+            s_bus->rerun();
+        }
     }
 }
 
-static void start_burst(size_t len)
+/* Start a burst. With a synchronous bus it completes here, and the return
+ * value says whether the FIFO drain wants another step; with DMA it returns
+ * false and burst_done() takes over. */
+static bool start_burst(size_t len)
 {
     if (s_bus->xfer_async != NULL) {
         if (s_bus->xfer_async(s_burst_tx, s_burst_rx, len, burst_done, NULL) != BM_OK) {
             s_stats.bus_errors++;
         }
-    } else {
-        burst_done(s_bus->xfer(s_burst_tx, s_burst_rx, len), NULL);
+        return false;
+    }
+    return burst_complete(s_bus->xfer(s_burst_tx, s_burst_rx, len));
+}
+
+/* FIFO watermark (BM-ACC-07): FIFO_SRC first, for the fill level (FSS) and
+ * OVRN, then one burst of FSS x 6 bytes from OUT_X_L, so the whole fill level
+ * is read, not one watermark's worth. With FIFO_EN and ADD_INC the address
+ * wraps from OUT_Z_H (0x2D) back to OUT_X_L and each wrap pops the next
+ * sample, so one burst reads consecutive samples (LIS3DSH datasheet FIFO
+ * description; check against the datasheet). After the burst FIFO_SRC is read
+ * again and, while WTM is still set, the next burst follows (at most
+ * FIFO_DRAIN_MAX per edge). INT1 is a level (P1_WTM) on an edge-triggered
+ * line: if an edge was ever missed (a Stop, EXTI 0 lent to the CAN wake, a
+ * late interrupt) and the FIFO were drained only one watermark at a time,
+ * INT1 would never fall, no new edge would come, and sampling would stop for
+ * good. Draining below the watermark lets INT1 fall so the next edge comes. */
+static void fifo_burst(bool first)
+{
+    bool again = true;
+    bool count_skip = first;
+    while (again) {
+        uint8_t src = 0U;
+        if (read_regs(LIS3DSH_FIFO_SRC, &src, 1U) != BM_OK) {
+            return; /* counted as a bus error; the stall check retries */
+        }
+        if ((src & LIS3DSH_FIFO_SRC_WTM) == 0U) {
+            if (count_skip) {
+                s_stats.fifo_skipped++; /* not a watermark: nothing to drain */
+            }
+            return;
+        }
+        uint8_t n = (uint8_t)(src & LIS3DSH_FIFO_SRC_FSS);
+        if (n < s_wtm) {
+            n = s_wtm; /* WTM set means at least a watermark is waiting */
+        }
+        if (n > BM_ACC_FIFO_WTM_MAX) {
+            n = BM_ACC_FIFO_WTM_MAX;
+        }
+        const size_t len = 1U + (6U * (size_t)n);
+        (void)memset(s_burst_tx, 0, len);
+        s_burst_tx[0] = (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L);
+        s_burst_mode = INT1_FIFO;
+        s_burst_n = n;
+        s_burst_ovrn = ((src & LIS3DSH_FIFO_SRC_OVRN) != 0U) ? 1U : 0U;
+        again = start_burst(len); /* synchronous bus: drain on in this loop */
+        count_skip = false;
     }
 }
 
-/* FIFO watermark (BM-ACC-07): FIFO_SRC first, for OVRN and to skip an INT1
- * that is not a watermark, then one burst of watermark x 6 bytes from
- * OUT_X_L. With FIFO_EN and ADD_INC the address wraps from OUT_Z_H (0x2D)
- * back to OUT_X_L and each wrap pops the next sample, so one burst reads
- * consecutive samples (LIS3DSH datasheet FIFO description; check against the
- * datasheet). */
 static void fifo_on_int1(void)
 {
-    uint8_t src = 0U;
-    if (read_regs(LIS3DSH_FIFO_SRC, &src, 1U) != BM_OK) {
-        return; /* counted as a bus error; the stall check retries */
+    if (s_rerun_due) {
+        s_rerun_due = false; /* a drain step pended by burst_done() */
+        fifo_burst(false);
+    } else {
+        s_drain_left = FIFO_DRAIN_MAX;
+        fifo_burst(true);
     }
-    if ((src & LIS3DSH_FIFO_SRC_WTM) == 0U) {
-        s_stats.fifo_skipped++;
-        return;
-    }
-    const uint8_t n = s_wtm;
-    const size_t len = 1U + (6U * (size_t)n);
-    (void)memset(s_burst_tx, 0, len);
-    s_burst_tx[0] = (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L);
-    s_burst_mode = INT1_FIFO;
-    s_burst_n = n;
-    s_burst_ovrn = ((src & LIS3DSH_FIFO_SRC_OVRN) != 0U) ? 1U : 0U;
-    start_burst(len);
 }
 
 static void drdy_on_int1(void)
@@ -457,7 +519,7 @@ static void drdy_on_int1(void)
     s_burst_tx[0] = (s_type == BM_ACC_LIS3DSH) ? (uint8_t)(BM_ACC_READ | LIS3DSH_OUT_X_L)
                                                : (uint8_t)(BM_ACC_READ | BM_ACC_LIS302DL_MULTI | 0x28U);
     s_burst_mode = INT1_DRDY;
-    start_burst(DRDY_BURST_LEN);
+    (void)start_burst(DRDY_BURST_LEN); /* data ready: one burst, never chained */
 }
 
 void bm_acc_on_drdy(void)

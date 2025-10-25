@@ -50,7 +50,13 @@ static bm_err_t bus_xfer_async(const uint8_t *tx, uint8_t *rx, size_t len, void 
     return bm_spi_xfer_ex(&s_acc_dev, tx, rx, len, spi_done, NULL, true);
 }
 
-static const bm_acc_bus_t s_bus = {bus_xfer, bus_xfer_async};
+/* Another FIFO drain step from a fresh EXTI 0 interrupt (BM-ACC-07). */
+static void bus_rerun(void)
+{
+    bm_exti_pend_soft(0U);
+}
+
+static const bm_acc_bus_t s_bus = {bus_xfer, bus_xfer_async, bus_rerun};
 
 static void drdy_isr(uint8_t line, void *ctx)
 {

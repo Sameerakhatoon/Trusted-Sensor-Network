@@ -60,6 +60,18 @@ typedef struct {
 } bm_exti_owner_t;
 bm_err_t bm_exti_handover(uint8_t line, bm_port_t port, bm_exti_edge_t edge, bm_exti_owner_t *saved) BM_MUST_CHECK;
 void bm_exti_restore(const bm_exti_owner_t *saved);
+/* For each owned, unmasked GPIO line in lines whose pin is at its active
+ * level (high for a rising edge, low for a falling one), mark the line
+ * pending in software and pend its NVIC vector, so the owner's callback runs
+ * once. For latched level sources on edge-triggered lines (a sensor INT that
+ * stays high until read): an edge missed while the core slept or the line
+ * was lent out would otherwise never come again. Called by bm_pwr_stop()
+ * after every wake and by bm_exti_restore(). */
+void bm_exti_replay_active(uint32_t lines);
+/* Run a GPIO line's callback once from a fresh interrupt: mark it pending in
+ * software and pend its NVIC vector (a driver continuing work in a new
+ * interrupt instead of nesting, for example the accelerometer FIFO drain). */
+void bm_exti_pend_soft(uint8_t line);
 /* Clear a pending line: write 1 to that bit only, then read PR back so the
  * clear completes before exception return (BM-IRQ-06). */
 void bm_exti_clear(uint8_t line);

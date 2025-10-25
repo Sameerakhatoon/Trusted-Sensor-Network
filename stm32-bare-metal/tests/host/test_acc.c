@@ -25,6 +25,28 @@ static int16_t s_fifo[64][3];
 static uint32_t s_fifo_head;
 static uint32_t s_fifo_n;
 
+static bool s_fifo_ovrn; /* OVRN_FIFO: reported once by the next FIFO_SRC read */
+
+/* FIFO_SRC as the part reports it: WTM when the level is at or above the
+ * watermark (FIFO_CTRL WTMP), OVRN_FIFO, EMPTY, FSS = unread samples. */
+static uint8_t fake_fifo_src(void)
+{
+    const uint32_t wtm = s_regs[0x2E] & 0x1FU;
+    const uint32_t fss = (s_fifo_n > 31U) ? 31U : s_fifo_n;
+    uint8_t v = (uint8_t)fss;
+    if ((wtm != 0U) && (s_fifo_n >= wtm)) {
+        v |= 0x80U;
+    }
+    if (s_fifo_ovrn) {
+        v |= 0x40U;
+        s_fifo_ovrn = false;
+    }
+    if (s_fifo_n == 0U) {
+        v |= 0x20U;
+    }
+    return v;
+}
+
 static bool fake_fifo_on(void)
 {
     return !s_lis302dl && ((s_regs[0x25] & 0x40U) != 0U) && ((s_regs[0x2E] & 0xE0U) != 0U);
@@ -32,7 +54,8 @@ static bool fake_fifo_on(void)
 
 static void fifo_push(int16_t x, int16_t y, int16_t z)
 {
-    const uint32_t i = s_fifo_head + s_fifo_n;
+    TEST_ASSERT_TRUE(s_fifo_n < 64U);
+    const uint32_t i = (s_fifo_head + s_fifo_n) % 64U;
     s_fifo[i][0] = x;
     s_fifo[i][1] = y;
     s_fifo[i][2] = z;
@@ -54,8 +77,10 @@ static bm_err_t fake_xfer(const uint8_t *tx, uint8_t *rx, size_t len)
     for (size_t i = 1; i < len; i++) {
         const bool fifo_out = read && fake_fifo_on() && (reg >= 0x28U) && (reg <= 0x2DU);
         if (fifo_out) {
-            const int16_t v = (s_fifo_n > 0U) ? s_fifo[s_fifo_head][(reg - 0x28U) / 2U] : 0;
+            const int16_t v = (s_fifo_n > 0U) ? s_fifo[s_fifo_head % 64U][(reg - 0x28U) / 2U] : 0;
             rx[i] = (((reg - 0x28U) % 2U) == 0U) ? (uint8_t)((uint16_t)v & 0xFFU) : (uint8_t)((uint16_t)v >> 8);
+        } else if (read && (reg == 0x2FU) && fake_fifo_on()) {
+            rx[i] = fake_fifo_src();
         } else if (read) {
             rx[i] = s_regs[reg];
         } else {
@@ -70,7 +95,7 @@ static bm_err_t fake_xfer(const uint8_t *tx, uint8_t *rx, size_t len)
         if (fifo_out && (reg == 0x2DU)) {
             reg = 0x28U; /* FIFO read: wrap to OUT_X_L and pop the sample */
             if (s_fifo_n > 0U) {
-                s_fifo_head++;
+                s_fifo_head = (s_fifo_head + 1U) % 64U;
                 s_fifo_n--;
             }
         } else if (inc) {
@@ -116,8 +141,14 @@ static void complete_async(bm_err_t st)
     s_async.done(st, s_async.ctx);
 }
 
-static const bm_acc_bus_t s_bus = {fake_xfer, NULL};
-static const bm_acc_bus_t s_bus_dma = {fake_xfer, fake_xfer_async};
+static uint32_t s_reruns; /* EXTI 0 pended again by the driver */
+static void fake_rerun(void)
+{
+    s_reruns++;
+}
+
+static const bm_acc_bus_t s_bus = {fake_xfer, NULL, NULL};
+static const bm_acc_bus_t s_bus_dma = {fake_xfer, fake_xfer_async, fake_rerun};
 
 static int16_t s_cb_mg[3];
 static uint32_t s_cb_n;
@@ -145,6 +176,8 @@ static void fifo_cb(const int16_t (*mg)[3], uint8_t n, uint8_t overrun, void *ct
 
 void setUp(void)
 {
+    s_reruns = 0U;
+    s_fifo_ovrn = false;
     memset(s_regs, 0, sizeof s_regs);
     s_lis302dl = false;
     s_xfers = 0U;
@@ -375,19 +408,19 @@ static void test_UT_ACC_05_watermark_isr(void)
     fifo_push(1000, 2000, 3000);
     fifo_push(-16667, 32767, -32768);
     fifo_push(1, -1, 100);
-    fifo_push(500, 500, 500);              /* arrives during the burst: stays in the FIFO */
-    s_regs[LIS3DSH_FIFO_SRC] = 0x80U | 4U; /* WTM, FSS = 4 */
-    bm_acc_on_drdy();
+    bm_acc_on_drdy(); /* FIFO_SRC: WTM, FSS = 4 */
     TEST_ASSERT_TRUE(s_async.pending);
     TEST_ASSERT_EQUAL_UINT32(1U + (4U * 6U), s_async.len);
     TEST_ASSERT_EQUAL_HEX8(0xA8U, s_async.tx[0]); /* read OUT_X_L */
     TEST_ASSERT_EQUAL_UINT32(0U, s_fcb_calls);    /* not before the DMA completes */
+    fifo_push(500, 500, 500);                     /* arrives during the burst: stays in the FIFO */
     complete_async(BM_OK);
     TEST_ASSERT_EQUAL_UINT32(1U, s_fcb_calls);
     TEST_ASSERT_EQUAL_UINT8(4U, s_fcb_n);
     TEST_ASSERT_EQUAL_UINT8(0U, s_fcb_ovrn);
     TEST_ASSERT_EQUAL_PTR(&ctx, s_fcb_ctx);
-    TEST_ASSERT_EQUAL_UINT32(1U, s_fifo_n); /* exactly four samples popped */
+    TEST_ASSERT_EQUAL_UINT32(1U, s_fifo_n); /* the four FSS counted, no more */
+    TEST_ASSERT_FALSE(s_async.pending);     /* level 1, below the watermark: done */
     static const int16_t want[4][3] = {{1000, -499, 0}, {60, 120, 180}, {-1000, 1966, -1966}, {0, 0, 6}};
     TEST_ASSERT_EQUAL_INT16_ARRAY(&want[0][0], &s_fcb_mg[0][0], 12U);
     bm_acc_stats_t st1;
@@ -400,7 +433,7 @@ static void test_UT_ACC_05_watermark_isr(void)
     for (int k = 0; k < 3; k++) {
         fifo_push(0, 0, 16667);
     }
-    s_regs[LIS3DSH_FIFO_SRC] = 0xC0U | 0x1FU; /* WTM, OVRN_FIFO, FSS = 31 */
+    s_fifo_ovrn = true;
     bm_acc_on_drdy();
     complete_async(BM_OK);
     TEST_ASSERT_EQUAL_UINT32(2U, s_fcb_calls);
@@ -412,14 +445,16 @@ static void test_UT_ACC_05_watermark_isr(void)
     TEST_ASSERT_EQUAL_UINT32(st0.fifo_overruns + 1U, st1.fifo_overruns);
 
     /* INT1 with WTM clear: no burst, counted as skipped. */
-    s_regs[LIS3DSH_FIFO_SRC] = 0x03U;
+    fifo_push(0, 0, 0);
+    fifo_push(0, 0, 0);
+    fifo_push(0, 0, 0);
     bm_acc_on_drdy();
     TEST_ASSERT_FALSE(s_async.pending);
     bm_acc_get_stats(&st1);
     TEST_ASSERT_EQUAL_UINT32(st0.fifo_skipped + 1U, st1.fifo_skipped);
 
     /* FIFO_SRC read fails: no burst, a bus error. */
-    s_regs[LIS3DSH_FIFO_SRC] = 0x84U;
+    fifo_push(0, 0, 0);
     s_xfer_ret = BM_ERR_BUSY;
     bm_acc_on_drdy();
     s_xfer_ret = BM_OK;
@@ -444,7 +479,6 @@ static void test_UT_ACC_05_watermark_isr(void)
     for (int16_t k = 0; k < 31; k++) {
         fifo_push((int16_t)(k * 100), (int16_t)-k, 0);
     }
-    s_regs[LIS3DSH_FIFO_SRC] = 0x80U | 31U;
     bm_acc_on_drdy();
     TEST_ASSERT_EQUAL_UINT32(BM_ACC_FIFO_BURST_MAX, s_async.len);
     complete_async(BM_OK);
@@ -453,6 +487,93 @@ static void test_UT_ACC_05_watermark_isr(void)
     TEST_ASSERT_EQUAL_INT16(0, s_fcb_mg[0][0]);
     TEST_ASSERT_EQUAL_INT16(180, s_fcb_mg[30][0]); /* 3000 counts */
     TEST_ASSERT_NULL(s_fcb_ctx);
+}
+
+/* UT-ACC-08 (BM-ACC-07): the watermark handler drains the whole fill level,
+ * burst after burst while FIFO_SRC still shows WTM, so a missed INT1 edge
+ * (INT1 stays high while the level is at or above the watermark, and an
+ * edge-triggered line sees no new edge) does not stall sampling for good. */
+static void test_UT_ACC_08_missed_edge_drains_below_watermark(void)
+{
+    const acc_ops_t *ops = probe_lis3dsh(&s_bus_dma);
+    TEST_ASSERT_EQUAL(BM_OK, ops->init(400U, 2U));
+    TEST_ASSERT_EQUAL(BM_OK, ops->enable_fifo(25U, fifo_cb, NULL));
+    bm_acc_stats_t st0;
+    bm_acc_get_stats(&st0);
+    /* The edge at 25 was missed: 31 samples waiting, INT1 high. */
+    for (int16_t k = 0; k < 31; k++) {
+        fifo_push(k, 0, 0);
+    }
+    s_fifo_ovrn = true;
+    bm_acc_poll(1000U);
+    bm_acc_poll(1000U + 50U + 62U); /* the stall check: 50 ms + one watermark period */
+    TEST_ASSERT_TRUE(s_async.pending);
+    TEST_ASSERT_EQUAL_UINT32(1U + (31U * 6U), s_async.len); /* the whole fill level */
+    for (int16_t k = 0; k < 26; k++) {
+        fifo_push(100, 0, 0); /* more arrive while the burst runs */
+    }
+    complete_async(BM_OK);
+    TEST_ASSERT_EQUAL_UINT8(31U, s_fcb_n);
+    TEST_ASSERT_EQUAL_UINT8(1U, s_fcb_ovrn);
+    TEST_ASSERT_FALSE(s_async.pending);     /* not chained inside the DMA completion */
+    TEST_ASSERT_EQUAL_UINT32(1U, s_reruns); /* EXTI 0 pended for the next step */
+    bm_acc_on_drdy();                       /* that interrupt: still at the watermark */
+    TEST_ASSERT_TRUE(s_async.pending);
+    TEST_ASSERT_EQUAL_UINT32(1U + (26U * 6U), s_async.len);
+    complete_async(BM_OK);
+    TEST_ASSERT_EQUAL_UINT8(26U, s_fcb_n);
+    TEST_ASSERT_EQUAL_UINT8(0U, s_fcb_ovrn);
+    bm_acc_on_drdy();                   /* the pended step finds the level below the watermark */
+    TEST_ASSERT_FALSE(s_async.pending); /* INT1 falls */
+    TEST_ASSERT_EQUAL_UINT32(0U, s_fifo_n);
+    bm_acc_stats_t st1;
+    bm_acc_get_stats(&st1);
+    TEST_ASSERT_EQUAL_UINT32(st0.samples + 57U, st1.samples);
+    TEST_ASSERT_EQUAL_UINT32(st0.drdy_stalls + 1U, st1.drdy_stalls);
+    /* The next edge is an ordinary watermark again. */
+    for (int16_t k = 0; k < 25; k++) {
+        fifo_push(0, 0, 0);
+    }
+    bm_acc_on_drdy();
+    complete_async(BM_OK);
+    TEST_ASSERT_EQUAL_UINT8(25U, s_fcb_n);
+    TEST_ASSERT_FALSE(s_async.pending);
+
+    /* The drain is bounded: a FIFO that refills faster than it is read does
+     * not keep the interrupt busy for ever. */
+    uint32_t bursts = 0U;
+    for (int16_t k = 0; k < 31; k++) {
+        fifo_push(0, 0, 0);
+    }
+    const uint32_t reruns0 = s_reruns;
+    bm_acc_on_drdy();
+    while (s_async.pending && (bursts < 20U)) {
+        for (int16_t k = 0; k < 31; k++) {
+            fifo_push(0, 0, 0);
+        }
+        const uint32_t r0 = s_reruns;
+        complete_async(BM_OK);
+        bursts++;
+        if (s_reruns != r0) {
+            bm_acc_on_drdy(); /* the pended EXTI 0 interrupt */
+        }
+    }
+    TEST_ASSERT_EQUAL_UINT32(5U, bursts); /* the first burst and FIFO_DRAIN_MAX more */
+    TEST_ASSERT_EQUAL_UINT32(reruns0 + 4U, s_reruns);
+
+    /* A synchronous bus drains in a loop, with the same bound. */
+    const acc_ops_t *sync = probe_lis3dsh(&s_bus);
+    TEST_ASSERT_EQUAL(BM_OK, sync->init(400U, 2U));
+    TEST_ASSERT_EQUAL(BM_OK, sync->enable_fifo(10U, fifo_cb, NULL));
+    s_fifo_head = 0U;
+    s_fifo_n = 0U;
+    for (int16_t k = 0; k < 31; k++) {
+        fifo_push(0, 0, 0);
+    }
+    const uint32_t calls0 = s_fcb_calls;
+    bm_acc_on_drdy();
+    TEST_ASSERT_EQUAL_UINT32(calls0 + 1U, s_fcb_calls); /* 31 in one burst, then below 10 */
+    TEST_ASSERT_EQUAL_UINT32(0U, s_fifo_n);
 }
 
 /* UT-ACC-05: a missed watermark edge is recovered by the stall check after
@@ -465,7 +586,6 @@ static void test_UT_ACC_05_fifo_stall(void)
     for (int k = 0; k < 4; k++) {
         fifo_push(0, 0, 16667);
     }
-    s_regs[LIS3DSH_FIFO_SRC] = 0x84U;
     bm_acc_on_drdy(); /* synchronous bus: delivered at once */
     TEST_ASSERT_EQUAL_UINT32(1U, s_fcb_calls);
     bm_acc_stats_t st0;
@@ -586,6 +706,7 @@ int main(void)
     RUN_TEST(test_UT_ACC_04_enable_fifo_sequence);
     RUN_TEST(test_UT_ACC_05_watermark_isr);
     RUN_TEST(test_UT_ACC_05_fifo_stall);
+    RUN_TEST(test_UT_ACC_08_missed_edge_drains_below_watermark);
     RUN_TEST(test_UT_ACC_06_drdy_fifo_exclusive);
     RUN_TEST(test_UT_ACC_07_lis302dl_no_fifo);
     return UNITY_END();

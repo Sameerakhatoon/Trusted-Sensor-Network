@@ -797,6 +797,46 @@ static void test_UT_PWR_06_source_already_active(void)
     }
 }
 
+static void wfi_rtc_int1(void)
+{
+    bm_fake_put(EXTI_PR, BM_BIT(22));
+    bm_fake_put(GPIOE_IDR2, s_int1_high ? 1U : 0U);
+}
+
+/* UT-PWR-07 (BM-PWR-03, BM-ACC-07): after any wake, an owned EXTI line whose
+ * latched source is at its active level is served once (software pending
+ * flag and NVIC), so an INT1 that rose while the core slept, and will not
+ * make another edge, is not left stuck high. */
+static void test_UT_PWR_07_replay_latched_source_after_wake(void)
+{
+    for (int level = 0; level < 2; level++) {
+        bm_exti_release(0U);
+        bm_test_reset();
+        TEST_ASSERT_EQUAL(BM_OK, bm_exti_config(0U, BM_PORT_E, BM_EXTI_RISING, owner_cb, NULL));
+        s_owner_calls = 0;
+        s_int1_high = level != 0;
+        bm_fake_put(GPIOA_IDR, BM_BIT(3));
+        bm_fake_put(GPIOD_IDR, BM_BIT(0));
+        g_fake_wfi_hook = wfi_rtc_int1;
+        const bm_pwr_stop_cfg_t c = {true, false, (uint32_t)BM_WAKE_RTC};
+        uint32_t by = 0U;
+        TEST_ASSERT_EQUAL(BM_OK, bm_pwr_stop(&c, &by));
+        TEST_ASSERT_EQUAL_UINT32((uint32_t)BM_WAKE_RTC, by);
+        const long ispr = bm_fake_log_find(0, NVIC_ISPR0, BM_BIT(6), BM_BIT(6));
+        bm_fake_put(EXTI_PR, 0U);
+        bm_exti_dispatch(1U);
+        bm_exti_dispatch(1U);
+        if (level != 0) {
+            TEST_ASSERT_TRUE(ispr >= 0);
+            TEST_ASSERT_EQUAL_INT(1, s_owner_calls);
+        } else {
+            TEST_ASSERT_TRUE(ispr < 0);
+            TEST_ASSERT_EQUAL_INT(0, s_owner_calls);
+        }
+    }
+    bm_exti_release(0U);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -807,6 +847,7 @@ int main(void)
     RUN_TEST(test_UT_PWR_04_stop_arms_pin_wake_sources);
     RUN_TEST(test_UT_PWR_05_can_wake_lends_exti0);
     RUN_TEST(test_UT_PWR_06_source_already_active);
+    RUN_TEST(test_UT_PWR_07_replay_latched_source_after_wake);
     RUN_TEST(test_UT_RTC_04_init_lse);
     RUN_TEST(test_UT_RTC_04_init_paths);
     RUN_TEST(test_UT_RTC_05_calendar_registers);

@@ -172,16 +172,38 @@ void bm_exti_restore(const bm_exti_owner_t *saved)
     }
     if (saved->unmasked) {
         BM_SET(BM_EXTI->IMR, BM_BIT(line));
-        /* An edge while the line was lent out is gone from PR; a latched
-         * source still holds its pin at the active level, so raise it. */
-        const bool high = (BM_RD(BM_GPIO_REGS(saved->port)->IDR) & BM_BIT(line)) != 0U;
-        const bool rising = ((uint32_t)saved->edge & (uint32_t)BM_EXTI_RISING) != 0U;
-        const bool falling = ((uint32_t)saved->edge & (uint32_t)BM_EXTI_FALLING) != 0U;
+        bm_exti_replay_active(BM_BIT(line));
+    }
+}
+
+void bm_exti_pend_soft(uint8_t line)
+{
+    if (line < 16U) {
+        s_soft_pending |= BM_BIT(line);
+        const int irq = line_irq(line);
+        if (irq >= 0) {
+            bm_nvic_set_pending(irq);
+        }
+    }
+}
+
+void bm_exti_replay_active(uint32_t lines)
+{
+    const uint32_t imr = BM_RD(BM_EXTI->IMR);
+    for (uint8_t line = 0U; line < 16U; line++) {
+        const uint32_t bit = BM_BIT(line);
+        if (((lines & bit) == 0U) || ((imr & bit) == 0U) || (s_port[line] == LINE_UNMAPPED)) {
+            continue;
+        }
+        const bm_exti_edge_t edge = edges_of(line);
+        const bool high = (BM_RD(BM_GPIO_REGS(s_port[line])->IDR) & bit) != 0U;
+        const bool rising = ((uint32_t)edge & (uint32_t)BM_EXTI_RISING) != 0U;
+        const bool falling = ((uint32_t)edge & (uint32_t)BM_EXTI_FALLING) != 0U;
         if ((rising && high) || (falling && !high)) {
             /* Not SWIER: on silicon it would set PR, but Renode raises the
              * interrupt without PR and the line then never clears. A
              * software flag and the NVIC pending bit work on both. */
-            s_soft_pending |= BM_BIT(line);
+            s_soft_pending |= bit;
             const int irq = line_irq(line);
             if (irq >= 0) {
                 bm_nvic_set_pending(irq);

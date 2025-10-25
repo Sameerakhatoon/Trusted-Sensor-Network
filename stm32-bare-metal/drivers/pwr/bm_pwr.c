@@ -220,6 +220,10 @@ bm_err_t bm_pwr_stop(const bm_pwr_stop_cfg_t *cfg, uint32_t *woke_by)
         /* Give EXTI 0 back to its owner before interrupts run (BM_WAKE_CAN). */
         bm_exti_restore(&lent);
     }
+    /* A latched source that rose while the core slept (an edge lost to the
+     * clock restart, or raised before the Stop and never read) is served
+     * once; the lines armed for this Stop only are released below. */
+    bm_exti_replay_active(0xFFFFU & ~armed);
     bm_crit_exit_all(prim);
     uint32_t by = 0U;
     if ((pr & BM_BIT(22)) != 0U) {

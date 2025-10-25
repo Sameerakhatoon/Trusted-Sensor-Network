@@ -150,12 +150,16 @@ static void wait_ms(uint32_t ms)
 }
 
 /* TEST_RUN acc_fifo: b[1] watermark, b[2..3] run ms, b[4..5] hold-off ms
- * (optional). 400 Hz with the FIFO watermark; with a hold-off, EXTI0 is
- * masked in the NVIC for that long first, so the watermark is not serviced
- * and the FIFO overruns. Then data ready at 100 Hz again, as at boot.
- * Reply: callbacks (4), samples (4), smallest and largest n (1, 1),
- * callbacks with overrun (4), ms from the enable to the end (4), INT1
- * stalls in the run (4), last sample X, Y, Z in mg (2 each). */
+ * (optional), b[6] Stop seconds (optional). 400 Hz with the FIFO watermark;
+ * with a hold-off, EXTI0 is masked in the NVIC for that long first, so the
+ * watermark is not serviced and the FIFO overruns. With Stop seconds, the
+ * core then enters Stop with the CAN and RTC sources for that long: EXTI 0
+ * is lent to CAN1 RX (PD0) and INT1 rises unseen while the FIFO fills
+ * (BM_WAKE_CAN), then the run continues. Then data ready at 100 Hz again,
+ * as at boot. Reply: callbacks (4), samples (4), smallest and largest n
+ * (1, 1), callbacks with overrun (4), ms from the enable to the end (4),
+ * INT1 stalls in the run (4), last sample X, Y, Z in mg (2 each); with Stop
+ * seconds also samples after the wake (4) and ms after the wake (4). */
 static bm_err_t acc_fifo_run(const uint8_t *b, size_t len, uint8_t *r, size_t *rl)
 {
     if (s_acc == NULL) {
@@ -167,6 +171,9 @@ static bm_err_t acc_fifo_run(const uint8_t *b, size_t len, uint8_t *r, size_t *r
     const uint8_t wtm = b[1];
     const uint32_t run_ms = bm_get_le16(&b[2]);
     const uint32_t hold_ms = (len >= 6U) ? bm_get_le16(&b[4]) : 0U;
+    const uint32_t stop_s = (len >= 7U) ? b[6] : 0U;
+    uint32_t after_samples0 = 0U;
+    uint32_t after_t0 = 0U;
     bm_acc_stats_t st0;
     bm_acc_get_stats(&st0);
     s_fifo_calls = 0U;
@@ -182,6 +189,24 @@ static bm_err_t acc_fifo_run(const uint8_t *b, size_t len, uint8_t *r, size_t *r
             bm_nvic_disable(BM_IRQ_EXTI0);
             wait_ms(hold_ms);
             err = bm_exti_irq_enable(0U, BM_PRIO_SENSOR);
+        }
+        if ((err == BM_OK) && (stop_s != 0U)) {
+            bm_ignore(bm_uart_flush(50U));
+            bm_ignore(bm_iwdg_wait_idle());
+            bm_ignore(bm_rtc_wakeup_every(stop_s));
+            const bm_pwr_stop_cfg_t c = {.low_power_regulator = true,
+                                         .flash_power_down = false,
+                                         .wake_mask = (uint32_t)BM_WAKE_RTC | (uint32_t)BM_WAKE_CAN};
+            uint32_t by = 0U;
+            for (uint32_t i = 0U; (i < 1000U) && (err == BM_OK) && (by == 0U); i++) {
+                err = bm_pwr_stop(&c, &by);
+            }
+            bm_ignore(bm_rtc_resync());
+            bm_ignore(bm_rtc_wakeup_stop());
+            const uint32_t pa = bm_crit_enter();
+            after_samples0 = s_fifo_samples;
+            bm_crit_exit(pa);
+            after_t0 = bm_time_ms();
         }
         wait_ms(run_ms);
     }
@@ -208,6 +233,11 @@ static bm_err_t acc_fifo_run(const uint8_t *b, size_t len, uint8_t *r, size_t *r
     bm_put_le16(&r[24], (uint16_t)last[1]);
     bm_put_le16(&r[26], (uint16_t)last[2]);
     *rl = 28U;
+    if (stop_s != 0U) {
+        bm_put_le32(&r[28], samples - after_samples0);
+        bm_put_le32(&r[32], (t0 + elapsed) - after_t0);
+        *rl = 36U;
+    }
     return (err != BM_OK) ? err : rerr;
 }
 

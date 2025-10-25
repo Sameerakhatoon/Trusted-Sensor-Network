@@ -204,7 +204,8 @@ def test_hil_acc_02_fifo_watermark_400hz(board, operator, rec):
     sensitivity 0.06 mg/digit at +/-2 g; the datasheet gives the ODR as a
     nominal value, so the measured rate is recorded and checked to 5
     percent):
-        1. Samples = callbacks x 25, n = 25 every time, about 4000 samples in
+        1. At least 25 samples per callback (each burst drains the fill
+           level, FSS, so 26 when a sample lands during the FIFO_SRC read), about 4000 samples in
            10 s, no overrun, no INT1 stall, magnitude of the last sample
            about 1000 mg.
         2. 200 ms at 400 Hz is 80 samples against a 32-sample FIFO: at least
@@ -223,13 +224,15 @@ def test_hil_acc_02_fifo_watermark_400hz(board, operator, rec):
     mag = math.sqrt(r["x"] ** 2 + r["y"] ** 2 + r["z"] ** 2)
     rec("fifo_run", r, rate_hz=round(rate, 1), magnitude_mg=round(mag))
     assert r["st"] == 0
-    assert r["samples"] == r["calls"] * 25 and r["nmin"] == 25 and r["nmax"] == 25
+    # Since v0.9.6 each burst drains the whole fill level (FSS), so a sample that
+    # lands between the INT1 edge and the FIFO_SRC read makes a burst of 26.
+    assert r["samples"] >= r["calls"] * 25 and r["nmin"] >= 25 and r["nmax"] <= 26
     assert abs(rate - 400.0) <= 0.05 * 400.0
     assert r["ovrn"] == 0 and r["stalls"] == 0
     assert 900.0 <= mag <= 1100.0
     o = _acc_fifo(board, 25, 1000, 200)
     rec("fifo_overrun_200ms", o)
-    assert o["ovrn"] >= 1 and o["nmin"] == 25 and o["nmax"] == 25 and o["calls"] >= 5
+    assert o["ovrn"] >= 1 and o["nmin"] >= 25 and o["nmax"] <= 31 and o["calls"] >= 5
     d = _acc_fifo(board, 25, 1000, 70)
     rec("fifo_depth_probe_70ms", d, depth_limited_to_watermark=d["ovrn"] >= 1)
 
