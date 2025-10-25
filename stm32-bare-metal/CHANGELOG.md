@@ -2,6 +2,20 @@
 
 All notable changes are recorded here, in the Keep a Changelog format. The public API is the set of `bm_*` headers, the crash record format and the framed protocol; repos 2 and 3 pin exact tags.
 
+## [0.9.6]
+
+Verified at the tag: 45 Renode tests in 9 suites (run per suite on ports 34571 and 34572); 29 host test entries with ASan and UBSan and on the host-cov build, every file at its coverage gate; debug, release and TIM2 images without warnings; 0 cppcheck and clang-tidy findings; traceability 203 requirements and 244 tests, 0 errors.
+
+### Fixed
+- LIS3DSH FIFO stall (found by repo 3): the watermark handler read one watermark's worth per INT1 edge, so after a missed edge INT1 stayed high and sampling stalled. It now drains the whole fill level (FIFO_SRC FSS) and repeats while WTM stays set (bounded), and after any wake `bm_pwr_stop()` replays owned EXTI lines whose latched source is at its active level (`bm_exti_replay_active()`). UT-ACC-08, UT-PWR-07, RN-ACC-04.
+- Repo 3 item E13 (one FIFO overrun every 100 ms under its vcan launcher): Renode had no SYSCFG, so PD0 held recessive hid PE0's edges on EXTI 0. The new `BmStm32Syscfg.cs` model routes each EXTI line from the port EXTICR selects; repos 2 and 3 get it through `bm-node.repl`. RN-ACC-05; RN-PWR-03 and RN-PWR-04 now wake on real PA3 and PD0 edges (differences 22 and 31 modelled).
+
+### Changed (check before moving a pin from 0.9.5)
+- FIFO callbacks carry the drained count: at least the watermark, up to 31.
+- `bm_acc_bus_t` gains an optional third member `rerun` (positional initialisers must add it; NULL keeps the old behaviour with a synchronous bus).
+- New EXTI functions `bm_exti_replay_active()` and `bm_exti_pend_soft()`.
+- `tools/run_renode_tests.sh` takes the shared lock per suite, runs each suite under a watchdog in its own process group and accepts `BM_UART_PORT` and `BM_PORT_B`; every suite has a Robot Test Timeout.
+
 ## [0.9.5]
 
 Verified at the tag: 43 Renode tests in 9 suites; 29 host test entries with ASan and UBSan and on the host-cov build, every file at its coverage gate; debug, release and TIM2 images without warnings; 0 cppcheck and clang-tidy findings; traceability 203 requirements and 240 tests, 0 errors.
