@@ -8,6 +8,8 @@
 #             compile_commands.json.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# A fresh checkout has no build/; the reports below are written there.
+mkdir -p build
 fail=0
 srcs=$(find bsp drivers services -name '*.c')
 incs=$(find bsp drivers services -type d | sed 's/^/-I/')
