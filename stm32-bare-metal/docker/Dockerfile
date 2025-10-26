@@ -4,9 +4,10 @@
 FROM ubuntu:24.04
 
 ARG ARM_GNU_VERSION=13.3.rel1
-# SHA-256 published next to the tarball on developer.arm.com. The build
+# SHA-256 from the checksum file Arm publishes next to the tarball on
+# developer.arm.com (the same URL with .sha256asc appended). The build
 # refuses to continue while it is empty, so the pin cannot be skipped.
-ARG ARM_GNU_SHA256=
+ARG ARM_GNU_SHA256=95c011cee430e64dd6087c75c800f04b9c49832cc1000127a92a97f9c8d83af4
 ARG RENODE_VERSION=1.17.0
 
 ENV DEBIAN_FRONTEND=noninteractive
