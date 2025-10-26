@@ -32,6 +32,12 @@ cmake --preset fw-debug && cmake --build build/fw-debug
 cmake --preset host && cmake --build build/host && ctest --preset host
 ```
 
+```bash
+tools/setup_venv.sh && tools/run_renode_tests.sh
+```
+
+`tools/setup_venv.sh` creates `~/.cache/bm-renode-venv` (or the directory given, or `BM_RENODE_VENV`) with `tools/requirements.txt` and the Robot Framework requirements that ship with Renode 1.17; `run_renode_tests.sh` activates it. With no arguments it runs all nine suites in `tests/renode/`, one at a time under `/tmp/embedded-heavy.lock`.
+
 Presets: `fw-debug` (-Og), `fw-release` (-Os, test-automation commands removed, ADR-012), `fw-tim2` (TIM2 time base for FreeRTOS users, ADR-011), `host` (unit tests with ASan, UBSan and coverage).
 
 ## Layout
