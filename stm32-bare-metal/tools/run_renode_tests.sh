@@ -62,7 +62,10 @@ fail=0
 for suite in "${suites[@]}"; do
     name=$(basename "$suite" .robot)
     if [ -n "$lock" ]; then
-        flock "$lock" bash -c "$(declare -f run_suite); out='$out'; limit='$limit'; vars=($(printf '%q ' ${vars[@]+"${vars[@]}"})); run_suite '$suite'"
+        # declare -p copies the array exactly, an empty one included; printf
+        # '%q ' with no arguments would print '' and pass renode-test an empty
+        # path.
+        flock "$lock" bash -c "$(declare -f run_suite); $(declare -p vars); out='$out'; limit='$limit'; run_suite '$suite'"
         rc=$?
     else
         run_suite "$suite"
