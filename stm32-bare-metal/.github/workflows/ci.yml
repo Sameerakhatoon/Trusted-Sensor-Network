@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI pipeline (spec section 7.8). Every job runs on a stock ubuntu-24.04
+# runner and installs its tools with .github/actions/setup, so the pipeline
+# does not depend on a prebuilt image. docker/Dockerfile (Arm GNU Toolchain
+# 13.3.Rel1 by SHA-256) stays the pinned image for the bench and releases.
+name: ci
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: SA-FMT-01 clang-format dry run
+        run: tools/check_format.sh
+      - name: SA-LAYER-01 include layering
+        run: python3 tools/check_layers.py
+      - name: SA-AST-01 no BM_ASSERT on bm_err_t calls
+        run: python3 tools/check_asserts.py
+      - name: traceability
+        run: python3 tools/trace.py
+
+  static:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: SA-CPPC-01 and SA-TIDY-01
+        run: tools/static_analysis.sh
+
+  host-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Build and run host tests under ASan and UBSan (SA-SAN-01)
+        run: |
+          cmake --preset host
+          cmake --build build/host -j
+          ctest --preset host
+      - name: UT-PROTO-03 fuzz smoke (100k inputs)
+        run: tools/fuzz.sh 100000
+
+  coverage:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Host tests without sanitizers (host-cov preset)
+        run: |
+          cmake --preset host-cov
+          cmake --build build/host-cov -j
+          ctest --preset host-cov
+      - name: SA-COV-01 coverage thresholds (fails the build on a miss)
+        run: tools/coverage.sh build/host-cov
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage, path: build/host-cov/coverage }
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - name: Firmware debug, release and TIM2 builds (BLD-WARN-01)
+        run: |
+          for p in fw-debug fw-release fw-tim2; do cmake --preset $p && cmake --build build/$p -j; done
+      - name: BLD checks (MAP, VEC, ID, REL, SIZE-02, SVD)
+        run: tools/bld_checks.sh
+      - name: BLD-SIZE-01 size report
+        run: python3 tools/sizereport.py build/fw-release/apps --out size-report.md
+      - uses: actions/upload-artifact@v4
+        with: { name: firmware, path: "build/fw-*/apps/*.elf" }
+
+  repro:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+      - name: BLD-REPRO-01 two builds in different directories
+        run: tools/repro_check.sh
+
+  renode:
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { renode: "true" }
+      - name: Build firmware
+        run: cmake --preset fw-debug && cmake --build build/fw-debug -j
+      - name: Renode Robot suites
+        run: tools/run_renode_tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: renode-logs, path: build/renode }
+
+  hil:
+    # Hardware-in-the-loop tests run on the bench. In CI they are collected
+    # and skipped with the reason "pending hardware".
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: HIL, LA, FI and power tests (skipped, pending hardware)
+        run: python3 -m pytest tests/hil -q -rs

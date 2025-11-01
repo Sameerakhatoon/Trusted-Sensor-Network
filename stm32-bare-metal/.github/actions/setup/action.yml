@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Install the build and test tools on a stock ubuntu-24.04 runner: the
+# packages docker/Dockerfile installs, Ubuntu's Arm GNU Toolchain (13.2.1,
+# the release the development machine uses), optionally Renode, and the
+# Python environment from tools/setup_venv.sh.
+name: setup
+description: Install the stm32-bare-metal build and test tools
+inputs:
+  renode:
+    description: Also install Renode and its Robot Framework requirements
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: System packages
+      shell: bash
+      run: |
+        sudo apt-get update -q
+        sudo apt-get install -y -q --no-install-recommends \
+          cmake ninja-build python3 python3-venv gcc binutils make \
+          cppcheck clang-tidy clang-format \
+          gcc-arm-none-eabi libnewlib-arm-none-eabi binutils-arm-none-eabi
+    - name: Renode
+      if: inputs.renode == 'true'
+      shell: bash
+      env:
+        RENODE_VERSION: 1.17.0
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/renode.tar.gz" \
+          "https://github.com/renode/renode/releases/download/v${RENODE_VERSION}/renode-${RENODE_VERSION}.linux-portable-dotnet.tar.gz"
+        sudo mkdir -p /opt/renode
+        sudo tar -xzf "$RUNNER_TEMP/renode.tar.gz" -C /opt/renode --strip-components=1
+        echo /opt/renode >> "$GITHUB_PATH"
+    - name: Python environment
+      shell: bash
+      run: |
+        # tests/host/CMakeLists.txt finds its Python (pytest, pyelftools) at
+        # <repo>/../.venv/bin, the shared-venv layout of the book's machine,
+        # so the venv goes beside the workspace, not in RUNNER_TEMP. Its bin is
+        # also put on PATH for the jobs that call python3 and renode-test
+        # directly (hil, renode).
+        venv="$(dirname "$GITHUB_WORKSPACE")/.venv"
+        PATH=/opt/renode:$PATH tools/setup_venv.sh "$venv"
+        echo "$venv/bin" >> "$GITHUB_PATH"
+        echo "BM_RENODE_VENV=$venv" >> "$GITHUB_ENV"

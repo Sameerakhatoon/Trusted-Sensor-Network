@@ -1,0 +1,17 @@
+stm32-bare-metal
+Copyright Sameera Khatoon
+
+This product includes software licensed under the Apache License 2.0
+(see LICENSE). Third-party components, used for host testing only and
+never linked into firmware images:
+
+- Unity test framework v2.6.1 (MIT), third_party/unity,
+  https://github.com/ThrowTheSwitch/Unity
+- fff, the Fake Function Framework, commit 5111c61 (MIT), third_party/fff,
+  https://github.com/meekrosoft/fff
+
+Test data, not compiled into anything:
+- ST STM32F40x SVD file, used only by tools/svdcheck.py (BLD-SVD-01).
+
+CMSIS-Core is not used (ADR-013): the core registers are hand-written
+from the ARMv7-M Architecture Reference Manual like the device registers.

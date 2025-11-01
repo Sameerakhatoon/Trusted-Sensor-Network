@@ -1,0 +1,6 @@
+pyserial==3.5
+pyelftools==0.33
+pytest==9.2.0
+pytest-timeout==2.4.0
+python-can==4.6.1
+gcovr==8.8

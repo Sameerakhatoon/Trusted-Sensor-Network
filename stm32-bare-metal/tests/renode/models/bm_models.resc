@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: Apache-2.0
+# Models and hooks loaded on top of bm-overlay.repl (05-emulator-first-plan.md,
+# "Models to write for Renode"). Included after LoadPlatformDescription.
+
+# The Cortex-M model ignores CCR.DIV_0_TRP unless told not to; silicon traps
+# integer division by zero when the bit is set (BM-FLT-11, FI-FLT-04).
+sysbus.nvic FilterCcrDiv0Write false
+
+# Boot alias. With BOOT0 low the STM32F407 maps flash at 0x00000000, so after
+# a system reset the core loads MSP and the reset vector from flash (RM0090
+# boot configuration). The Renode platform maps nothing at 0, so a reset
+# requested by firmware (SYSRESETREQ) started from PC = 0, SP = 0 and locked
+# up. Renode runs the machine's "reset" macro before the CPU reloads its
+# initial values, so pointing VTOR at flash there models the alias.
+#
+# RCC_CSR reset flags. Renode keeps CSR at its reset value, so the firmware
+# always saw a power-on reset. The flags live in Python state shared by the
+# hooks: a SYSRESETREQ write to AIRCR marks the next reset as software, any
+# other machine reset (the IWDG is the only other source in emulation) as a
+# watchdog reset; PINRSTF accompanies both, as on silicon where the internal
+# reset drives NRST. Writing RMVF clears them (RM0090 RCC_CSR).
+python "import sys; sys.bm_csr = 0x0E000000; sys.bm_next = 0x24000000"
+sysbus.rcc AddAfterReadDoubleWordHook 0x74 "import sys; value = (value & 0x00FFFFFF) | sys.bm_csr"
+sysbus.rcc AddBeforeWriteDoubleWordHook 0x74 "import sys; sys.bm_csr = 0 if (value & 0x01000000) else sys.bm_csr"
+sysbus AddWatchpointHook 0xE000ED0C DoubleWord Write "import sys; sys.bm_next = 0x14000000 if (value & 0xFFFF0004) == 0x05FA0004 else sys.bm_next"
+
+macro reset
+"""
+    cpu VectorTableOffset 0x08000000
+    python "import sys; sys.bm_csr = sys.bm_next; sys.bm_next = 0x24000000"
+"""
+
+# Factory calibration words in system memory (DS8626 Tables 70 and 73),
+# typical values: VREFINT_CAL for 1.20 V at 3.3 V, TS_CAL1 (30 degC) and
+# TS_CAL2 (110 degC) from the typical 2.5 mV/degC slope.
+sysbus WriteWord 0x1FFF7A2A 1489
+sysbus WriteWord 0x1FFF7A2C 958
+sysbus WriteWord 0x1FFF7A2E 1207
+
+# I2C1 bus lines and fault injection (05-emulator-first-plan.md, "I2C fault
+# injection"). The board has external pull-ups on PB6 (SCL) and PB9 (SDA);
+# Renode's GPIO inputs default low, which made the driver's init-time check
+# see a stuck bus on every boot. Drive both high here.
+sysbus.gpioPortB OnGPIO 6 true
+sysbus.gpioPortB OnGPIO 9 true
+# Stuck SDA: Renode's I2C model ignores pin levels, so a held SDA is modelled
+# by suppressing START requests (a master cannot create START while a slave
+# holds SDA low) and by reading PB9 low. Set sys.bm_sda_stuck from a test:
+#   python "import sys; sys.bm_sda_stuck = True"; sysbus.gpioPortB OnGPIO 9 false
+python "import sys; sys.bm_sda_stuck = False"
+sysbus.i2c1 AddBeforeWriteDoubleWordHook 0x0 "import sys; value = (value & ~0x100) if sys.bm_sda_stuck else value"

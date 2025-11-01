@@ -1,0 +1,10 @@
+[project]
+name = "bmtool"
+version = "0.1.0"
+description = "Host tooling for the stm32-bare-metal framed protocol"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["pyserial>=3.5", "pyelftools>=0.29"]
+
+[project.scripts]
+bmtool = "bmtool.cli:main"

@@ -1,0 +1,84 @@
+# Recorded MISRA C:2012 deviations (docs/CODING_STANDARD.md) and tool limits.
+# Rule 11.4, 11.6: integer/pointer casts for register addresses and linker symbols.
+misra-c2012-11.4
+misra-c2012-11.6
+# Rule 19.2: unions (the vector table entry type).
+misra-c2012-19.2
+# Directive 4.3 is met by isolating assembly in bm_cpu.h and fault_entry.S.
+misra-c2012-Dir-4.3
+# Rule 8.7 and 8.9: interrupt handlers and objects reached through tables.
+misra-c2012-8.7
+misra-c2012-8.9
+# Rule 15.5: early returns on error, the repo's error-handling style.
+misra-c2012-15.5
+# Advisory rules not adopted in the subset (CODING_STANDARD.md lists the subset).
+misra-c2012-2.5
+misra-c2012-8.4
+misra-c2012-12.1
+misra-c2012-20.10
+misra-c2012-21.1
+missingIncludeSystem
+unusedFunction
+# Not in the adopted subset (CODING_STANDARD.md, "MISRA subset"): the essential
+# type model (10.x), advisory rules on style and the C11 features this repo
+# uses on purpose (_Static_assert, _Noreturn, _Generic: Rule 1.4).
+misra-c2012-10.1
+misra-c2012-10.3
+misra-c2012-10.4
+misra-c2012-10.6
+misra-c2012-10.7
+misra-c2012-10.8
+misra-c2012-1.4
+misra-c2012-5.9
+misra-c2012-12.3
+misra-c2012-13.3
+misra-c2012-17.8
+misra-c2012-11.5
+misra-c2012-11.9
+misra-c2012-2.3
+misra-c2012-8.11
+# Rule 17.1: stdarg in the console formatter only (bm_fmt.c), a recorded deviation.
+misra-c2012-17.1:services/log/bm_fmt.c
+misra-c2012-17.1:services/log/bm_fmt.h
+# Rule 20.7: macro parameters that are types or X-macro names cannot be
+# parenthesised (BM_PERIPH, BM_REG_AT, BM_IRQ_LIST users).
+misra-c2012-20.7:bsp/regs/bm_reg.h
+misra-c2012-20.7:bsp/regs/bm_regs.h
+misra-c2012-20.7:bsp/regs/bm_irq.h
+misra-c2012-20.7:bsp/startup/startup_stm32f407.c
+misra-c2012-20.7:services/log/bm_log.h
+# Rule 20.5: #undef after an X-macro expansion.
+misra-c2012-20.5
+# Rule 8.5, 8.6: interrupt handlers declared next to their definitions, and
+# linker-script symbols that have no C definition.
+misra-c2012-8.5
+misra-c2012-8.6
+# Advisory: unused tag declarations (2.4), unused parameters of host stubs
+# (2.7), pointer arithmetic (18.4), several loop exits (15.4).
+misra-c2012-2.4
+misra-c2012-2.7
+misra-c2012-18.4
+misra-c2012-15.4
+# Rule 10.2: digit characters built from '0' + n (essential type model).
+misra-c2012-10.2
+# Rule 14.2: the formatter steps its format pointer inside the loop body.
+misra-c2012-14.2:services/log/bm_fmt.c
+# Rule 17.7 on fault-path and logging calls whose result is deliberately
+# discarded through bm_ignore() or a (void) cast is reported by cppcheck
+# 2.13 for void-returning helpers too; remaining hits are reviewed below.
+# Rule 21.15: memcpy between a byte buffer and a packed record or slot struct
+# in flash and the backup SRAM log ring; memcpy is the defined way to move
+# those bytes without an aliasing cast.
+misra-c2012-21.15:drivers/flash/bm_flash.c
+misra-c2012-21.15:services/log/bm_log.c
+# Rule 9.3 at BM_LOG call sites in the test agent: the macro sizes its
+# argument array from the argument count and fills every element, but
+# cppcheck 2.13 does not follow the count through BM_LOG_NARG and reports a
+# partly initialised array (tool limit; apps are checked by hand with these
+# flags, tools/static_analysis.sh covers bsp, drivers and services).
+misra-c2012-9.3:apps/test_agent/bench_cmds.c
+# Rule 8.2 at the accelerometer's enable_fifo definitions: every parameter is
+# named, but cppcheck 2.13 reports a function taking bm_acc_fifo_cb_t, whose
+# first parameter is a named pointer to an array (const int16_t (*mg)[3]);
+# the same typedef with a plain pointer is not reported (tool limit).
+misra-c2012-8.2:services/sensors/bm_acc.c

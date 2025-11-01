@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# C# peripheral models, compiled by Renode at load time. Include this before
+# loading bm-node.repl (repos 2 and 3 do the same).
+include $ORIGIN/BmLis3dsh.cs
+include $ORIGIN/BmStm32F4Adc.cs
+include $ORIGIN/BmStm32Wwdg.cs
+include $ORIGIN/BmStm32Syscfg.cs

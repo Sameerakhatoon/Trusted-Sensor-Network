@@ -1,0 +1,100 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "fw-debug",
+      "displayName": "Firmware, debug (-Og)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/fw-debug",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BM_RELEASE": "OFF"
+      }
+    },
+    {
+      "name": "fw-release",
+      "displayName": "Firmware, release (-Os, test commands removed)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/fw-release",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BM_RELEASE": "ON"
+      }
+    },
+    {
+      "name": "fw-tim2",
+      "displayName": "Firmware, debug, TIM2 time base",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/fw-tim2",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BM_TIMEBASE": "TIM2"
+      }
+    },
+    {
+      "name": "host",
+      "displayName": "Host unit tests (ASan, UBSan)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/host",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_COMPILER": "gcc"
+      }
+    },
+    {
+      "name": "host-cov",
+      "displayName": "Host unit tests without sanitizers, for coverage (SA-COV-01)",
+      "inherits": "host",
+      "binaryDir": "${sourceDir}/build/host-cov",
+      "cacheVariables": {
+        "BM_HOST_SANITIZE": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "fw-debug",
+      "configurePreset": "fw-debug"
+    },
+    {
+      "name": "fw-release",
+      "configurePreset": "fw-release"
+    },
+    {
+      "name": "fw-tim2",
+      "configurePreset": "fw-tim2"
+    },
+    {
+      "name": "host",
+      "configurePreset": "host"
+    },
+    {
+      "name": "host-cov",
+      "configurePreset": "host-cov"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host",
+      "configurePreset": "host",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "host-cov",
+      "configurePreset": "host-cov",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
