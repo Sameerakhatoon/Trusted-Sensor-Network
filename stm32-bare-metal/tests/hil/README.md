@@ -72,62 +72,62 @@ so older readers still parse the reply; the layout version stays 1), and
 ### How the commands measure, where the row leaves room
 
 - `boot_trace` keeps its flag in BKP9R (marker 0xBE in the top byte, so a
-  value left by other firmware is ignored). The first statement of
-  `main()` drives TP0 high; the clock tree is already up by then
-  (`Reset_Handler` runs `bm_clock_init()`).
+ value left by other firmware is ignored). The first statement of
+ `main()` drives TP0 high; the clock tree is already up by then
+ (`Reset_Handler` runs `bm_clock_init()`).
 - `irq_latency` and `fpu_latency` time the interrupt from the timer that
-  raised it: the handler reads the counter (TIM4 for the PD12 edge, TIM14
-  for `fpu_latency`) and converts it to core cycles (2 cycles per count at
-  PSC 0). The cycle counter cannot timestamp a hardware edge, so it is used
-  only for the time to the end of the first FPU instruction. Both numbers
-  include the driver's dispatch before the callback, a constant offset.
-  `irq_latency` runs main in 20 us sections: plain, under BASEPRI level 5,
-  or under PRIMASK.
+ raised it: the handler reads the counter (TIM4 for the PD12 edge, TIM14
+ for `fpu_latency`) and converts it to core cycles (2 cycles per count at
+ PSC 0). The cycle counter cannot timestamp a hardware edge, so it is used
+ only for the time to the end of the first FPU instruction. Both numbers
+ include the driver's dispatch before the callback, a constant offset.
+ `irq_latency` runs main in 20 us sections: plain, under BASEPRI level 5,
+ or under PRIMASK.
 - `uart_rx_latency` counts receive passes that delivered bytes. The half
-  transfer interrupt only marks a buffer boundary and never delivers, so
-  its count stays 0 in circular mode. The age is measured from the
-  previous receive pass, which the 1 ms poll keeps at most a tick earlier:
-  an upper bound on how long a byte waited.
+ transfer interrupt only marks a buffer boundary and never delivers, so
+ its count stays 0 in circular mode. The age is measured from the
+ previous receive pass, which the 1 ms poll keeps at most a tick earlier:
+ an upper bound on how long a byte waited.
 - `uart_set_baud` checks the rate (BRR error within 2 percent), replies,
-  and switches in the main loop once the reply has left.
+ and switches in the main loop once the reply has left.
 - `log_text_vs_token` emits three representative lines (two integers; a
-  hex value and an integer; a string and an integer) in turn, paced so the
-  TX ring never overflows; the byte counts are the UART's TX counters for
-  each phase, after a flush.
+ hex value and an integer; a string and an integer) in turn, paced so the
+ TX ring never overflows; the byte counts are the UART's TX counters for
+ each phase, after a flush.
 - `bme_stream` reads in the main loop, up to four bursts per millisecond,
-  so the protocol is still served; `bme_stream 0` stops it.
+ so the protocol is still served; `bme_stream 0` stops it.
 - `crc_busy` repeats the main calculation while a 100 kHz TIM14 interrupt
-  tries the unit, until one attempt finds it locked (at most 1 s).
+ tries the unit, until one attempt finds it locked (at most 1 s).
 - `flash_inject 2` writes a word at an odd address that crosses a 128-bit
-  row of sector 11, with UNALIGN_TRP cleared for that one store (debug
-  images trap unaligned accesses). How the bus splits that store decides
-  whether FLASH_SR shows PGAERR, PGPERR or both; the test records it.
+ row of sector 11, with UNALIGN_TRP cleared for that one store (debug
+ images trap unaligned accesses). How the bus splits that store decides
+ whether FLASH_SR shows PGAERR, PGPERR or both; the test records it.
 - `iwdg_timeout_trace` stops the main loop's supervision check-in, starts
-  the IWDG, refreshes five times half a timeout apart (TP2 high for 10 us
-  at each), then lets it expire.
+ the IWDG, refreshes five times half a timeout apart (TP2 high for 10 us
+ at each), then lets it expire.
 - `iwdg_reload_stop` writes the new reload with `bm_iwdg_reload()` (no wait)
-  and enters Stop through the path that waits for PVU and RVU.
+ and enters Stop through the path that waits for PVU and RVU.
 - `sup_breadcrumb` reads BKP8R, which `bm_sup_poll()` writes when it
-  refuses a refresh (registered checkpoints in the high half, checked-in
-  ones in the low half).
+ refuses a refresh (registered checkpoints in the high half, checked-in
+ ones in the low half).
 - `rtc_config` to another clock source needs a backup domain reset; the
-  driver keeps the 20 backup registers and the time across it.
+ driver keeps the 20 backup registers and the time across it.
 - `bkpsram_pattern` uses the repo 1 test area at backup SRAM 0x400 to
-  0x4FF, after the crash record (`bm_bkp_map.h`).
+ 0x4FF, after the crash record (`bm_bkp_map.h`).
 - `stop_hold` with 0 seconds asks for the UART wake source: `bm_pwr_stop`
-  routes PA3 to EXTI 3 (falling edge) for each Stop and releases it after
-  the wake (BM-PWR-03), so the first start bit wakes the core.
+ routes PA3 to EXTI 3 (falling edge) for each Stop and releases it after
+ the wake (BM-PWR-03), so the first start bit wakes the core.
 - `run_hold`, `sleep_hold` and `stop_hold` accept at most 3600 s.
 
 ### Name table mismatches found while writing the suite (fixed)
 
 - `bmtool` `TR` listed `pwm` (16), `adc_scan` (17), `sleep` (19), `stop`
-  (23) and `i2c_stuck` (24), which the firmware does not serve. They are
-  gone from `TR`; the suite uses the dedicated frames (PWM_SET, ADC_READ,
-  LOWPOWER, GPIO_SET on PE11) and no test calls those names. Ids 16, 17,
-  23 and 24 stay unused.
+ (23) and `i2c_stuck` (24), which the firmware does not serve. They are
+ gone from `TR`; the suite uses the dedicated frames (PWM_SET, ADC_READ,
+ LOWPOWER, GPIO_SET on PE11) and no test calls those names. Ids 16, 17,
+ 23 and 24 stay unused.
 - Id 19 is now `mpu_regions_ext` in `TR`, as `BM_TR_MPU_REGIONS_EXT` in
-  `apps/test_agent/periph_cmds.h` (it still answers UNSUPPORTED).
+ `apps/test_agent/periph_cmds.h` (it still answers UNSUPPORTED).
 
 ## Required parts
 
@@ -235,14 +235,14 @@ configured by hand, for example
 Each run writes `tests/hil/logs/<date>-<git describe>/`:
 
 - `junit.xml`: the pytest result, with each recorded measurement as a
-  property;
+ property;
 - `measurements.csv`: one JSON object per line (test, name, value, unit,
-  meter range, method, ambient temperature where relevant);
+ meter range, method, ambient temperature where relevant);
 - one folder per test with `transcript-<board>.txt` (timestamped TX and RX
-  bytes), `frames-<board>.txt` (decoded frames), `logs-<board>.txt` (LOG
-  records decoded with the ELF), `text-<board>.txt` (raw bytes, including
-  the boot banner and crash summary lines), `notes.txt` (operator answers),
-  OpenOCD output and any `.sr` captures.
+ bytes), `frames-<board>.txt` (decoded frames), `logs-<board>.txt` (LOG
+ records decoded with the ELF), `text-<board>.txt` (raw bytes, including
+ the boot banner and crash summary lines), `notes.txt` (operator answers),
+ OpenOCD output and any `.sr` captures.
 
 Commit the folder of the run that closes a milestone (spec section 7.4).
 

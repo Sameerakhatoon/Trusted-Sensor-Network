@@ -12,19 +12,19 @@ find_package(Threads REQUIRED)
 
 # bm_host_test(<name> SOURCES ... [LIBS ...])
 function(bm_host_test name)
-  cmake_parse_arguments(T "" "" "SOURCES;LIBS" ${ARGN})
-  foreach(_s ${T_SOURCES})
-    if(NOT EXISTS ${_s})
-      message(WARNING "host test ${name}: ${_s} missing, skipped")
-      return()
-    endif()
-  endforeach()
-  add_executable(${name} ${T_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/support/test_support.c)
-  target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/support)
-  target_link_libraries(${name} PRIVATE unity ${T_LIBS} bm_bsp Threads::Threads)
-  add_test(NAME ${name} COMMAND ${name})
-  set_tests_properties(${name} PROPERTIES TIMEOUT 300
-    ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:abort_on_error=0;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+ cmake_parse_arguments(T "" "" "SOURCES;LIBS" ${ARGN})
+ foreach(_s ${T_SOURCES})
+ if(NOT EXISTS ${_s})
+ message(WARNING "host test ${name}: ${_s} missing, skipped")
+ return()
+ endif()
+ endforeach()
+ add_executable(${name} ${T_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/support/test_support.c)
+ target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/support)
+ target_link_libraries(${name} PRIVATE unity ${T_LIBS} bm_bsp Threads::Threads)
+ add_test(NAME ${name} COMMAND ${name})
+ set_tests_properties(${name} PROPERTIES TIMEOUT 300
+ ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1:abort_on_error=0;UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
 endfunction()
 
 set(_t ${CMAKE_CURRENT_SOURCE_DIR})
@@ -55,17 +55,17 @@ bm_host_test(test_pvd SOURCES ${_t}/test_pvd.c LIBS bm_supervise bm_pwr bm_flash
 # The test agent's bench commands (apps/test_agent/bench_cmds.c) against the
 # fakes; the test file stands in for the app-level symbols they use.
 bm_host_test(test_bench_cmds SOURCES ${_t}/test_bench_cmds.c ${BM_ROOT_DIR}/apps/test_agent/bench_cmds.c
-  LIBS bm_gpio bm_exti bm_dma bm_uart bm_log bm_i2c bm_can bm_tim bm_crc bm_flash bm_wdg bm_rtc bm_pwr
-       bm_supervise bm_sensors bm_time bm_proto bm_diag bm_nvic bm_mpu)
+ LIBS bm_gpio bm_exti bm_dma bm_uart bm_log bm_i2c bm_can bm_tim bm_crc bm_flash bm_wdg bm_rtc bm_pwr
+ bm_supervise bm_sensors bm_time bm_proto bm_diag bm_nvic bm_mpu)
 if(TARGET test_bench_cmds)
-  target_include_directories(test_bench_cmds PRIVATE ${BM_ROOT_DIR}/apps/test_agent ${BM_ROOT_DIR}/apps/common)
+ target_include_directories(test_bench_cmds PRIVATE ${BM_ROOT_DIR}/apps/test_agent ${BM_ROOT_DIR}/apps/common)
 endif()
 
 # UT-PROTO-03: fuzz smoke (100k inputs per run; tools/fuzz.sh N for more).
 if(EXISTS ${_t}/fuzz_proto.c)
-  add_executable(fuzz_proto ${_t}/fuzz_proto.c)
-  target_link_libraries(fuzz_proto PRIVATE bm_proto bm_bsp)
-  add_test(NAME fuzz_proto COMMAND fuzz_proto 100000)
+ add_executable(fuzz_proto ${_t}/fuzz_proto.c)
+ target_link_libraries(fuzz_proto PRIVATE bm_proto bm_bsp)
+ add_test(NAME fuzz_proto COMMAND fuzz_proto 100000)
 endif()
 
 # Python checks.
@@ -73,14 +73,14 @@ endif()
 # pyelftools); fall back to the system Python.
 find_program(BM_PYTHON NAMES python3 HINTS ${BM_ROOT_DIR}/../.venv/bin NO_DEFAULT_PATH)
 if(NOT BM_PYTHON)
-  find_package(Python3 COMPONENTS Interpreter REQUIRED)
-  set(BM_PYTHON ${Python3_EXECUTABLE})
+ find_package(Python3 COMPONENTS Interpreter REQUIRED)
+ set(BM_PYTHON ${Python3_EXECUTABLE})
 endif()
 foreach(_py test_tools.py check_irq_table.py check_tr_table.py)
-  if(NOT EXISTS ${_t}/${_py})
-    continue()
-  endif()
-  add_test(NAME ${_py} COMMAND ${BM_PYTHON} -m pytest -q ${_t}/${_py}
-           WORKING_DIRECTORY ${BM_ROOT_DIR})
-  set_tests_properties(${_py} PROPERTIES ENVIRONMENT "PYTHONPATH=${BM_ROOT_DIR}/tools/bmtool" TIMEOUT 300)
+ if(NOT EXISTS ${_t}/${_py})
+ continue()
+ endif()
+ add_test(NAME ${_py} COMMAND ${BM_PYTHON} -m pytest -q ${_t}/${_py}
+ WORKING_DIRECTORY ${BM_ROOT_DIR})
+ set_tests_properties(${_py} PROPERTIES ENVIRONMENT "PYTHONPATH=${BM_ROOT_DIR}/tools/bmtool" TIMEOUT 300)
 endforeach()

@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-# CI pipeline (spec section 7.8). Every job runs in the pinned container.
+# CI pipeline (spec section 7.8). Every job runs on a stock ubuntu-24.04
+# runner and installs its tools with .github/actions/setup, so the pipeline
+# does not depend on a prebuilt image. docker/Dockerfile (Arm GNU Toolchain
+# 13.3.Rel1 by SHA-256) stays the pinned image for the bench and releases.
 name: ci
 on: [push, pull_request]
-
-env:
-  IMAGE: ghcr.io/sameerakhatoon/stm32-bare-metal-ci:1
 
 jobs:
   lint:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - name: SA-FMT-01 clang-format dry run
         run: tools/check_format.sh
       - name: SA-LAYER-01 include layering
@@ -23,17 +23,17 @@ jobs:
 
   static:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - name: SA-CPPC-01 and SA-TIDY-01
         run: tools/static_analysis.sh
 
   host-tests:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - name: Build and run host tests under ASan and UBSan (SA-SAN-01)
         run: |
           cmake --preset host
@@ -44,9 +44,9 @@ jobs:
 
   coverage:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - name: Host tests without sanitizers (host-cov preset)
         run: |
           cmake --preset host-cov
@@ -60,10 +60,10 @@ jobs:
 
   build:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
       - name: Firmware debug, release and TIM2 builds (BLD-WARN-01)
         run: |
           for p in fw-debug fw-release fw-tim2; do cmake --preset $p && cmake --build build/$p -j; done
@@ -76,20 +76,21 @@ jobs:
 
   repro:
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
       - name: BLD-REPRO-01 two builds in different directories
         run: tools/repro_check.sh
 
   renode:
     runs-on: ubuntu-24.04
     needs: build
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
+      - uses: ./.github/actions/setup
+        with: { renode: "true" }
       - name: Build firmware
         run: cmake --preset fw-debug && cmake --build build/fw-debug -j
       - name: Renode Robot suites
@@ -102,8 +103,8 @@ jobs:
     # Hardware-in-the-loop tests run on the bench. In CI they are collected
     # and skipped with the reason "pending hardware".
     runs-on: ubuntu-24.04
-    container: ${{ env.IMAGE }}
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
       - name: HIL, LA, FI and power tests (skipped, pending hardware)
         run: python3 -m pytest tests/hil -q -rs

@@ -67,23 +67,23 @@ to the average (about 7 percent of the design point).
 ## What the estimate leaves out
 
 - **Wake-up and clock restore.** After Stop the core runs on HSI until
-  `bm_clock_restore_after_stop()` has restarted the HSE and relocked the PLL.
-  That time and its current are not in the datasheet tables used here.
-  LA-PWR-01 measures the wake-up latency; fold it into the awake time once
-  known.
+ `bm_clock_restore_after_stop()` has restarted the HSE and relocked the PLL.
+ That time and its current are not in the datasheet tables used here.
+ LA-PWR-01 measures the wake-up latency; fold it into the awake time once
+ known.
 - **The rest of the board.** JP1 measures only the MCU (IDD). The Discovery
-  board's ST-LINK, LEDs, regulator, CS43L22 and MEMS sensors draw far more
-  than the MCU in Stop; a real node is a custom board or has them removed.
+ board's ST-LINK, LEDs, regulator, CS43L22 and MEMS sensors draw far more
+ than the MCU in Stop; a real node is a custom board or has them removed.
 - **External parts.** The BME280 in forced mode, the accelerometer at
-  100 Hz and the SN65HVD230 (normal or standby via Rs) are not counted. Add
-  their datasheet figures when the node hardware is fixed.
+ 100 Hz and the SN65HVD230 (normal or standby via Rs) are not counted. Add
+ their datasheet figures when the node hardware is fixed.
 - **Temperature.** DS8626 gives the Stop current rising steeply with
-  temperature; the typical 25 degC figures are optimistic for a warm
-  enclosure.
+ temperature; the typical 25 degC figures are optimistic for a warm
+ enclosure.
 - **Standby instead of Stop.** Standby (4.0 uA with backup SRAM and RTC)
-  would cut the floor to almost nothing (average about 0.87 mA, life about
-  95 days at 2000 mAh), but each wake is a reset and a full boot, which costs
-  more awake time than the 10 ms window. Worth measuring, not assumed here.
+ would cut the floor to almost nothing (average about 0.87 mA, life about
+ 95 days at 2000 mAh), but each wake is a reset and a full boot, which costs
+ more awake time than the 10 ms window. Worth measuring, not assumed here.
 
 ## Replacing this estimate
 
@@ -92,7 +92,7 @@ backup SRAM on and off, and writes the table to
 `docs/power/measurements.md`. Then:
 
 1. Replace the DS8626 currents above with the measured ones (keep the DS8626
-   column for comparison).
+ column for comparison).
 2. Add the measured wake-up time from LA-PWR-01 to the awake phase.
 3. Recompute the average and the battery life, and change the status line at
-   the top from "datasheet-based estimate" to "measured".
+ the top from "datasheet-based estimate" to "measured".

@@ -8,18 +8,18 @@
 ## Method
 
 - **Where:** JP1 removed and the meter in series, so only the MCU supply
-  current (IDD) is measured (UM1472, JP1). The rest of the Discovery board
-  (ST-LINK, LEDs, audio DAC, MEMS) is not included.
+ current (IDD) is measured (UM1472, JP1). The rest of the Discovery board
+ (ST-LINK, LEDs, audio DAC, MEMS) is not included.
 - **Instrument:** record the meter model, or the shunt amplifier and the
-  meter reading its output. Record the burden voltage of each range: a
-  high-burden uA range can drop the MCU supply enough to brown it out when it
-  wakes, so switch to a mA range before each wake or use a shunt amplifier.
+ meter reading its output. Record the burden voltage of each range: a
+ high-burden uA range can drop the MCU supply enough to brown it out when it
+ wakes, so switch to a mA range before each wake or use a shunt amplifier.
 - **Board state:** power-cycled since the last debugger attach (OpenOCD
-  sets DBGMCU_CR DBG_SLEEP, DBG_STOP and DBG_STANDBY, which keep clocks
-  running in low-power modes); unused pins in analog mode (BM-GPIO-03); the
-  release image for the final table, the test image for the per-mode holds.
+ sets DBGMCU_CR DBG_SLEEP, DBG_STOP and DBG_STANDBY, which keep clocks
+ running in low-power modes); unused pins in analog mode (BM-GPIO-03); the
+ release image for the final table, the test image for the per-mode holds.
 - **Settling:** read after at least 5 s in the mode; for Stop and Standby,
-  note the minimum and maximum over 10 s.
+ note the minimum and maximum over 10 s.
 - **Temperature:** ambient at the board, in degC.
 - **Firmware:** version and build ID from GET_INFO.
 
