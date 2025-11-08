@@ -1,0 +1,70 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "host-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {"CMAKE_C_COMPILER": "gcc", "CMAKE_BUILD_TYPE": "Debug"}
+    },
+    {"name": "host-test", "inherits": "host-base", "binaryDir": "build/host"},
+    {
+      "name": "host-asan",
+      "inherits": "host-base",
+      "binaryDir": "build/host-asan",
+      "cacheVariables": {"TSN_SANITIZE": "ON"}
+    },
+    {
+      "name": "host-cov",
+      "inherits": "host-base",
+      "binaryDir": "build/host-cov",
+      "cacheVariables": {"TSN_COVERAGE": "ON"}
+    },
+    {
+      "name": "host-fuzz",
+      "inherits": "host-base",
+      "binaryDir": "build/host-fuzz",
+      "cacheVariables": {"CMAKE_C_COMPILER": "clang", "TSN_FUZZ": "ON", "TSN_SANITIZE": "ON"}
+    },
+    {
+      "name": "fw-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "MinSizeRel"}
+    },
+    {
+      "name": "fw-dev",
+      "inherits": "fw-base",
+      "binaryDir": "build/fw-dev",
+      "cacheVariables": {"TSN_PROFILE": "dev"}
+    },
+    {
+      "name": "fw-prod",
+      "inherits": "fw-base",
+      "binaryDir": "build/fw-prod",
+      "cacheVariables": {"TSN_PROFILE": "prod", "TSN_UART_TRANSPORT": "OFF"}
+    },
+    {
+      "name": "fw-em05",
+      "inherits": "fw-base",
+      "binaryDir": "build/fw-em05",
+      "cacheVariables": {"TSN_PROFILE": "dev", "TSN_BS_RECORDS_PER_SECTOR": "4"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "host-test", "configurePreset": "host-test"},
+    {"name": "host-asan", "configurePreset": "host-asan"},
+    {"name": "host-cov", "configurePreset": "host-cov"},
+    {"name": "host-fuzz", "configurePreset": "host-fuzz"},
+    {"name": "fw-dev", "configurePreset": "fw-dev"},
+    {"name": "fw-prod", "configurePreset": "fw-prod"},
+    {"name": "fw-em05", "configurePreset": "fw-em05"}
+  ],
+  "testPresets": [
+    {"name": "host-test", "configurePreset": "host-test", "output": {"outputOnFailure": true}},
+    {"name": "host-asan", "configurePreset": "host-asan", "output": {"outputOnFailure": true}},
+    {"name": "host-cov", "configurePreset": "host-cov", "output": {"outputOnFailure": true}}
+  ]
+}
