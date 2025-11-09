@@ -118,11 +118,24 @@ uint8_t *flashsim_ptr(uint32_t addr)
 
 /* Decide what operation number g_ops does: 0 normal, 1 skip, 2 torn,
  * 3 complete then die. Advances the counter. */
-static int begin_op(void)
+static uint8_t g_tr_kind[FS_TRACE_MAX];
+static uint32_t g_tr_addr[FS_TRACE_MAX];
+
+void flashsim_trace_get(uint32_t i, uint8_t *kind, uint32_t *addr)
+{
+    *kind = (i < FS_TRACE_MAX) ? g_tr_kind[i] : 0u;
+    *addr = (i < FS_TRACE_MAX) ? g_tr_addr[i] : 0u;
+}
+
+static int begin_op_traced(uint8_t kind, uint32_t addr)
 {
     int what = 0;
     if (g_dead) {
         return -1;
+    }
+    if (g_ops < FS_TRACE_MAX) {
+        g_tr_kind[g_ops] = kind;
+        g_tr_addr[g_ops] = addr;
     }
     if ((g_cut_mode != FS_CUT_NONE) && (g_ops == g_cut_at)) {
         what = (g_cut_mode == FS_CUT_BEFORE) ? 1 : ((g_cut_mode == FS_CUT_TORN) ? 2 : 3);
@@ -138,7 +151,7 @@ int flashsim_erase(uint32_t sector_base)
     if (i < 0) {
         return -1;
     }
-    what = begin_op();
+    what = begin_op_traced(FS_OP_ERASE, sector_base);
     if (what < 0) {
         return -1;
     }
@@ -170,9 +183,9 @@ int flashsim_erase(uint32_t sector_base)
     return 0;
 }
 
-static int program_bytes(uint8_t *p, const uint8_t *src, uint32_t n)
+static int program_bytes(uint8_t *p, const uint8_t *src, uint32_t n, uint8_t kind, uint32_t addr)
 {
-    int what = begin_op();
+    int what = begin_op_traced(kind, addr);
     if (what < 0) {
         return -1;
     }
@@ -212,7 +225,7 @@ int flashsim_program(uint32_t addr, const uint32_t *words, uint32_t n)
         buf[i * 4u + 2u] = (uint8_t)(words[i] >> 16);
         buf[i * 4u + 3u] = (uint8_t)(words[i] >> 24);
     }
-    return program_bytes(&g_flash[addr - TSN_FLASH_BASE], buf, n * 4u);
+    return program_bytes(&g_flash[addr - TSN_FLASH_BASE], buf, n * 4u, FS_OP_PROGRAM, addr);
 }
 
 static int if_erase(void *ctx, uint32_t addr)
@@ -252,7 +265,7 @@ static int otp_program(void *ctx, uint32_t addr, uint8_t value)
             return -1;
         }
     }
-    return program_bytes(p, &value, 1u);
+    return program_bytes(p, &value, 1u, FS_OP_OTP, addr);
 }
 
 static const bs_flash_if_t k_if = {if_erase, if_program, if_read, NULL};

@@ -24,6 +24,7 @@ endif()
 include(cmake/warnings.cmake)
 
 add_subdirectory(lib)
+add_subdirectory(boot)
 
 if(CMAKE_CROSSCOMPILING)
   add_subdirectory(firmware)
