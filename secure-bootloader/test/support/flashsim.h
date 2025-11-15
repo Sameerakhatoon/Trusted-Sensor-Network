@@ -51,6 +51,14 @@ void flashsim_snap_save(flashsim_snap_t *s);
 void flashsim_snap_load(const flashsim_snap_t *s);
 void flashsim_snap_free(flashsim_snap_t *s);
 
+/* Operation trace (kind and address of each operation since the last
+ * clear), used by FI-01 to label its cut points. */
+#define FS_OP_ERASE   1u
+#define FS_OP_PROGRAM 2u
+#define FS_OP_OTP     3u
+#define FS_TRACE_MAX  8192u
+void flashsim_trace_get(uint32_t i, uint8_t *kind, uint32_t *addr);
+
 /* Generic flash ops used by the test "application" (slot writes). */
 int flashsim_erase(uint32_t sector_base);
 int flashsim_program(uint32_t addr, const uint32_t *words, uint32_t n);
