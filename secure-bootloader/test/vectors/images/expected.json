@@ -1,0 +1,131 @@
+[
+ {
+  "file": "valid_a.tsn",
+  "slot": "A",
+  "reason": 0,
+  "reason_name": "OK",
+  "policy": {}
+ },
+ {
+  "file": "valid_b.tsn",
+  "slot": "B",
+  "reason": 0,
+  "reason_name": "OK",
+  "policy": {}
+ },
+ {
+  "file": "valid_golden.tsn",
+  "slot": "golden",
+  "reason": 0,
+  "reason_name": "OK",
+  "policy": {}
+ },
+ {
+  "file": "valid_r1_chain.tsn",
+  "slot": "A",
+  "reason": 0,
+  "reason_name": "OK",
+  "policy": {}
+ },
+ {
+  "file": "a_in_slot_b.tsn",
+  "slot": "B",
+  "reason": 3,
+  "reason_name": "SLOT_MISMATCH",
+  "policy": {}
+ },
+ {
+  "file": "counter_low.tsn",
+  "slot": "A",
+  "reason": 9,
+  "reason_name": "COUNTER_LOW",
+  "policy": {
+   "app_floor": 6
+  }
+ },
+ {
+  "file": "counter_equal.tsn",
+  "slot": "A",
+  "reason": 0,
+  "reason_name": "OK",
+  "policy": {
+   "app_floor": 5
+  }
+ },
+ {
+  "file": "dev_in_prod.tsn",
+  "slot": "A",
+  "reason": 16,
+  "reason_name": "DEV_KEY",
+  "policy": {
+   "production": true
+  }
+ },
+ {
+  "file": "root0_revoked.tsn",
+  "slot": "A",
+  "reason": 13,
+  "reason_name": "ROOT_REVOKED",
+  "policy": {
+   "root_revoked_mask": 1
+  }
+ },
+ {
+  "file": "key_serial_floor.tsn",
+  "slot": "A",
+  "reason": 15,
+  "reason_name": "KEY_REVOKED",
+  "policy": {
+   "key_serial_floor": 2
+  }
+ },
+ {
+  "file": "payload_bitflip.tsn",
+  "slot": "A",
+  "reason": 11,
+  "reason_name": "HASH",
+  "policy": {}
+ },
+ {
+  "file": "signature_bitflip.tsn",
+  "slot": "A",
+  "reason": 18,
+  "reason_name": "IMG_SIG",
+  "policy": {}
+ },
+ {
+  "file": "bad_magic.tsn",
+  "slot": "A",
+  "reason": 1,
+  "reason_name": "HDR_MAGIC",
+  "policy": {}
+ },
+ {
+  "file": "tail_garbage.tsn",
+  "slot": "A",
+  "reason": 19,
+  "reason_name": "TAIL",
+  "policy": {}
+ },
+ {
+  "file": "golden_app_only_key.tsn",
+  "slot": "golden",
+  "reason": 14,
+  "reason_name": "KEY_USAGE",
+  "policy": {}
+ },
+ {
+  "file": "msp_in_boot_share.tsn",
+  "slot": "A",
+  "reason": 10,
+  "reason_name": "VECTOR",
+  "policy": {}
+ },
+ {
+  "file": "diag_key_on_app.tsn",
+  "slot": "A",
+  "reason": 14,
+  "reason_name": "KEY_USAGE",
+  "policy": {}
+ }
+]
