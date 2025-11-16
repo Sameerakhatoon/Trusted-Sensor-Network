@@ -1,0 +1,9 @@
+{
+  "profile": "dev",
+  "roots": [
+    "c9e56a58b4c3d55ddfe7c2b7b8306780bd9aade86f071469b91faac32dd48ca0",
+    "abb7ae53ee113accca22bdaa9deabb3fb9342fec85bc28b38b7fecbbf24faf17",
+    "f2ec73891b603da87e2978f0054500b55f0d60aae5a162dea107e63682a7cf85"
+  ],
+  "fingerprint": "sha256:cfbaf952d664534abaadddab98aaae56bdfafab4cabf87700ac3101d86086a4f"
+}
