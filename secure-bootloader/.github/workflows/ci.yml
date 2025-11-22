@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI pipeline (spec s7.8). Stage IDs CI-01 to CI-12 match the verification plan.
+# HIL, LA, FI-03 and FI-04 run on the bench, not here; their tests are
+# collected and skipped as "pending hardware".
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  ARM_GCC: "13.2.rel1"
+
+jobs:
+  lint:  # CI-01
+    name: CI-01 format, ruff, mypy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y clang-format
+      - run: pip install ruff mypy cryptography click pyelftools
+      - name: clang-format
+        run: git ls-files 'boot/*.[ch]' 'lib/*.[ch]' 'hal/*.[ch]' 'firmware/*.[ch]' | xargs clang-format --dry-run --Werror
+      - run: ruff check tools test/py
+      - run: mypy --strict tools/tsnsign/tsnsign
+
+  firmware:  # CI-02, CI-04, CI-07, CI-08, CI-09
+    name: CI-02 firmware dev and prod, size gate, FIH, reproducibility, SBOM
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake python3
+      - name: CI-02 build dev and prod
+        run: |
+          cmake --preset fw-dev && cmake --build --preset fw-dev
+          cmake --preset fw-prod && cmake --build --preset fw-prod
+      - name: CI-02 no OTP write path and no private key in the dev image
+        run: scripts/ci-symbols.sh build/fw-dev/firmware/bootloader.elf
+      - name: CI-04 size gate
+        run: python3 tools/ci/size_report.py build/fw-prod/firmware/bootloader.map --limit 30720 >> "$GITHUB_STEP_SUMMARY"
+      - name: CI-07 FIH disassembly check
+        run: python3 tools/ci/fih_check.py build/fw-prod/firmware/bootloader.elf
+      - name: CI-08 reproducible build
+        run: scripts/ci-repro.sh
+      - name: CI-09 SBOM
+        run: python3 tools/ci/sbom.py --out sbom.spdx.json && cat sbom.spdx.json | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/fw-*/firmware/*.elf
+            build/fw-*/firmware/*.bin
+            build/fw-*/firmware/*.map
+            sbom.spdx.json
+
+  host-tests:  # CI-03
+    name: CI-03 host unit tests and coverage gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build cmake gcovr
+      - run: scripts/host-test.sh host-test
+      - run: scripts/coverage.sh
+
+  static:  # CI-05
+    name: CI-05 cppcheck (MISRA addon) and clang-tidy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck clang-tidy ninja-build cmake
+      - run: scripts/static.sh
+
+  sanitizers:  # CI-06
+    name: CI-06 ASan and UBSan, fuzz smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build cmake clang
+      - run: scripts/host-test.sh host-asan
+      - run: scripts/fuzz.sh 60
+
+  renode:  # CI-10
+    name: CI-10 Renode suites EM-01 to EM-13 and FI-02
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake
+      - name: install Renode 1.17
+        run: |
+          wget -q https://github.com/renode/renode/releases/download/v1.17.0/renode_1.17.0_amd64.deb
+          sudo apt-get install -y ./renode_1.17.0_amd64.deb
+          pip install -r /opt/renode/tests/requirements.txt
+      - run: scripts/renode-test.sh
+
+  tools:  # CI-11
+    name: CI-11 tsnsign tests including SoftHSM2 PKCS#11
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc ninja-build cmake gcc-arm-none-eabi
+      - run: python3 -m venv .venv && .venv/bin/pip install cryptography click pyelftools PyKCS11 pytest hypothesis ruff mypy python-can can-isotp udsoncan
+      - run: scripts/py-test.sh
+
+  trace:  # CI-12
+    name: CI-12 traceability
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/trace/check_trace.py
+      - run: python3 tools/ci/check_vendor.py
