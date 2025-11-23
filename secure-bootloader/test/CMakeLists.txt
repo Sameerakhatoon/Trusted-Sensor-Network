@@ -93,6 +93,9 @@ if(TSN_FUZZ)
   endfunction()
   tsn_fuzz(fz01_image_parse tsn_image)
   tsn_fuzz(fz02_cobs_decode tsn_transport tsn_bootstate)
+  tsn_fuzz(fz03_isotp tsn_transport)
+  tsn_fuzz(fz04_uds tsn_uds tsn_testsupport)
 endif()
+
 
 include(host_targets.cmake)

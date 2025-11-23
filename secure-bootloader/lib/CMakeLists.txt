@@ -34,7 +34,7 @@ target_include_directories(tsn_crypto PUBLIC ${TSN_LIB_DIR}/crypto)
 target_link_libraries(tsn_crypto PUBLIC tsn_fih tsn_monocypher)
 tsn_first_party(tsn_crypto)
 
-add_library(tsn_transport STATIC transport/crc32.c transport/cobs.c)
+add_library(tsn_transport STATIC transport/crc32.c transport/cobs.c transport/isotp.c)
 target_include_directories(tsn_transport PUBLIC ${TSN_LIB_DIR}/transport)
 tsn_first_party(tsn_transport)
 
@@ -65,3 +65,21 @@ tsn_first_party(tsn_image)
 
 add_library(tsn::bootstate ALIAS tsn_bootstate)
 add_library(tsn::image ALIAS tsn_image)
+
+# UDS server and the bootloader's services (bootloader-only: they write
+# the boot state through bs_boot_transition).
+function(tsn_uds_lib name sa)
+  add_library(${name} STATIC uds/uds_server.c uds/uds_boot_services.c uds/uds_did.c)
+  target_include_directories(${name} PUBLIC ${TSN_LIB_DIR}/uds)
+  target_link_libraries(${name} PUBLIC tsn_bootstate_bl tsn_image tsn_transport tsn_layout)
+  target_compile_definitions(${name} PUBLIC TSN_SECURITY_ACCESS=${sa})
+  tsn_first_party(${name})
+endfunction()
+if(TSN_SECURITY_ACCESS)
+  tsn_uds_lib(tsn_uds 1)
+else()
+  tsn_uds_lib(tsn_uds 0)
+endif()
+if(NOT CMAKE_CROSSCOMPILING)
+  tsn_uds_lib(tsn_uds_sa 1)
+endif()

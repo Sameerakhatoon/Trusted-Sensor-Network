@@ -25,3 +25,12 @@ target_link_options(tsn_host PRIVATE -Wl,-Bsymbolic)
 
 tsn_unit(test_measure)
 target_link_libraries(test_measure PRIVATE tsn_bootcore)
+
+tsn_unit(test_isotp)
+tsn_unit(test_uds)
+target_link_libraries(test_uds PRIVATE tsn_uds)
+add_executable(test_uds_sa unit/test_uds.c)
+target_link_libraries(test_uds_sa PRIVATE tsn_uds_sa tsn_testsupport unity)
+tsn_first_party(test_uds_sa)
+target_compile_options(test_uds_sa PRIVATE -Wno-missing-prototypes)
+add_test(NAME test_uds_sa COMMAND test_uds_sa)
