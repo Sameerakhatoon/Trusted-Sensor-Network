@@ -51,7 +51,7 @@ def rfc8032_vectors(text: str) -> list[tuple[bytes, bytes, bytes, bytes]]:
     blocks = re.split(r"-----TEST [^\n]*\n", sect)[1:]
     out = []
     for b in blocks:
-        def field(name: str, nxt: str) -> bytes:
+        def field(name: str, nxt: str, b: str = b) -> bytes:
             m = re.search(name + r"[^\n]*:\n(.*?)\n\s*" + nxt, b, re.S)
             assert m, name
             return hexlines(m.group(1))

@@ -11,3 +11,4 @@ __pycache__/
 /test/fuzz/*.log
 /tools/tsnsign/dist/
 signing-log.jsonl
+fuzz-*.log
