@@ -244,13 +244,18 @@ static void test_ut07_every_reason_code(void)
 
     /* VECTOR: MSP outside SRAM, inside the boot share, misaligned; reset
      * vector outside the payload */
-    uint32_t bad_msp[] = {0x20000000u, 0x2001F808u, 0x2001F7FCu, 0x10010000u};
-    for (size_t i = 0u; i < 4u; i++) {
+    uint32_t bad_msp[] = {0x20000000u, 0x2001F808u, 0x2001F7FCu, 0x10010008u, 0x10000000u};
+    for (size_t i = 0u; i < 5u; i++) {
         imgb_defaults(&prm, 0u);
         prm.msp = bad_msp[i];
         build();
         TEST_ASSERT_EQUAL_HEX8(RSN_VECTOR, verify_a());
     }
+    /* CCM top is a valid MSP (repo 1 and repo 3 put the main stack there). */
+    imgb_defaults(&prm, 0u);
+    prm.msp = 0x10010000u;
+    build();
+    TEST_ASSERT_EQUAL_HEX8(RSN_OK, verify_a());
     imgb_defaults(&prm, 0u);
     prm.reset_off = prm.payload_size;
     build();

@@ -19,7 +19,8 @@ typedef struct {
 #define HANDOFF_ERR_MSP    (-2)
 #define HANDOFF_ERR_RESET  (-3)
 
-/* SB-HO-01: MSP in (0x20000000, 0x2001F800], 8-byte aligned; reset vector
+/* SB-HO-01: MSP in (0x20000000, 0x2001F800] or (0x10000000, 0x10010000],
+ * 8-byte aligned; reset vector
  * inside [payload_lo, payload_hi) with bit 0 set; VTOR 512-byte aligned. */
 int handoff_check(const handoff_target_t *t, uint32_t payload_lo, uint32_t payload_hi);
 

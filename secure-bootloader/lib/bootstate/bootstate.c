@@ -25,6 +25,7 @@
 
 #include "crc32.h"
 #include "tsn_layout.h"
+#include "tsn_le.h"
 
 #define REC_TYPE_NONE   0u
 #define REC_TYPE_STATE  1u
@@ -51,32 +52,6 @@ static uint32_t g_next_seq;
 static uint32_t g_writes;
 
 static const uint32_t k_sector_base[2] = {TSN_BS_SECTOR_A, TSN_BS_SECTOR_B};
-
-/* ---- little-endian helpers ------------------------------------------- */
-
-static uint32_t get32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-static uint16_t get16(const uint8_t *p)
-{
-    return (uint16_t)((uint16_t)p[0] | (uint16_t)((uint16_t)p[1] << 8));
-}
-
-static void put32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-}
-
-static void put16(uint8_t *p, uint16_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-}
 
 static uint32_t loc_addr(uint8_t sector, uint16_t idx)
 {
@@ -119,8 +94,8 @@ void bs_encode_record(const bs_state_t *st, uint8_t event, uint8_t reason,
                       uint8_t out[BS_RECORD_SIZE])
 {
     (void)memset(out, 0xFF, BS_RECORD_SIZE);
-    put32(&out[0x00], BS_REC_MAGIC);
-    put32(&out[0x04], st->seq);
+    put_le32(&out[0x00], BS_REC_MAGIC);
+    put_le32(&out[0x04], st->seq);
     out[0x08] = BS_REC_VERSION;
     out[0x09] = st->active_slot;
     out[0x0A] = st->trial_slot;
@@ -129,27 +104,27 @@ void bs_encode_record(const bs_state_t *st, uint8_t event, uint8_t reason,
     out[0x0D] = st->state[1];
     out[0x0E] = st->state[2];
     out[0x0F] = (uint8_t)((st->flags & BS_FLAGS_DEFINED) | (uint8_t)~BS_FLAGS_DEFINED);
-    put32(&out[0x10], st->sec_floor);
-    put32(&out[0x14], st->golden_sec_floor);
-    put16(&out[0x18], st->key_serial_floor);
+    put_le32(&out[0x10], st->sec_floor);
+    put_le32(&out[0x14], st->golden_sec_floor);
+    put_le16(&out[0x18], st->key_serial_floor);
     out[0x1A] = st->root_revoked_mask;
     out[0x1B] = event;
     out[0x1C] = reason;
     /* 0x1D to 0x1F reserved, 0xFF */
     (void)memcpy(&out[0x20], st->digest_prefix[0], 8u);
     (void)memcpy(&out[0x28], st->digest_prefix[1], 8u);
-    put32(&out[0x30], st->version[0]);
-    put32(&out[0x34], st->version[1]);
-    put32(&out[0x38], st->boot_count);
-    put32(&out[0x3C], crc32(out, 60u));
+    put_le32(&out[0x30], st->version[0]);
+    put_le32(&out[0x34], st->version[1]);
+    put_le32(&out[0x38], st->boot_count);
+    put_le32(&out[0x3C], crc32(out, 60u));
 }
 
 bool bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st)
 {
-    if ((get32(&in[0x00]) != BS_REC_MAGIC) || (in[0x08] != BS_REC_VERSION)) {
+    if ((le32(&in[0x00]) != BS_REC_MAGIC) || (in[0x08] != BS_REC_VERSION)) {
         return false;
     }
-    if (get32(&in[0x3C]) != crc32(in, 60u)) {
+    if (le32(&in[0x3C]) != crc32(in, 60u)) {
         return false;
     }
     /* A CRC-valid record with an impossible field is treated as corrupt. */
@@ -162,7 +137,7 @@ bool bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st)
     if (!valid_state_byte(in[0x0C]) || !valid_state_byte(in[0x0D]) || !valid_state_byte(in[0x0E])) {
         return false;
     }
-    st->seq = get32(&in[0x04]);
+    st->seq = le32(&in[0x04]);
     st->active_slot = in[0x09];
     st->trial_slot = in[0x0A];
     st->trial_attempts = in[0x0B];
@@ -170,17 +145,17 @@ bool bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st)
     st->state[1] = in[0x0D];
     st->state[2] = in[0x0E];
     st->flags = (uint8_t)(in[0x0F] & BS_FLAGS_DEFINED);
-    st->sec_floor = get32(&in[0x10]);
-    st->golden_sec_floor = get32(&in[0x14]);
-    st->key_serial_floor = get16(&in[0x18]);
+    st->sec_floor = le32(&in[0x10]);
+    st->golden_sec_floor = le32(&in[0x14]);
+    st->key_serial_floor = le16(&in[0x18]);
     st->root_revoked_mask = in[0x1A];
     st->last_event = in[0x1B];
     st->last_reason = in[0x1C];
     (void)memcpy(st->digest_prefix[0], &in[0x20], 8u);
     (void)memcpy(st->digest_prefix[1], &in[0x28], 8u);
-    st->version[0] = get32(&in[0x30]);
-    st->version[1] = get32(&in[0x34]);
-    st->boot_count = get32(&in[0x38]);
+    st->version[0] = le32(&in[0x30]);
+    st->version[1] = le32(&in[0x34]);
+    st->boot_count = le32(&in[0x38]);
     st->valid = true;
     return true;
 }
@@ -188,15 +163,15 @@ bool bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st)
 static void encode_config(uint8_t node_number, uint8_t out[BS_RECORD_SIZE])
 {
     (void)memset(out, 0xFF, BS_RECORD_SIZE);
-    put32(&out[0x00], BS_CFG_MAGIC);
+    put_le32(&out[0x00], BS_CFG_MAGIC);
     out[0x08] = BS_REC_VERSION;
     out[0x09] = node_number;
 }
 
 static bool config_valid(const uint8_t in[BS_RECORD_SIZE])
 {
-    return (get32(&in[0x00]) == BS_CFG_MAGIC) && (in[0x08] == BS_REC_VERSION) &&
-           (get32(&in[0x3C]) == crc32(in, 60u));
+    return (le32(&in[0x00]) == BS_CFG_MAGIC) && (in[0x08] == BS_REC_VERSION) &&
+           (le32(&in[0x3C]) == crc32(in, 60u));
 }
 
 static uint8_t record_type(const uint8_t in[BS_RECORD_SIZE])
@@ -223,21 +198,21 @@ static bool same_content(const uint8_t *a, const uint8_t *b)
 static void encode_header(uint32_t erase_count, uint8_t out[BS_RECORD_SIZE])
 {
     (void)memset(out, 0xFF, BS_RECORD_SIZE);
-    put32(&out[0x00], BS_SEC_MAGIC);
-    put32(&out[0x04], erase_count);
-    put16(&out[0x08], (uint16_t)BS_SEC_FORMAT);
-    put32(&out[0x3C], crc32(out, 60u));
+    put_le32(&out[0x00], BS_SEC_MAGIC);
+    put_le32(&out[0x04], erase_count);
+    put_le16(&out[0x08], (uint16_t)BS_SEC_FORMAT);
+    put_le32(&out[0x3C], crc32(out, 60u));
 }
 
 static bool header_valid(const uint8_t in[BS_RECORD_SIZE], uint32_t *erase_count)
 {
-    if ((get32(&in[0x00]) != BS_SEC_MAGIC) || (get16(&in[0x08]) != (uint16_t)BS_SEC_FORMAT)) {
+    if ((le32(&in[0x00]) != BS_SEC_MAGIC) || (le16(&in[0x08]) != (uint16_t)BS_SEC_FORMAT)) {
         return false;
     }
-    if (get32(&in[0x3C]) != crc32(in, 60u)) {
+    if (le32(&in[0x3C]) != crc32(in, 60u)) {
         return false;
     }
-    *erase_count = get32(&in[0x04]);
+    *erase_count = le32(&in[0x04]);
     return true;
 }
 
@@ -322,7 +297,7 @@ static bs_err_t scan(void)
                 si->next_idx = (uint16_t)(i + 1u);
             }
             if (record_type(buf) != REC_TYPE_NONE) {
-                top_insert(top, get32(&buf[0x04]));
+                top_insert(top, le32(&buf[0x04]));
             }
         }
     }
@@ -339,7 +314,7 @@ static bs_err_t scan(void)
                 return BS_ERR_FLASH;
             }
             uint8_t type = record_type(buf);
-            uint32_t seq = get32(&buf[0x04]);
+            uint32_t seq = le32(&buf[0x04]);
             if ((type == REC_TYPE_NONE) || (seq > max_seq)) {
                 continue;
             }
@@ -367,7 +342,7 @@ static bs_err_t scan(void)
                 if (read_loc(loc_addr(s, i), buf) != BS_OK) {
                     return BS_ERR_FLASH;
                 }
-                if ((record_type(buf) == REC_TYPE_CONFIG) && (get32(&buf[0x04]) <= max_seq) &&
+                if ((record_type(buf) == REC_TYPE_CONFIG) && (le32(&buf[0x04]) <= max_seq) &&
                     same_content(buf, g_cfg_rec)) {
                     g_sec[s].has_cfg_copy = true;
                 }
@@ -388,7 +363,7 @@ static bs_err_t program_record(uint32_t addr, const uint8_t rec[BS_RECORD_SIZE])
 {
     uint32_t words[16];
     for (uint32_t i = 0u; i < 16u; i++) {
-        words[i] = get32(&rec[i * 4u]);
+        words[i] = le32(&rec[i * 4u]);
     }
     /* Words 0 to 14, then the CRC word last (SB-META-03). */
     if (g_flash->program_words(g_flash->ctx, addr, words, 15u) != 0) {
@@ -456,8 +431,8 @@ static bs_err_t write_into(uint8_t t, uint8_t rec[BS_RECORD_SIZE])
         if (!is_blank(buf, BS_RECORD_SIZE)) {
             continue; /* SB-META-03: never program over anything */
         }
-        put32(&rec[0x04], g_next_seq);
-        put32(&rec[0x3C], crc32(rec, 60u));
+        put_le32(&rec[0x04], g_next_seq);
+        put_le32(&rec[0x3C], crc32(rec, 60u));
         if (program_record(addr, rec) != BS_OK) {
             return BS_ERR_FLASH;
         }
@@ -488,7 +463,7 @@ static void note_written(uint8_t t, uint8_t type, const uint8_t rec[BS_RECORD_SI
     } else {
         (void)memcpy(g_cfg_rec, rec, BS_RECORD_SIZE);
         g_cfg.valid = true;
-        g_cfg.seq = get32(&rec[0x04]);
+        g_cfg.seq = le32(&rec[0x04]);
         g_cfg.node_number = rec[0x09];
         g_cfg_sector = t;
         g_sec[t].has_cfg_copy = true;

@@ -57,6 +57,8 @@ CTX_SA = b"TSN1-SA"
 BOARD_ID = 0x4071
 SRAM_BASE = 0x20000000
 BOOT_SHARE = 0x2001F800
+CCM_BASE = 0x10000000
+CCM_SIZE = 0x10000
 
 SLOTS = {
     "A": (0, 0x08020000, 0x60000),
@@ -396,7 +398,8 @@ def verify(img: bytes, slot: str, pol: Policy, install: bool = True) -> Info:
     if p.sec_counter < floor:
         raise VerifyError(Reason.COUNTER_LOW, f"{p.sec_counter} < {floor}")
     msp, rv = struct.unpack_from("<II", img, IMG_HDR_SIZE)
-    if not (SRAM_BASE < msp <= BOOT_SHARE) or msp % 8:
+    msp_ok = SRAM_BASE < msp <= BOOT_SHARE or CCM_BASE < msp <= CCM_BASE + CCM_SIZE
+    if not msp_ok or msp % 8:
         raise VerifyError(Reason.VECTOR, f"MSP {msp:#010x}")
     if not rv & 1 or not p.load_addr <= (rv & ~1) < p.load_addr + p.payload_size:
         raise VerifyError(Reason.VECTOR, f"reset vector {rv:#010x}")

@@ -17,13 +17,9 @@
 #include "image.h"
 #include "sha256.h"
 #include "tsn_layout.h"
+#include "tsn_le.h"
 
 #define HASH_STEP 4096u
-
-static uint32_t rd32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
 
 /* Constant-time 32-byte comparison returning a hardened value. */
 static uint32_t ct_eq32(const uint8_t *a, const uint8_t *b)
@@ -37,16 +33,16 @@ static uint32_t ct_eq32(const uint8_t *a, const uint8_t *b)
 
 static uint8_t check_vectors(const uint8_t *img, const image_parsed_t *p, image_info_t *out)
 {
-    uint32_t msp = rd32(&img[IMG_HDR_SIZE]);
-    uint32_t rv = rd32(&img[IMG_HDR_SIZE + 4u]);
+    uint32_t msp = le32(&img[IMG_HDR_SIZE]);
+    uint32_t rv = le32(&img[IMG_HDR_SIZE + 4u]);
     uint32_t rv_addr = rv & ~1u;
 
     out->initial_msp = msp;
     out->reset_vector = rv;
     out->vtor = p->load_addr;
-    /* SB-HO-01: MSP inside SRAM below the boot share, 8-byte aligned;
-     * reset vector inside the payload with the Thumb bit set. */
-    if ((msp <= TSN_SRAM_BASE) || (msp > TSN_BOOT_SHARE_BASE) || ((msp & 7u) != 0u)) {
+    /* SB-HO-01: MSP at the top of SRAM below the boot share or of CCM,
+     * 8-byte aligned; reset vector inside the payload with the Thumb bit. */
+    if (tsn_msp_valid(msp) == 0) {
         return RSN_VECTOR;
     }
     if (((rv & 1u) == 0u) || (rv_addr < p->load_addr) ||

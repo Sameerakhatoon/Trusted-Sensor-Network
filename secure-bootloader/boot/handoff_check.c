@@ -10,8 +10,7 @@ int handoff_check(const handoff_target_t *t, uint32_t payload_lo, uint32_t paylo
     if (((t->vtor & 0x1FFu) != 0u) || (t->vtor != payload_lo)) {
         return HANDOFF_ERR_VTOR;
     }
-    if ((t->initial_msp <= TSN_SRAM_BASE) || (t->initial_msp > TSN_BOOT_SHARE_BASE) ||
-        ((t->initial_msp & 7u) != 0u)) {
+    if (tsn_msp_valid(t->initial_msp) == 0) {
         return HANDOFF_ERR_MSP;
     }
     if (((t->reset_vector & 1u) == 0u) || (rv < payload_lo) || (rv >= payload_hi)) {

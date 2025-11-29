@@ -394,6 +394,10 @@ static void test_ut37_handoff_checks(void)
     TEST_ASSERT_EQUAL_INT(HANDOFF_ERR_MSP, handoff_check(&t, lo, hi));
     t.initial_msp = 0x20000000u;
     TEST_ASSERT_EQUAL_INT(HANDOFF_ERR_MSP, handoff_check(&t, lo, hi));
+    t.initial_msp = 0x10010000u; /* top of CCM: valid */
+    TEST_ASSERT_EQUAL_INT(HANDOFF_OK, handoff_check(&t, lo, hi));
+    t.initial_msp = 0x10010008u;
+    TEST_ASSERT_EQUAL_INT(HANDOFF_ERR_MSP, handoff_check(&t, lo, hi));
     t.initial_msp = 0x20010000u;
     t.reset_vector = 0x08020300u;
     TEST_ASSERT_EQUAL_INT(HANDOFF_ERR_RESET, handoff_check(&t, lo, hi));

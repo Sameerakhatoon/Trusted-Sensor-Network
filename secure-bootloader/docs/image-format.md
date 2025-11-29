@@ -99,7 +99,9 @@ Run in this order; the first failure decides the reason code (spec s6.8.4). The 
    (`0x1FFF7A22`) (HW_ID).
 3. Security counter at least the floor: the application floor for type 1, the golden floor for
    type 2. Equal is accepted (COUNTER_LOW).
-4. Vectors: initial MSP in `(0x20000000, 0x2001F800]` and 8-byte aligned; reset vector with bit 0 set
+4. Vectors: initial MSP in `(0x20000000, 0x2001F800]` (SRAM below the boot share) or in
+   `(0x10000000, 0x10010000]` (CCM, where repo 1's template and repo 3 put the main stack), and
+   8-byte aligned; reset vector with bit 0 set
    and its address inside `[load_addr, load_addr + payload_size)` (VECTOR).
 5. Recompute SHA-256 over slot base to the end of the protected area and compare with SHA256 (HASH).
 6. Certificate: format (CERT_FORMAT); header `DEV_SIGNED` equal to the DEV flag (CERT_FORMAT);
