@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Template for repo 3's application images (golden, slot A, slot B).
+ * Repo 1's bm_add_firmware() builds each image with:
+ *
+ *   bm_add_firmware(app_A  ... FLASH_ORIGIN 0x08020000 FLASH_LENGTH 0x60000
+ *                              IMAGE_HEADER_SIZE 0x200 SRAM2_LENGTH 0x3800)
+ *   bm_add_firmware(app_B  ... FLASH_ORIGIN 0x08080000 FLASH_LENGTH 0x60000 ...)
+ *   bm_add_firmware(golden ... FLASH_ORIGIN 0x080E0000 FLASH_LENGTH 0x20000 ...)
+ *
+ * and then links this file after the template (-T app_checks.ld) so the
+ * contract of docs/image-format.md section 6 is checked at link time:
+ *   - 512-byte header region of 0xFF before .isr_vector (repo 1's template
+ *     starts FLASH at ORIGIN + IMAGE_HEADER_SIZE; objcopy --gap-fill 0xFF
+ *     or tsnsign's ELF input fills it);
+ *   - RAM ends at 0x2001F800 (SRAM2_LENGTH 0x3800);
+ *   - the image leaves the 1 KB TLV reserve at the slot end.
+ * Then: tsnsign sign --slot A|B|golden --in app_X.elf --out app_X.tsn
+ */
+INCLUDE app_checks.ld

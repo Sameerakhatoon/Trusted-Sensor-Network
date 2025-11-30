@@ -27,6 +27,7 @@ add_subdirectory(lib)
 add_subdirectory(boot)
 
 if(CMAKE_CROSSCOMPILING)
+  enable_language(ASM)
   add_subdirectory(firmware)
 else()
   enable_testing()
