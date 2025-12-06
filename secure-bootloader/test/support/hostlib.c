@@ -19,7 +19,15 @@
 EXPORT void tsn_host_sha256(const uint8_t *data, uint32_t len, uint8_t out[32]);
 EXPORT uint32_t tsn_host_crc32(const uint8_t *data, uint32_t len);
 EXPORT int tsn_host_cobs_roundtrip(const uint8_t *data, uint32_t len);
-EXPORT int tsn_host_verify(const uint8_t *img, uint32_t len, uint8_t slot, const uint8_t roots[96],
+EXPORT int tsn_host_cobs_decode(const uint8_t *enc, uint32_t len, uint8_t *out, uint32_t cap);
+EXPORT int tsn_host_cobs_decode(const uint8_t *enc, uint32_t len, uint8_t *out, uint32_t cap)
+{
+    size_t n = 0u;
+    int rc = cobs_decode(enc, len, out, cap, &n);
+    return (rc == COBS_OK) ? (int)n : rc;
+}
+
+int tsn_host_verify(const uint8_t *img, uint32_t len, uint8_t slot, const uint8_t roots[96],
                     uint32_t app_floor, uint32_t golden_floor, uint32_t ks_floor, uint32_t mask,
                     int production, int install, uint8_t digest[32]);
 

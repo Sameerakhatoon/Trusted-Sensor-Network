@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /*
  * UART link framing (spec s6.11): each frame is
- *   COBS(type || data || CRC32_LE(type || data)) followed by 0x00.
+ *   0x00, COBS(type || data || CRC32_LE(type || data)), 0x00.
  * Type 0x01 carries a UDS PDU either way, 0x02 a log line, 0x03 the
  * recovery banner. Frames that decode to more than 1,040 bytes, have bad
  * COBS or a bad CRC are dropped and counted, and the receiver resyncs at
@@ -21,7 +21,7 @@
 #define LINK_TYPE_LOG    0x02u
 #define LINK_TYPE_BANNER 0x03u
 #define LINK_MAX_FRAME   1040u   /* decoded: type + data + CRC */
-#define LINK_MAX_ENC     (COBS_MAX_ENCODED(LINK_MAX_FRAME) + 1u)
+#define LINK_MAX_ENC     (COBS_MAX_ENCODED(LINK_MAX_FRAME) + 2u)
 
 typedef void (*link_rx_cb_t)(uint8_t type, const uint8_t *data, size_t len, void *ctx);
 typedef void (*link_tx_fn_t)(const uint8_t *d, size_t n, void *ctx);

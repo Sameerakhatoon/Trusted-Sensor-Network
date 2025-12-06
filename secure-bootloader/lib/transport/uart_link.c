@@ -74,11 +74,16 @@ int uart_link_send(uart_link_t *l, uint8_t type, const uint8_t *data, size_t len
     raw[len + 2u] = (uint8_t)(c >> 8);
     raw[len + 3u] = (uint8_t)(c >> 16);
     raw[len + 4u] = (uint8_t)(c >> 24);
-    size_t e = cobs_encode(raw, len + 5u, enc, sizeof(enc) - 1u);
+    /* A delimiter before the frame as well as after it: whatever the
+     * application printed before a reset (plain text, no 0x00) is then
+     * closed off as one bad frame and the next frame decodes cleanly.
+     * Found in EM-07, where the banner followed the test image's text. */
+    enc[0] = 0u;
+    size_t e = cobs_encode(raw, len + 5u, &enc[1], sizeof(enc) - 2u);
     if (e == 0u) {
         return -1;
     }
-    enc[e] = 0u;
-    l->tx(enc, e + 1u, l->ctx);
+    enc[e + 1u] = 0u;
+    l->tx(enc, e + 2u, l->ctx);
     return 0;
 }

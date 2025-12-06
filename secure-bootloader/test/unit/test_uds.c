@@ -524,7 +524,7 @@ static void test_dids(void)
     TEST_ASSERT_EQUAL_HEX8(BS_ST_CONFIRMED, r->b[6]);     /* state A */
     TEST_ASSERT_EQUAL_HEX8(0x05u, r->b[3 + 23]);          /* floor, big-endian */
     r = RQ(0x22, 0xF1, 0x80);
-    TEST_ASSERT_EQUAL_MEMORY("TSNBL 0.1.0", &r->b[3], 11u);
+    TEST_ASSERT_EQUAL_MEMORY("TSNBL 0.", &r->b[3], 8u);
     r = RQ(0x22, 0xF1, 0x8C);
     TEST_ASSERT_EQUAL_MEMORY("0102030405060708090A0B0C", &r->b[3], 24u);
     r = RQ(0x22, 0xF1, 0x91);

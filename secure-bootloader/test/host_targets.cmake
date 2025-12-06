@@ -34,3 +34,5 @@ target_link_libraries(test_uds_sa PRIVATE tsn_uds_sa tsn_testsupport unity)
 tsn_first_party(test_uds_sa)
 target_compile_options(test_uds_sa PRIVATE -Wno-missing-prototypes)
 add_test(NAME test_uds_sa COMMAND test_uds_sa)
+
+tsn_unit(test_uart_link ${CMAKE_SOURCE_DIR}/lib/transport/uart_link.c)

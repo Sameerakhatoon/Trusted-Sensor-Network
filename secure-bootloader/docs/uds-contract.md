@@ -19,7 +19,7 @@ implementation is `lib/uds` (server) and `tools/tsn-tester` (client).
 | Node flow control | BS 0, STmin 0; the node honours the tester's BS and STmin when it sends |
 | ISO-TP timeouts | N_Bs 1,000 ms, N_Cr 1,000 ms; a sequence-number error aborts reception |
 | Max PDU | 1,100 bytes received; a First Frame announcing more gets FC with FS = 2 (overflow) |
-| UART link | USART2 115200 8N1; frame = `COBS(type || data || CRC32_LE(type || data))` then `0x00`; type 1 UDS PDU, 2 log line, 3 recovery banner; decoded frames over 1,040 bytes, bad COBS or a bad CRC are dropped and counted |
+| UART link | USART2 115200 8N1; frame = `0x00`, `COBS(type || data || CRC32_LE(type || data))`, `0x00` (receivers ignore empty frames); type 1 UDS PDU, 2 log line, 3 recovery banner; decoded frames over 1,040 bytes, bad COBS or a bad CRC are dropped and counted |
 
 Linux testers: set `CAN_ISOTP_TX_PADDING` with `0xCC` on the can-isotp socket (and optionally
 `CAN_ISOTP_CHK_PAD_LEN`). Repo 3 reserves `0x7DF`, `0x7E0` to `0x7E7` and `0x7E8` to `0x7EF`.

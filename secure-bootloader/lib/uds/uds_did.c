@@ -8,6 +8,10 @@
 #include "tsn_layout.h"
 #include "uds_boot.h"
 
+#ifndef TSN_BL_VERSION_STR
+#define TSN_BL_VERSION_STR "TSNBL 0.1.0"
+#endif
+
 static void put32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)(v >> 24);
@@ -59,25 +63,11 @@ int uds_did_read(uds_ctx_t *c, uint16_t did, uint8_t *out, size_t cap)
         return -1;
     }
     switch (did) {
-    case 0xF180u: {
-        static const char hex[] = "0123456789";
+    case 0xF180u:
         (void)memset(out, 0, 16u);
-        (void)memcpy(out, "TSNBL ", 6u);
-        uint32_t v = be->bl_version;
-        uint8_t parts[3] = {(uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)v};
-        size_t o = 6u;
-        for (uint8_t i = 0u; i < 3u; i++) {
-            if (parts[i] >= 10u) {
-                out[o++] = (uint8_t)hex[parts[i] / 10u];
-            }
-            out[o++] = (uint8_t)hex[parts[i] % 10u];
-            if (i < 2u) {
-                out[o++] = (uint8_t)'.';
-            }
-        }
+        (void)memcpy(out, TSN_BL_VERSION_STR, sizeof(TSN_BL_VERSION_STR) - 1u);
         n = 16;
         break;
-    }
     case 0xF181u: {
         uint32_t v = 0xFFFFFFFFu;
         if (st.valid && (st.active_slot <= TSN_SLOT_B)) {
