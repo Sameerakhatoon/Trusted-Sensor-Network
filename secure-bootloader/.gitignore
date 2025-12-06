@@ -12,3 +12,6 @@ __pycache__/
 /tools/tsnsign/dist/
 signing-log.jsonl
 fuzz-*.log
+robot_output.xml
+log.html
+report.html
