@@ -18,7 +18,7 @@ ${GOLDEN}         0x080E0000
 
 *** Keywords ***
 Create Node
-    [Arguments]    ${name}=node
+    [Arguments]    ${name}=node    ${tester}=True
     Execute Command    mach create "${name}"
     Execute Command    machine LoadPlatformDescription @${BM_OVERLAY}
     # This repo's models (tools/renode): system memory with OTP, UID and the
@@ -32,7 +32,9 @@ Create Node
     Execute Command    include @${TSN_RENODE}/reset_macro.resc
     Execute Command    sysbus LoadELF @${BOOTLOADER}
     Execute Command    cpu VectorTableOffset 0x08000000
-    Create Terminal Tester    sysbus.usart2    timeout=20    defaultPauseEmulation=true
+    IF    ${tester}
+        Create Terminal Tester    sysbus.usart2    timeout=20    defaultPauseEmulation=true
+    END
 
 Load Image
     [Arguments]    ${file}    ${addr}
