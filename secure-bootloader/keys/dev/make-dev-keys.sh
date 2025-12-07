@@ -15,7 +15,7 @@ $TS keygen --type image --dev --out dev-image-k1.pem
 $TS keygen --type image --dev --out dev-image-k2.pem
 $TS keygen --type diag --dev --out dev-diag-d1.pem
 $TS roots --dev --pub dev-root0.pub --pub dev-root1.pub --pub dev-root2.pub \
-    --out roots.json --c-out ../../boot/root_keys_dev.c
+    --out roots.json --c-out ../../lib/keys/root_keys_dev.c
 $TS cert --root dev-root0.pem --root-index 0 --pub dev-image-k1.pub --serial 1 \
     --usage app,golden --dev --out dev-image-k1.kcrt
 $TS cert --root dev-root1.pem --root-index 1 --pub dev-image-k2.pub --serial 2 \

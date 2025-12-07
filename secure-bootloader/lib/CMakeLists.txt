@@ -84,3 +84,17 @@ endif()
 if(NOT CMAKE_CROSSCOMPILING)
   tsn_uds_lib(tsn_uds_sa 1)
 endif()
+
+# The compiled-in root public keys (published contract): dev table from
+# keys/dev/roots.json; a prod build uses keys/root_keys_prod.c once the
+# ceremony has produced it, and the dev table until then (every dev
+# certificate still carries the DEV flag, which a prod build refuses).
+if(TSN_PROFILE STREQUAL "prod" AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/keys/root_keys_prod.c)
+  set(TSN_ROOTS_C ${CMAKE_CURRENT_SOURCE_DIR}/keys/root_keys_prod.c)
+else()
+  set(TSN_ROOTS_C ${CMAKE_CURRENT_SOURCE_DIR}/keys/root_keys_dev.c)
+endif()
+add_library(tsn_root_keys STATIC ${TSN_ROOTS_C})
+target_include_directories(tsn_root_keys PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/keys)
+tsn_first_party(tsn_root_keys)
+add_library(tsn::root_keys ALIAS tsn_root_keys)

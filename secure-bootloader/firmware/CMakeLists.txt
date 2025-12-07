@@ -29,17 +29,11 @@ set(TSN_BL_FLASH_LEN 0x8000 CACHE STRING "bootloader flash region length")
 
 if(TSN_PROFILE STREQUAL "prod")
   set(TSN_PROD_DEF TSN_PROFILE_PROD=1)
-  set(TSN_ROOTS_C ${CMAKE_SOURCE_DIR}/boot/root_keys_prod.c)
-  if(NOT EXISTS ${TSN_ROOTS_C})
-    # No production ceremony has been held: the prod build compiles in the
-    # dev roots table, and every dev certificate is still refused because
-    # it carries the DEV flag (SB-KEY-03). The ceremony output replaces it.
-    set(TSN_ROOTS_C ${CMAKE_SOURCE_DIR}/boot/root_keys_dev.c)
-  endif()
 else()
   set(TSN_PROD_DEF TSN_PROFILE_PROD=0)
-  set(TSN_ROOTS_C ${CMAKE_SOURCE_DIR}/boot/root_keys_dev.c)
 endif()
+# The root table comes from lib/ (tsn_root_keys): dev, or the ceremony's
+# prod table once it exists (SB-KEY-03).
 
 # ---- the bootloader ---------------------------------------------------------
 set(TSN_HAL_SRC ${CMAKE_SOURCE_DIR}/hal/hal_core.c ${CMAKE_SOURCE_DIR}/hal/hal_flash.c
@@ -84,10 +78,10 @@ add_executable(bootloader
   ${CMAKE_SOURCE_DIR}/boot/boot_main.c ${CMAKE_SOURCE_DIR}/boot/handoff.c
   ${CMAKE_SOURCE_DIR}/boot/protect.c ${CMAKE_SOURCE_DIR}/boot/recovery.c
   ${CMAKE_SOURCE_DIR}/boot/links.c ${CMAKE_SOURCE_DIR}/boot/mpu_cfg.c
-  ${TSN_BL_EXTRA} ${TSN_ROOTS_C} $<TARGET_OBJECTS:tsn_bl_startup>)
+  ${TSN_BL_EXTRA} $<TARGET_OBJECTS:tsn_bl_startup>)
 set_target_properties(bootloader PROPERTIES SUFFIX ".elf"
   LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/bootloader.ld;${TSN_PLATFORM}/bootloader_checks.ld")
-target_link_libraries(bootloader PRIVATE tsn_hal tsn_bootcore tsn_uds tsn_image tsn_crypto
+target_link_libraries(bootloader PRIVATE tsn_hal tsn_bootcore tsn_uds tsn_image tsn_crypto tsn_root_keys
   tsn_transport tsn_monocypher bm_bsp)
 target_link_options(bootloader PRIVATE -T${CMAKE_CURRENT_BINARY_DIR}/bootloader.ld
   -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/bootloader.map)

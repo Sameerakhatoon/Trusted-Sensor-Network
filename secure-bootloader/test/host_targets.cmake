@@ -2,7 +2,8 @@
 # Included from test/CMakeLists.txt.
 
 # Shared-vector test against the committed dev root table.
-tsn_unit(test_vectors ${CMAKE_SOURCE_DIR}/boot/root_keys_dev.c)
+tsn_unit(test_vectors)
+target_link_libraries(test_vectors PRIVATE tsn_root_keys)
 target_include_directories(test_vectors PRIVATE ${CMAKE_SOURCE_DIR}/boot)
 target_compile_definitions(test_vectors PRIVATE TSN_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
