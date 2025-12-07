@@ -115,7 +115,7 @@ class UartLink:
             s.settimeout(timeout)
             try:
                 return s.recv(4096)
-            except (TimeoutError, socket.timeout):
+            except TimeoutError:
                 return b""
         s.timeout = timeout  # type: ignore[attr-defined]
         return bytes(s.read(4096))  # type: ignore[attr-defined]
@@ -209,13 +209,21 @@ class UartLink:
 class CanLink:
     """ISO-TP over SocketCAN (can-isotp), padding 0xCC both ways (spec s6.12.3)."""
 
-    def __init__(self, channel: str, node_index: int = 0, functional: bool = False) -> None:
+    def __init__(self, channel: str, node_index: int = 0, functional: bool = False,
+                 frame_gap_us: int = 0) -> None:
         import isotp  # type: ignore[import-untyped]
 
         rx = 0x7E8 + node_index
         tx = 0x7DF if functional else 0x7E0 + node_index
         self._s = isotp.socket()
-        self._s.set_opts(txpad=0xCC, rxpad=0xCC)
+        # frame_gap_us paces our consecutive frames beyond what the node's
+        # flow control asks (STmin 0): only needed for the emulator, whose
+        # bxCAN receive FIFO overflows when frames arrive with no emulated
+        # time between them (docs/emulator-vs-hardware.md).
+        if frame_gap_us:
+            self._s.set_opts(txpad=0xCC, rxpad=0xCC, frame_txtime=int(frame_gap_us) * 1000)
+        else:
+            self._s.set_opts(txpad=0xCC, rxpad=0xCC)
         self._s.set_fc_opts(stmin=0, bs=0)
         self._s.bind(channel, isotp.Address(rxid=rx, txid=tx))
 
@@ -226,7 +234,7 @@ class CanLink:
         self._s.settimeout(timeout)
         try:
             return bytes(self._s.recv())
-        except (TimeoutError, socket.timeout):
+        except TimeoutError:
             return None
 
     def close(self) -> None:
