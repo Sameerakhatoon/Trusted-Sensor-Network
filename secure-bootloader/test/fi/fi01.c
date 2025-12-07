@@ -2,6 +2,7 @@
 #include "fi01.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "boot_core.h"
@@ -124,11 +125,22 @@ static void world_setup(const fi_scenario_t *s)
     if (s->prefill_free >= 0) {
         bs_stats_t st;
         uint8_t v = 5u;
-        /* With a small test capacity the requested fill level wraps, so
-         * the loop always has a reachable target (1 to cap - 1 free). */
-        int target = (s->prefill_free % (int)(TSN_BS_RECORDS_PER_SECTOR - 1u)) + 1;
+        /* A compaction leaves the new sector with two records (the
+         * carry-forward and the new one), so after it the reachable free
+         * counts are cap - 2 down to 0. With the product capacity the
+         * requested level is used as 1 to 254; with a small test capacity
+         * it wraps into 0 to cap - 2. The first version wrapped into
+         * 1 to cap - 1 and, with 4 records per sector, asked for 3 free:
+         * unreachable, and the loop below spun forever (found when the
+         * cap-4 campaign stopped writing rows). The loop is now bounded. */
+        const int cap = (int)TSN_BS_RECORDS_PER_SECTOR;
+        int target = (cap > 16) ? ((s->prefill_free % (cap - 1)) + 1) : (s->prefill_free % (cap - 1));
         bs_get_stats(&st);
-        while ((int)st.free_records != target) {
+        for (int guard = 0; (int)st.free_records != target; guard++) {
+            if (guard > (4 * cap)) {
+                (void)fprintf(stderr, "%s: fill level %d unreachable\n", s->name, target);
+                abort();
+            }
             (void)bs_set_node_number(v);
             v = (v == 5u) ? 6u : 5u;
             bs_get_stats(&st);
