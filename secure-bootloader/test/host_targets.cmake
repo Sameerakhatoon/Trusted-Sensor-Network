@@ -36,3 +36,9 @@ target_compile_options(test_uds_sa PRIVATE -Wno-missing-prototypes)
 add_test(NAME test_uds_sa COMMAND test_uds_sa)
 
 tsn_unit(test_uart_link ${CMAKE_SOURCE_DIR}/lib/transport/uart_link.c)
+
+# UT-40 and UT-41: the portable halves of boot/protect.c and boot/mpu_cfg.c
+# (register access is under __arm__).
+tsn_unit(test_protect ${CMAKE_SOURCE_DIR}/boot/protect.c ${CMAKE_SOURCE_DIR}/boot/mpu_cfg.c)
+target_include_directories(test_protect PRIVATE ${CMAKE_SOURCE_DIR}/boot)
+target_link_libraries(test_protect PRIVATE tsn_layout)
