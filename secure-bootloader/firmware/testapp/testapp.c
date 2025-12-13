@@ -8,6 +8,7 @@
  *   CONFIRM  confirms a trial after its "self-test" and runs (EM-03)
  *   HANG     never kicks the IWDG, so every trial boot is reset (EM-13)
  *   PROG     writes the "PROG" magic to RTC_BKP0R and resets (EM-09)
+ *   CYCLE    confirms, then re-installs the other slot, forever (EM-05)
  */
 #include <string.h>
 
@@ -17,7 +18,9 @@
 #include "bm_uart.h"
 #include "boot_share.h"
 #include "bootstate.h"
+#include "sha256.h"
 #include "tsn_layout.h"
+#include "tsn_le.h"
 
 #define SCB_VTOR (*(volatile uint32_t *)0xE000ED08u)
 #define NVIC_ISER(i) (*(volatile uint32_t *)(0xE000E100u + 4u * (i)))
@@ -151,6 +154,41 @@ int main(void)
     for (;;) {
         /* no IWDG kick: the watchdog resets this trial */
     }
+#elif defined(TESTAPP_MODE_CYCLE)
+    /* EM-05: every boot writes records. In a trial, request confirmation
+     * and reset (the bootloader commits); when confirmed, re-install the
+     * other slot's image (EMPTY then PENDING with its digest, the records
+     * UDS would write after a download) and reset into its trial. Five
+     * records per slot switch; the 4-record test build compacts on almost
+     * every boot. */
+    kick();
+    if (sh->boot_mode == 2u) {
+        int rc = bs_confirm_current();
+        out("CONFIRM");
+        kv("rc", (uint32_t)rc, 2u);
+        out("\r\n");
+    } else if (sh->boot_mode == 1u) {
+        uint8_t other = (uint8_t)(1u - sh->boot_slot);
+        uint32_t base = (other == 0u) ? TSN_SLOT_A_BASE : TSN_SLOT_B_BASE;
+        const uint8_t *img = (const uint8_t *)(uintptr_t)base;
+        uint32_t payload = le32(&img[0x08]);
+        uint32_t prot = le16(&img[0x10]);
+        uint8_t digest[32];
+        sha256(img, 512u + payload + prot, digest); /* image-format.md s5 step 5 */
+        int e = bs_mark_empty(other);
+        int p = bs_mark_pending(other, digest, 0x01000000u);
+        out("CYCLE");
+        kv("other", other, 2u);
+        kv("empty", (uint32_t)e, 2u);
+        kv("pending", (uint32_t)p, 2u);
+        out("\r\n");
+    } else {
+        out("CYCLE IDLE\r\n");
+        for (;;) {
+            kick();
+        }
+    }
+    reset();
 #elif defined(TESTAPP_MODE_PROG)
     bm_bkp_unlock();
     bm_bkp_write(1u, 0u);

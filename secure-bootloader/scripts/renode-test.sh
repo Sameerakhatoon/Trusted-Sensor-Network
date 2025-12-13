@@ -10,6 +10,9 @@ if [ -f .venv/bin/activate ]; then
 fi
 cmake --preset fw-dev >/dev/null
 nice -n 10 cmake --build --preset fw-dev -j 4 >/dev/null
+# EM-05 runs the 4-record test build.
+cmake --preset fw-em05 >/dev/null
+nice -n 10 cmake --build --preset fw-em05 -j 4 >/dev/null
 out=build/renode
 mkdir -p "$out"
 suites=("$@")
