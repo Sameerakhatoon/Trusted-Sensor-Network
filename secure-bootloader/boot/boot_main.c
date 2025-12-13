@@ -59,6 +59,7 @@ static uint32_t verify_cb(void *ctx, uint8_t slot, const verify_policy_t *pol, i
     return rc;
 }
 
+#if TSN_BOOT_CATCH_MS > 0
 static void catch_cb(const uint8_t *req, size_t len, uds_link_t link, bool functional, void *ctx)
 {
     (void)functional;
@@ -69,6 +70,7 @@ static void catch_cb(const uint8_t *req, size_t len, uds_link_t link, bool funct
         g_catch_link = link;
     }
 }
+#endif
 
 static uint32_t be_vdd(void *ctx)
 {
@@ -176,7 +178,11 @@ int main(void)
 
     /* Boot-catch window: a 10 02 on either link enters recovery. */
     (void)bs_init(p.flash);
-    if (TSN_BOOT_CATCH_MS > 0u) {
+#if TSN_BOOT_CATCH_MS > 0
+    /* A preprocessor test, not `if`: with a window of 0 (production) the
+     * loop comparison is always false and -Werror=type-limits stops the
+     * prod build. */
+    {
         links_init(bs_node_index(), catch_cb, NULL);
         uint32_t t0 = hal_ms();
         while (((hal_ms() - t0) < TSN_BOOT_CATCH_MS) && (g_catch_len == 0u)) {
@@ -185,6 +191,7 @@ int main(void)
         }
         p.in.boot_catch = (g_catch_len != 0u);
     }
+#endif
 
     boot_decision_t dec;
     boot_result_t res;
