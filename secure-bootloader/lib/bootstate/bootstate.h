@@ -124,7 +124,9 @@ bs_err_t bs_get_config(bs_config_t *out);
 uint8_t  bs_node_index(void);
 void     bs_get_stats(bs_stats_t *out);
 
-/* Application-side operations (repo 3). */
+/* Application-side operations (repo 3). With no valid STATE record (a store
+ * this bootloader never provisioned) all three return BS_ERR_STATE and write
+ * nothing; the application's UDS server answers NRC 0x22. */
 bs_err_t bs_mark_empty(uint8_t slot);
 bs_err_t bs_mark_pending(uint8_t slot, const uint8_t digest[32], uint32_t version);
 bs_err_t bs_confirm_current(void);

@@ -185,6 +185,13 @@ STATE record, writes its header first, and copies the newest record of the other
 sector before any new record (so the CONFIG record survives every compaction). Access only through
 `lib/bootstate` (bootstate.h, API version 1).
 
+Application-side operations on a store with no valid STATE record: `bs_mark_empty()`,
+`bs_mark_pending()` and `bs_confirm_current()` refuse with `BS_ERR_STATE` and write nothing, so an
+application that was never booted by this bootloader (no provisioning record) cannot start an
+update; its UDS server answers NRC 0x22 (conditionsNotCorrect). `bs_mark_empty()` also refuses the
+running slot and the active CONFIRMED slot. To bring a node up in Renode with a valid record, see
+[renode-bringup.md](renode-bringup.md).
+
 ## 8. Boot share (`0x2001F800`, 1 KB, read-only for the application)
 
 ```c
