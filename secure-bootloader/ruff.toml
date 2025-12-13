@@ -6,3 +6,6 @@ select = ["E", "F", "W", "I", "B", "UP"]
 
 [lint.per-file-ignores]
 "test/py/*" = ["E402"]
+# Renode Python peripherals: Renode injects `request` into the module namespace.
+"tools/renode/sysmem.py" = ["F821"]
+"tools/renode/adc_stub.py" = ["F821"]

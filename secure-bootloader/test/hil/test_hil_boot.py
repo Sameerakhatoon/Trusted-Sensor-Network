@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: Apache-2.0
+"""HIL-01, HIL-03, HIL-04, HIL-05, HIL-09, HIL-10, HIL-11: boot, handoff, timing and flash on
+silicon. Each test starts from fresh_node(): bootloader, blank store and images written by SWD."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from conftest import FW_DEV, FW_HIL, SLOT_B, fresh_node, record
+
+
+def test_hil01_bring_up(swd, console):
+    """HIL-01: the bootloader provisions a blank store, verifies slot A and boots it."""
+    fresh_node(swd)
+    console.drain()
+    swd.reset_run()
+    line = console.wait(r"TESTAPP A v1\.0\.0\+1 mode=01 slot=00 share=ok", 10)
+    state = console.wait(r"STATE active=00 trial=ff A=a5 B=ff G=a5", 5)
+    record("hil01.log", line + "\n" + state + "\n")
+
+
+def test_hil03_handoff_state(swd, console):
+    """HIL-03 (SB-HO-01 to -05): what the test image reads before it touches anything."""
+    fresh_node(swd)
+    console.drain()
+    swd.reset_run()
+    line = console.wait(r"TESTAPP A .* control=[0-9a-f]{2}", 10)
+    fields = dict(re.findall(r"(\w+)=([0-9a-f]+)", line))
+    assert fields["vtor"] == "08020200"  # vector table right after the 512-byte header
+    assert fields["nvic"] == "00000000"  # every interrupt disabled at the jump
+    assert fields["control"] == "00"  # privileged, MSP, no FPU context
+    assert 0x10000000 < int(fields["msp"], 16) <= 0x10010000  # repo 1's stack top in CCM
+    assert fields["events"] == "05"
+    record("hil03.log", line + "\n")
+
+
+def test_hil04_timing_and_size(swd, console):
+    """HIL-04 (SB-PERF-01): DWT cycle counts reported by the fw-hil bootloader for SHA-256 per KB,
+    the Ed25519 check and the whole boot; the stack high-water mark from the painted stack."""
+    fresh_node(swd, profile="hil")
+    console.drain()
+    swd.reset_run()
+    perf = console.wait(r"PERF sha_kb=\d+ ed25519=\d+ boot=\d+ stack=\d+", 10)
+    v = {k: int(x) for k, x in re.findall(r"(\w+)=(\d+)", perf)}
+    hz = 168_000_000
+    assert v["boot"] / hz < 0.400, "reset to jump under 400 ms (LA-01 cross-checks)"
+    assert v["stack"] < 6 * 1024
+    record("hil04.log", perf + f"\nboot_ms={v['boot'] * 1000 / hz:.1f}\n")
+
+
+@pytest.mark.parametrize("sector,size_kb", [(3, 16), (4, 64), (8, 128)])
+def test_hil05_flash_timing(swd, console, sector, size_kb):
+    """HIL-05 (SB-FLASH-02): erase and program times per sector size, from the fw-hil build's
+    FLASHT report (DWT around the operation; TP_FLASHOP on the analyser cross-checks, LA-03)."""
+    fresh_node(swd, profile="hil")
+    console.drain()
+    swd.write32(0x40002858, 0x464C0000 | sector)  # RTC_BKP2R: "FL" + sector: fw-hil times it once
+    swd.reset_run()
+    line = console.wait(rf"FLASHT sector={sector} erase_us=\d+ prog_kb_us=\d+", 15)
+    erase_us = int(re.search(r"erase_us=(\d+)", line).group(1))
+    # DS8626 typical/max sector erase at x32: 16 KB ~250/500 ms ... 128 KB ~1/2 s
+    limit_ms = {16: 500, 64: 1100, 128: 2000}[size_kb]
+    assert erase_us / 1000 <= limit_ms
+    record(f"hil05_s{sector}.log", line + "\n")
+
+
+def test_hil09_lower_counter_refused(swd, uds_can):
+    """HIL-09 (SB-CTR-02): an image with a counter below the floor is refused at 0xFF01 and the
+    node keeps booting its current image."""
+    fresh_node(swd, a="app_v2_A.tsn")  # counter 6 committed at provisioning
+    swd.reset_run()
+    reason = uds_can.update("B", (FW_DEV / "app_old_B.tsn").read_bytes(), reset=False)
+    assert reason == 0x09  # COUNTER_LOW
+    st = uds_can.boot_state()
+    assert st.state[1] != "PENDING"
+
+
+def test_hil10_hanging_trial_rolls_back(swd, console, uds_can):
+    """HIL-10 (SB-BOOT-05): the real IWDG resets a trial that never kicks it, three times, then
+    the bootloader rolls back (LA-06 records the timeline)."""
+    fresh_node(swd, a="app_prog_A.tsn")  # requests recovery on its first run
+    console.drain()
+    swd.reset_run()
+    console.wait(r"MODE=1 REASON=2", 10)
+    reason = uds_can.update("B", (FW_DEV / "app_hang_B.tsn").read_bytes(), reset=True)
+    assert reason == 0
+    for _ in range(3):
+        console.wait(r"TESTAPP B v1\.2\.0\+3 mode=02 slot=01", 15)
+        console.wait(r"HANG", 2)
+    line = console.wait(r"TESTAPP A .* mode=03 slot=00 .* rbreason=14", 15)
+    record("hil10.log", line + "\n")
+
+
+def test_hil11_hardware_watchdog_reconfigured_in_time(swd, console):
+    """HIL-11 (SB-WDG-02): with WDG_SW = 0 the IWDG runs from reset at its fastest default
+    timeout; the bootloader must reach its IWDG reconfiguration in under 50 ms. Measured by the
+    fw-hil build (DWT at the reload write) and on the analyser as TP_STAGE's first edge."""
+    fresh_node(swd, profile="hil")
+    console.drain()
+    swd.reset_run()
+    line = console.wait(r"PERF .*iwdg_us=\d+", 10)
+    us = int(re.search(r"iwdg_us=(\d+)", line).group(1))
+    assert us < 50_000
+    record("hil11.log", line + "\n")
+
+
+def test_hil_fw_hil_images_exist():
+    """The fw-hil build (TSN_HIL_HOOKS=ON) provides the PERF/FLASHT reports and the PEND helper."""
+    if not (FW_HIL / "bootloader.elf").exists():
+        pytest.skip("fw-hil not built")
+    assert SLOT_B == 0x08080000
