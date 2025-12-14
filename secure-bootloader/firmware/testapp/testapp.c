@@ -175,6 +175,11 @@ int main(void)
      * records per slot switch; the 4-record test build compacts on almost
      * every boot. */
     kick();
+    /* "Boot OK" for SB-REC-06: without it the bootloader counts every one
+     * of these short boots as a failure and enters recovery (REASON=3)
+     * after five, which is what the first EM-05 run found. */
+    bm_bkp_unlock();
+    bm_bkp_write(1u, 0u);
     if (sh->boot_mode == 2u) {
         int rc = bs_confirm_current();
         out("CONFIRM");
