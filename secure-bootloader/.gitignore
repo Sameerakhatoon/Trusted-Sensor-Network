@@ -15,5 +15,5 @@ fuzz-*.log
 robot_output.xml
 log.html
 report.html
-logs/
+/logs/
 results-*.xml
