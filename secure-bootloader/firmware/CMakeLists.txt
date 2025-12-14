@@ -51,7 +51,16 @@ endif()
 add_library(tsn_hal STATIC ${TSN_HAL_SRC})
 target_include_directories(tsn_hal PUBLIC ${CMAKE_SOURCE_DIR}/hal)
 target_link_libraries(tsn_hal PUBLIC ${TSN_HAL_LIBS})
-target_compile_definitions(tsn_hal PUBLIC ${TSN_PROD_DEF} ${TSN_UART_DEF})
+if(TSN_HIL_HOOKS)
+  if(TSN_PROFILE STREQUAL "prod")
+    message(FATAL_ERROR "TSN_HIL_HOOKS is for the dev profile only")
+  endif()
+  set(TSN_HIL_DEF TSN_HIL_HOOKS=1)
+  list(APPEND TSN_BL_EXTRA ${CMAKE_SOURCE_DIR}/boot/hil_hooks.c)
+else()
+  set(TSN_HIL_DEF TSN_HIL_HOOKS=0)
+endif()
+target_compile_definitions(tsn_hal PUBLIC ${TSN_PROD_DEF} ${TSN_UART_DEF} ${TSN_HIL_DEF})
 
 # ADR-13: the bootloader uses repo 1's register layer, startup code (vector
 # table, Reset_Handler, fault entry) and linker template, but not repo 1's
@@ -117,7 +126,7 @@ function(tsn_testapp name slot mode version counter)
     FLASH_ORIGIN ${base} FLASH_LENGTH ${len} IMAGE_HEADER_SIZE 0x200
     STACK_SIZE 4096 SRAM2_LENGTH 0x3800)
   target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR}/boot ${CMAKE_SOURCE_DIR}/lib/layout)
-  target_compile_definitions(${name} PRIVATE TESTAPP_SLOT='${slot}' TESTAPP_MODE_${mode}=1
+  target_compile_definitions(${name} PRIVATE ${TSN_HIL_DEF} TESTAPP_SLOT='${slot}' TESTAPP_MODE_${mode}=1
     TESTAPP_VERSION="${version}")
   target_link_options(${name} PRIVATE -L${TSN_PLATFORM} -T${TSN_PLATFORM}/app_checks.ld)
   set(key dev-image-k1)

@@ -199,7 +199,7 @@ def fresh_node(swd: Swd, a: str | None = "app_v1_A.tsn", b: str | None = None,
     flash_bootloader(swd, profile)
     swd.erase_sector(2, 3)
     swd.erase_sector(5, 10)  # both slots
-    fw = FW_DEV if profile != "prod" else FW_PROD
+    fw = {"dev": FW_DEV, "prod": FW_PROD, "hil": FW_HIL}[profile]
     for name, addr in ((a, SLOT_A), (b, SLOT_B), (golden, GOLDEN)):
         if name:
             swd.program(fw / name, addr)

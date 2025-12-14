@@ -25,6 +25,12 @@
 #define TP_STAGE   8u
 #define TP_VERIFY  9u
 #define TP_JUMP    10u
+#if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
+#define TP_AUX     11u /* fw-hil: FLASH_SR.BSY mirror for LA-03 */
+#define TP_LAST    TP_AUX
+#else
+#define TP_LAST    TP_JUMP
+#endif
 
 #define LED_GREEN  12u /* PD12 normal boot */
 #define LED_ORANGE 13u /* PD13 trial boot */

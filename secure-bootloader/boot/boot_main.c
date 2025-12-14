@@ -19,6 +19,7 @@
 #include "boot_core.h"
 #include "boot_share.h"
 #include "handoff.h"
+#include "hil_hooks.h"
 #include "hal.h"
 #include "links.h"
 #include "mpu_cfg.h"
@@ -75,7 +76,7 @@ static void catch_cb(const uint8_t *req, size_t len, uds_link_t link, bool funct
 static uint32_t be_vdd(void *ctx)
 {
     (void)ctx;
-    return hal_vdd_mv();
+    return hil_vdd_low() ? 2500u : hal_vdd_mv(); /* HIL-15 hook, fw-hil only */
 }
 static void be_kick(void *ctx)
 {
@@ -140,6 +141,7 @@ int main(void)
     hal_init();
     hal_tp_toggle(TP_STAGE);                /* 3: edge 2 */
     mpu_cfg_apply((uint32_t)&__stack_limit); /* 4 */
+    hil_early();                            /* fw-hil only: stack paint, MPU faults */
 
     measure_begin(g_share);
     measure_region(BSHR_EV_BOOTLOADER, TSN_BL_BASE, TSN_BL_SIZE); /* 5 */
@@ -190,6 +192,7 @@ int main(void)
             hal_iwdg_kick();
         }
         p.in.boot_catch = (g_catch_len != 0u);
+        hil_bench();                        /* fw-hil only: FLASHT, OTP15 */
     }
 #endif
 
@@ -260,6 +263,7 @@ int main(void)
     g_share->flags = (uint32_t)optbytes_flags(&ob, TSN_PRODUCTION != 0) |
                      ((dec.mode == BOOT_MODE_TRIAL) ? BSHR_FLAG_TRIAL : 0u) |
                      (((st.flags & BS_FLAG_OTP_TAMPER) != 0u) ? BSHR_FLAG_OTP_TAMPER : 0u);
+    uint32_t verify_cycles = g_share->boot_time_us; /* scratch from verify_cb */
     g_share->boot_time_us = (hal_cycles() - t_start) / (g_hal_hclk / 1000000u);
     measure_seal(g_share);
 
@@ -276,6 +280,7 @@ int main(void)
         (fih_eq_success(dec.verified) != FIH_SUCCESS) || (t.vtor != lo)) {
         hal_reset();
     }
+    hil_report(verify_cycles);              /* fw-hil only: PERF line */
     (void)protect_lock_until_reset();       /* SB-PROT-04 */
     hal_tp(TP_JUMP, true);
     hal_tp(TP_JUMP, false);

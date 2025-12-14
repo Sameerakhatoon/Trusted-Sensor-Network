@@ -67,7 +67,7 @@ void hal_init_early(void)
     BM_WR(BM_IWDG->RLR, 1000u);
     BM_WR(BM_IWDG->KR, BM_IWDG_KEY_REFRESH);
     bm_gpio_port_clock(BM_PORT_E);
-    for (uint8_t p = TP_FLASHOP; p <= TP_JUMP; p++) {
+    for (uint8_t p = TP_FLASHOP; p <= TP_LAST; p++) {
         pin_out(BM_PORT_E, p);
     }
     hal_tp_toggle(TP_STAGE);
@@ -240,7 +240,7 @@ void hal_deinit(void)
     bm_rcc_reset(&BM_RCC->APB2RSTR, BM_RCC_APB2ENR_ADC1EN);
     BM_CLR(BM_RCC->APB2ENR, BM_RCC_APB2ENR_ADC1EN);
     bm_rcc_reset(&BM_RCC->APB1RSTR, BM_RCC_APB1RSTR_CAN1RST);
-    for (uint8_t p = TP_FLASHOP; p <= TP_JUMP; p++) {
+    for (uint8_t p = TP_FLASHOP; p <= TP_LAST; p++) {
         hal_tp(p, false);
     }
     /* ADR-12: HSI on, switch SYSCLK to HSI, PLL off, prescalers 1. */

@@ -34,6 +34,28 @@
 
 static uint32_t g_ops;
 
+#if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
+/* fw-hil: breakpoint targets for the FI-03 gdb sweep (called right after an
+ * operation starts) and a BSY mirror on PE11 for LA-03. */
+void hal_flash_erase_started(void) __attribute__((noinline, used));
+void hal_flash_prog_started(void) __attribute__((noinline, used));
+void hal_flash_erase_started(void)
+{
+    hal_tp(TP_AUX, true);
+    __asm volatile("" ::: "memory");
+}
+void hal_flash_prog_started(void)
+{
+    hal_tp(TP_AUX, true);
+    __asm volatile("" ::: "memory");
+}
+#define OP_STARTED(fn) fn()
+#define BSY_MIRROR_OFF() hal_tp(TP_AUX, false)
+#else
+#define OP_STARTED(fn) ((void)0)
+#define BSY_MIRROR_OFF() ((void)0)
+#endif
+
 static void unlock(void)
 {
     if ((BM_RD(BM_FLASHIF->CR) & CR_LOCK) != 0u) {
@@ -48,6 +70,7 @@ static int wait_done(void)
 {
     while ((BM_RD(BM_FLASHIF->SR) & SR_BSY) != 0u) {
     }
+    BSY_MIRROR_OFF();
     hal_tp(TP_FLASHOP, false);
     uint32_t sr = BM_RD(BM_FLASHIF->SR);
     BM_WR(BM_FLASHIF->SR, SR_ERRS | SR_EOP); /* write 1 to clear */
@@ -86,6 +109,7 @@ static int f_erase(void *ctx, uint32_t addr)
     BM_WR(BM_FLASHIF->CR, cr);
     hal_tp(TP_FLASHOP, true);
     BM_WR(BM_FLASHIF->CR, cr | CR_STRT);
+    OP_STARTED(hal_flash_erase_started);
     return wait_done();
 }
 
@@ -102,6 +126,9 @@ static int f_program(void *ctx, uint32_t addr, const uint32_t *words, size_t n)
     hal_tp(TP_FLASHOP, true);
     for (size_t i = 0u; i < n; i++) {
         dst[i] = words[i];
+        if (i == 0u) {
+            OP_STARTED(hal_flash_prog_started);
+        }
         while ((BM_RD(BM_FLASHIF->SR) & SR_BSY) != 0u) {
         }
     }

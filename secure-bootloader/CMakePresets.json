@@ -47,6 +47,12 @@
       "cacheVariables": {"TSN_PROFILE": "prod", "TSN_UART_TRANSPORT": "OFF"}
     },
     {
+      "name": "fw-hil",
+      "inherits": "fw-base",
+      "binaryDir": "build/fw-hil",
+      "cacheVariables": {"TSN_PROFILE": "dev", "TSN_HIL_HOOKS": "ON", "TSN_BL_FLASH_LEN": "0x8000"}
+    },
+    {
       "name": "fw-em05",
       "inherits": "fw-base",
       "binaryDir": "build/fw-em05",
@@ -60,6 +66,7 @@
     {"name": "host-fuzz", "configurePreset": "host-fuzz"},
     {"name": "fw-dev", "configurePreset": "fw-dev"},
     {"name": "fw-prod", "configurePreset": "fw-prod"},
+    {"name": "fw-hil", "configurePreset": "fw-hil"},
     {"name": "fw-em05", "configurePreset": "fw-em05"}
   ],
   "testPresets": [

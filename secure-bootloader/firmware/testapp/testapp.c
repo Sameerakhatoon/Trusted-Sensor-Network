@@ -149,6 +149,19 @@ int main(void)
         out("\r\n");
     }
 
+#if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
+    /* HIL-12: the bootloader locked FLASH_OPTCR until reset; the correct
+     * key sequence must not unlock it (RM0090 s3.9.2). */
+    {
+        volatile uint32_t *optkeyr = (volatile uint32_t *)0x40023C08u;
+        volatile uint32_t *optcr = (volatile uint32_t *)0x40023C14u;
+        *optkeyr = 0x08192A3Bu;
+        *optkeyr = 0x4C5D6E7Fu;
+        out("OPTUNLOCK tried=1");
+        kv("optlock", *optcr & 1u, 1u);
+        out("\r\n");
+    }
+#endif
 #if defined(TESTAPP_MODE_HANG)
     out("HANG\r\n");
     for (;;) {
