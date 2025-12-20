@@ -172,11 +172,15 @@ void hil_report(uint32_t verify_cycles)
     uint32_t t0 = hal_cycles();
     sha256(hal_map(TSN_BL_BASE), 1024u, d);
     uint32_t sha_kb = hal_cycles() - t0;
+    /* Addresses compared as integers: the two linker symbols are different
+     * objects to C, and comparing their pointers is undefined (cppcheck). */
+    const uintptr_t lo = (uintptr_t)&__stack_limit;
+    const uintptr_t hi = (uintptr_t)&__stack_top;
     uint32_t free_words = 0u;
-    for (const uint32_t *w = &__stack_limit; (w < &__stack_top) && (*w == PAINT); w++) {
+    for (uintptr_t a = lo; (a < hi) && (*(const uint32_t *)a == PAINT); a += 4u) {
         free_words++;
     }
-    uint32_t used = (uint32_t)((uintptr_t)&__stack_top - (uintptr_t)&__stack_limit) - (free_words * 4u);
+    uint32_t used = (uint32_t)(hi - lo) - (free_words * 4u);
     p = put_s(p, "PERF");
     p = put_kv(p, "sha_kb", sha_kb);
     p = put_kv(p, "verify", verify_cycles);
