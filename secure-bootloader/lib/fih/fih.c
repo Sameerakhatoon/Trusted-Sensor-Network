@@ -15,8 +15,13 @@ void fih_delay(void)
 
 uint32_t fih_eq_success(fih_int a)
 {
-    uint32_t first = FIH_FAILURE;
-    uint32_t second = FIH_FAILURE;
+    /* volatile results: each comparison's outcome must be stored where it
+     * stands in the source, so the random delay really separates the two.
+     * With plain locals GCC -Os loaded `a` before the second delay but did
+     * both comparisons after it, two instructions apart (found by CI-07,
+     * tools/ci/fih_check.py). */
+    volatile uint32_t first = FIH_FAILURE;
+    volatile uint32_t second = FIH_FAILURE;
 
     fih_delay();
 #if defined(TSN_FIH_TEST_HOOKS)
