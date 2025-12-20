@@ -24,6 +24,15 @@ endif()
 
 include(cmake/warnings.cmake)
 
+if(CMAKE_CROSSCOMPILING)
+  # CI-08 reproducible builds: the GNU build ID that repo 1's linker script
+  # keeps in flash is a hash over the whole ELF, debug information included,
+  # so the source and build directories must not appear in it. Without the
+  # maps, two clean builds in different directories differed in exactly the
+  # 20 build-ID bytes after the vector table.
+  add_compile_options(-ffile-prefix-map=${CMAKE_SOURCE_DIR}=. -ffile-prefix-map=${CMAKE_BINARY_DIR}=build)
+endif()
+
 add_subdirectory(lib)
 add_subdirectory(boot)
 
