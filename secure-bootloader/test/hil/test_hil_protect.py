@@ -35,17 +35,16 @@ def test_hil12_option_bytes_locked_until_reset(swd, console):
 def test_hil13_mpu_faults(swd, console, trigger):
     """HIL-13 (SB-MPU-01, -02): the fw-hil bootloader reads RTC_BKP2R at boot, clears it, and on
     "MPU0" jumps into SRAM, on "MPU1" recurses into the stack guard. Each must end in a MemManage
-    fault handled by repo 1's fault entry (crash record in S4, then reset), and the following boot
-    is a normal one: never silent corruption, never a hang."""
+    fault; the bootloader's fault path is repo 1's weak bm_fault_c, which resets the chip
+    (BM_SWRESET_CRASH). The following boot is a normal one: never silent corruption, never a hang."""
     if not (FW_HIL / "bootloader.elf").exists():
         pytest.skip("fw-hil not built")
     fresh_node(swd, profile="hil")
-    swd.erase_sector(4)  # repo 1's crash ring
     swd.write32(0x40002858, trigger)
     console.drain()
     swd.reset_run()
     console.wait(r"TESTAPP A .* mode=01", 15)  # the boot after the fault
-    assert swd.read32(0x08010000) != 0xFFFFFFFF, "crash record written to S4"
+    assert swd.read32(0x40002858) == 0, "trigger consumed"
 
 
 @pytest.mark.burn

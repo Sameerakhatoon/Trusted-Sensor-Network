@@ -37,11 +37,14 @@ def test_hil03_handoff_state(swd, console):
 
 def test_hil04_timing_and_size(swd, console):
     """HIL-04 (SB-PERF-01): DWT cycle counts reported by the fw-hil bootloader for SHA-256 per KB,
-    the Ed25519 check and the whole boot; the stack high-water mark from the painted stack."""
+    the last image verification (hash, two Ed25519 checks) and the whole boot; the stack high-water
+    mark from the painted stack. In Renode the same line reads, for comparison,
+    "PERF sha_kb=120447 verify=7321637 boot=52317966 stack=3368" (instruction counts, no wait
+    states)."""
     fresh_node(swd, profile="hil")
     console.drain()
     swd.reset_run()
-    perf = console.wait(r"PERF sha_kb=\d+ ed25519=\d+ boot=\d+ stack=\d+", 10)
+    perf = console.wait(r"PERF sha_kb=\d+ verify=\d+ boot=\d+ stack=\d+", 10)
     v = {k: int(x) for k, x in re.findall(r"(\w+)=(\d+)", perf)}
     hz = 168_000_000
     assert v["boot"] / hz < 0.400, "reset to jump under 400 ms (LA-01 cross-checks)"
@@ -92,17 +95,31 @@ def test_hil10_hanging_trial_rolls_back(swd, console, uds_can):
     record("hil10.log", line + "\n")
 
 
-def test_hil11_hardware_watchdog_reconfigured_in_time(swd, console):
+@pytest.mark.la
+@pytest.mark.pico
+def test_hil11_hardware_watchdog_reconfigured_in_time(swd):
     """HIL-11 (SB-WDG-02): with WDG_SW = 0 the IWDG runs from reset at its fastest default
-    timeout; the bootloader must reach its IWDG reconfiguration in under 50 ms. Measured by the
-    fw-hil build (DWT at the reload write) and on the analyser as TP_STAGE's first edge."""
-    fresh_node(swd, profile="hil")
-    console.drain()
-    swd.reset_run()
-    line = console.wait(r"PERF .*iwdg_us=\d+", 10)
-    us = int(re.search(r"iwdg_us=(\d+)", line).group(1))
-    assert us < 50_000
-    record("hil11.log", line + "\n")
+    timeout; the bootloader must reach its IWDG reconfiguration in under 50 ms. The DWT is not
+    running that early, so this is measured from power-on: the Pico switches the board on (its
+    gate on the analyser's AUX channel) and TP_STAGE's first edge follows the reload write
+    (hal_init_early)."""
+    from la import capture
+    from pico import Pico
+
+    p = Pico.open()
+    fresh_node(swd)
+    p.power(False)
+    import threading
+    import time
+
+    threading.Thread(target=lambda: (time.sleep(0.5), p.power(True)), daemon=True).start()
+    cap = capture(["AUX", "TP_STAGE"], 2.0, trigger="AUX=r")
+    on = cap.edges("AUX")[0]
+    stage = [t for t in cap.edges("TP_STAGE") + cap.edges("TP_STAGE", rising=False) if t > on]
+    assert stage, "no TP_STAGE edge after power-on"
+    dt = min(stage) - on
+    assert dt < 0.050
+    record("hil11.log", f"power-on to IWDG reconfiguration (TP_STAGE edge 1): {dt * 1000:.2f} ms\n")
 
 
 def test_hil_fw_hil_images_exist():
