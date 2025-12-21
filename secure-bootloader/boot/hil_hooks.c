@@ -16,6 +16,7 @@
 #define TRIG_OTP1   0x4F545031u /* "OTP1" */
 #define TRIG_FL     0x464C0000u /* "FL" + sector number in the low half */
 #define PAINT       0xA5A5A5A5u
+#define GUARD       32u /* the MPU stack guard, no access (mpu_cfg.c) */
 #define OTP_BLOCK15 (TSN_OTP_BASE + (15u * TSN_OTP_BLOCK_SIZE))
 
 extern uint32_t __stack_limit;
@@ -80,8 +81,11 @@ void hil_early(void)
     /* Paint the unused stack below the current frame (HIL-04 high-water mark). */
     uint32_t sp;
     __asm volatile("mov %0, sp" : "=r"(sp));
-    for (uint32_t *w = &__stack_limit; (uintptr_t)w < (sp - 64u); w++) {
-        *w = PAINT;
+    /* Start above the MPU's 32-byte no-access guard at the stack bottom
+     * (mpu_cfg.c region 6): painting the guard itself faulted the first
+     * fw-hil build before it printed a byte. */
+    for (uintptr_t a = (uintptr_t)&__stack_limit + GUARD; a < (sp - 64u); a += 4u) {
+        *(uint32_t *)a = PAINT;
     }
     g_trigger = hal_bkp_read(BKP_HIL);
     if (g_trigger != 0u) {
@@ -174,7 +178,7 @@ void hil_report(uint32_t verify_cycles)
     uint32_t sha_kb = hal_cycles() - t0;
     /* Addresses compared as integers: the two linker symbols are different
      * objects to C, and comparing their pointers is undefined (cppcheck). */
-    const uintptr_t lo = (uintptr_t)&__stack_limit;
+    const uintptr_t lo = (uintptr_t)&__stack_limit + GUARD;
     const uintptr_t hi = (uintptr_t)&__stack_top;
     uint32_t free_words = 0u;
     for (uintptr_t a = lo; (a < hi) && (*(const uint32_t *)a == PAINT); a += 4u) {
