@@ -30,6 +30,9 @@ Create Node
     Execute Command    machine LoadPlatformDescriptionFromString "adc1: Python.PythonPeripheral @ sysbus 0x40012000 { size: 0x400; initable: true; filename: \\"${TSN_RENODE}/adc_stub.py\\" }"
     Execute Command    include @${BM_MODELS}
     Execute Command    include @${TSN_RENODE}/reset_macro.resc
+    # Renode's flash controller erases too little of sectors 4 and 5
+    # (docs/emulator-vs-hardware.md); this hook erases the rest.
+    Execute Command    sysbus.flash_controller AddBeforeWriteDoubleWordHook 0x10 "import sys; sys.path.insert(0, '${TSN_RENODE}'); import flash_erase_fix; value = flash_erase_fix.cr_write(value)"
     Execute Command    sysbus LoadELF @${BOOTLOADER}
     Execute Command    cpu VectorTableOffset 0x08000000
     IF    ${tester}
