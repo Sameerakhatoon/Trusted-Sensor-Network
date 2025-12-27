@@ -168,8 +168,9 @@ class UartLink:
     def wait_banner(self, timeout: float) -> bytes | None:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            for t, d in self.events:
+            for i, (t, d) in enumerate(self.events):
                 if t == TYPE_BANNER:
+                    del self.events[i]  # consumed: the next call waits for the next banner
                     return d
             got = self.poll(deadline - time.monotonic())
             if got is None:

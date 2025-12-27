@@ -28,12 +28,25 @@ STRT = 1 << 16
 _s = {"run": None, "n": 0, "last_cr": 0, "fired": False}
 
 
+def _target(target):
+    """An int, or "file:<path>" to read it at each operation (FI-05 arms the cut after the boot's
+    own flash writes, once it knows how many there were); -1 while the file is absent."""
+    if isinstance(target, str) and target.startswith("file:"):
+        try:
+            with open(target[5:]) as f:
+                return int(f.read().strip())
+        except (IOError, ValueError):
+            return -1
+    return target
+
+
 def before(machine, offset, value, run, target, phase, count_path):
     """Before-write hook body; returns the value to write."""
     if _s["run"] != run:
         _s.update(run=run, n=0, last_cr=0, fired=False)
     if offset != CR_OFFSET:
         return value
+    target = _target(target)
     is_op = (value & STRT) != 0 or ((value & PG) != 0 and (_s["last_cr"] & PG) == 0)
     if is_op and not _s["fired"]:
         index = _s["n"]
