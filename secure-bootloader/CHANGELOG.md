@@ -6,6 +6,39 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+Emulator phase complete: the firmware runs on Renode for every milestone through M9 and M11;
+hardware-only tests are written and pending the bench.
+
+### Added
+- The bootloader for the STM32F407 on repo 1's startup code, with a lean register-level HAL (ADR-13):
+  dev 31,344 bytes, prod 30,804, both under the 32 KB of S0 and S1; the prod image is reproducible.
+- UDS over CAN (ISO-TP) and over the COBS UART link; recovery mode, golden image, measured boot and the
+  boot share.
+- `lib/keys`: the root key table published as `tsn::root_keys` (requested by repo 3).
+- `tools/tsn-tester`: UDS client and UART, CAN links; `tools/renode`: system memory, ADC and option-byte
+  models, the FI-02 power-cut hook, `make_store.py`; `docs/renode-bringup.md` for other repos.
+- Renode suites EM-01 to EM-15 (EM-08 through the SocketCAN bridge on vcan1), FI-02 and FI-05.
+- `test/hil`: HIL-01 to HIL-20, LA-01 to LA-06, FI-03 to FI-15 on the board, skipped as pending hardware;
+  the fw-hil build with the bench hooks they need.
+- CI scripts: FIH disassembly check (CI-07), reproducible build (CI-08), SBOM (CI-09), symbol check
+  (CI-02), static analysis (CI-05).
+- Unit tests UT-40 (option bytes) and UT-41 (MPU table).
+- Results: FI-01 473,946 cuts over two builds and FI-02 76 cuts, 0 FAIL; eight-hour fuzz runs of FZ-01
+  and FZ-02 with no finding.
+
+### Changed
+- Image format: the initial stack pointer may be in CCM as well as SRAM (repo 1 and repo 3 put the
+  main stack there); reported as a contract change.
+- UART link frames start with a 0x00 delimiter as well as ending with one.
+- `boot/root_keys*` moved to `lib/keys/`.
+
+### Fixed
+- FIH: the compiler had moved both comparisons of `fih_eq_success()` after the random delay (found by
+  CI-07); the results are now volatile.
+- The production profile did not compile (boot-catch window guarded by a C `if` on a constant 0).
+- Build ID made two clean builds differ; source and build paths are now mapped out of debug info.
+- FI-01 harness: an unreachable fill level hung the 4-record campaign.
+
 ## [0.1.0]
 
 First published contracts, for repos 3 and 4. Verified on the host only.

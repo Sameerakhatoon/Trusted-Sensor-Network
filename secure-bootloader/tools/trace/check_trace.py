@@ -19,7 +19,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-TEST_ID = re.compile(r"\b(UT|FZ|EM|HIL|FI|LA|TOOL|CI)-(\d+)\b")
+# Not preceded by "SB-...-": a requirement ID such as SB-TOOL-nn is not a test ID.
+TEST_ID = re.compile(r"(?<![A-Z]-)\b(UT|FZ|EM|HIL|FI|LA|TOOL|CI)-(\d+)\b")
+# Test functions named for their ID: test_ut31_..., test_hil07_..., test_la02_..., test_fi03_...
+TEST_FN = re.compile(r"\btest_(ut|hil|la|fi|tool)(\d+)_")
 
 
 def expand(cell: str) -> set[str]:
@@ -52,7 +55,9 @@ def main() -> int:
         for p in (ROOT / base).rglob("*"):
             if p.is_file() and p.suffix in {".c", ".h", ".py", ".robot", ".md", ".yml", ".sh",
                                             ".resc", ".csv"}:
-                present |= {norm("-".join(m)) for m in TEST_ID.findall(p.read_text(errors="ignore"))}
+                text = p.read_text(errors="ignore")
+                present |= {norm("-".join(m)) for m in TEST_ID.findall(text)}
+                present |= {norm(f"{a.upper()}-{n}") for a, n in TEST_FN.findall(text)}
     named = set().union(*table.values()) if table else set()
     for tid in sorted(named - present):
         errors.append(f"{tid}: named in traceability.md but not found in the test tree")

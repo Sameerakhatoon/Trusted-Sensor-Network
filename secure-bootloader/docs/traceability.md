@@ -5,10 +5,10 @@ Requirement to tests, from the specification's section 7.9. HIL, LA and FI-03/FI
 | Requirement | Tests |
 |---|---|
 | SB-PROT-01 | UT-40, HIL-14, HIL-19 |
-| SB-PROT-02 | UT-40, HIL-14, HIL-19 |
+| SB-PROT-02 | UT-40, EM-14, HIL-14, HIL-19 |
 | SB-PROT-03 | UT-40, HIL-19 |
-| SB-PROT-04 | HIL-12 |
-| SB-PROT-05 | UT-40, EM-11, HIL-19 |
+| SB-PROT-04 | EM-14, HIL-12 |
+| SB-PROT-05 | UT-40, EM-11, EM-14, HIL-19 |
 | SB-PROT-06 | HIL-15, HIL-19 |
 | SB-PROT-07 | HIL-11 |
 | SB-BOOT-01 | UT-30, EM-01, HIL-01 |
@@ -34,7 +34,7 @@ Requirement to tests, from the specification's section 7.9. HIL, LA and FI-03/FI
 | SB-META-04 | UT-31, EM-03 |
 | SB-META-05 | UT-11, EM-05 |
 | SB-META-06 | UT-11, UT-15 |
-| SB-META-07 | UT-12, FI-01, FI-02, FI-03, FI-04 |
+| SB-META-07 | UT-12, FI-01, FI-02, FI-03, FI-04, FI-05 |
 | SB-META-08 | UT-10 (built once with `TSN_BOOTLOADER` and once without, API surface checked) |
 | SB-META-09 | EM-11 |
 | SB-CTR-01 | UT-03, UT-04, TOOL-03 |
@@ -100,7 +100,7 @@ Requirement to tests, from the specification's section 7.9. HIL, LA and FI-03/FI
 | SB-UDS-08 | UT-26, EM-08 |
 | SB-UDS-09 | UT-27, FI-11 |
 | SB-UDS-10 | UT-26, HIL-07 |
-| SB-UDS-11 | UT-07, EM-08 |
+| SB-UDS-11 | UT-07, EM-08, EM-15 |
 | SB-UDS-12 | UT-26, FI-14 |
 | SB-UDS-13 | EM-08, HIL-07 |
 | SB-UDS-14 | HIL-15 |
@@ -108,7 +108,7 @@ Requirement to tests, from the specification's section 7.9. HIL, LA and FI-03/FI
 | SB-REC-02 | UT-26, HIL-16 |
 | SB-REC-03 | EM-10 |
 | SB-REC-04 | HIL-16 |
-| SB-REC-05 | EM-07, HIL-16 |
+| SB-REC-05 | EM-07, FI-05, HIL-16 |
 | SB-REC-06 | UT-35, EM-10 |
 | SB-MEAS-01 | UT-43, EM-12 |
 | SB-MEAS-02 | UT-43 |
