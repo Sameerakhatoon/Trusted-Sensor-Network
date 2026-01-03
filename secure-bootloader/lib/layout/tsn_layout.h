@@ -12,6 +12,8 @@
 
 #include <stdint.h>
 
+#include "tsn_board.h"
+
 #define TSN_FLASH_BASE        0x08000000u
 #define TSN_FLASH_SIZE        0x00100000u
 
@@ -54,7 +56,6 @@
 #define TSN_SLOT_GOLDEN       2u
 #define TSN_SLOT_NONE         0xFFu
 
-#define TSN_BOARD_ID          0x4071u /* F407 Discovery node */
 #define TSN_MCU_DEV_ID        0x0413u /* DBGMCU_IDCODE DEV_ID of the F405/407 */
 
 /* SB-HO-01 as reconciled with the shared memory contract: the initial MSP

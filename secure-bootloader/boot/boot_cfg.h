@@ -9,6 +9,8 @@
 
 #include <stdint.h>
 
+#include "tsn_board.h" /* TSN_BOARD_ID, TSN_BOARD_REV (published in lib/) */
+
 #define TSN_BL_VERSION_MAJOR 0u
 #define TSN_BL_VERSION_MINOR 2u
 #define TSN_BL_VERSION_PATCH 0u
@@ -24,7 +26,6 @@
 #define TSN_USE_OTP           0      /* SB-CTR-07: never write OTP */
 #endif
 
-#define TSN_BOARD_REV         1u     /* MB997; the revision is not readable by software */
 #define TSN_PROG_MAGIC        0x50524F47u /* "PROG" in RTC_BKP0R (SB-BOOT-08) */
 #define TSN_BKP_PROG          0u
 #define TSN_BKP_FAIL          1u
