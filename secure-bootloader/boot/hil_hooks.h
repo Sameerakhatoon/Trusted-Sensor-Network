@@ -10,7 +10,6 @@
  *   "MPU1"         recurse into the stack guard: MemManage, HIL-13
  *   "VLOW"         report VDD as 2,500 mV to the UDS voltage gate, HIL-15
  *   "OTP1"         program one more byte of the OTP block 15 counter, HIL-17
- *   "FL" + sector  time one erase and one 1 KB program of that sector, HIL-05
  * Every boot of fw-hil also logs a PERF line before the jump (HIL-04).
  */
 #ifndef TSN_HIL_HOOKS_H
@@ -21,7 +20,7 @@
 
 #if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
 void hil_early(void);                 /* after hal_init: paint stack, take trigger, MPU faults */
-void hil_bench(void);                 /* after the links are up: FLASHT, OTP15 */
+void hil_bench(void);                 /* after the links are up: OTP15 */
 bool hil_vdd_low(void);               /* "VLOW" was requested this boot */
 void hil_report(uint32_t verify_cycles); /* PERF line, just before the handoff */
 #else

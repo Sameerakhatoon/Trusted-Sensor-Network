@@ -52,20 +52,32 @@ def test_hil04_timing_and_size(swd, console):
     record("hil04.log", perf + f"\nboot_ms={v['boot'] * 1000 / hz:.1f}\n")
 
 
-@pytest.mark.parametrize("sector,size_kb", [(3, 16), (4, 64), (8, 128)])
-def test_hil05_flash_timing(swd, console, sector, size_kb):
-    """HIL-05 (SB-FLASH-02): erase and program times per sector size, from the fw-hil build's
-    FLASHT report (DWT around the operation; TP_FLASHOP on the analyser cross-checks, LA-03)."""
-    fresh_node(swd, profile="hil")
+@pytest.mark.la
+def test_hil05_flash_timing(swd, console, uds_can):
+    """HIL-05 (SB-FLASH-02): erase and program times on silicon, measured on the analyser as the
+    TP_FLASHOP high intervals (high from just before STRT or the first word until BSY clears) while
+    tsn-tester erases slot B (three 128 KB sectors) and downloads a 14.6 KB image in 1,024-byte
+    blocks. The boot itself also erases S2 (16 KB) on a blank store."""
+    import threading
+    import time
+
+    from la import capture
+
+    fresh_node(swd, a="app_prog_A.tsn")
     console.drain()
-    swd.write32(0x40002858, 0x464C0000 | sector)  # RTC_BKP2R: "FL" + sector: fw-hil times it once
     swd.reset_run()
-    line = console.wait(rf"FLASHT sector={sector} erase_us=\d+ prog_kb_us=\d+", 15)
-    erase_us = int(re.search(r"erase_us=(\d+)", line).group(1))
-    # DS8626 typical/max sector erase at x32: 16 KB ~250/500 ms ... 128 KB ~1/2 s
-    limit_ms = {16: 500, 64: 1100, 128: 2000}[size_kb]
-    assert erase_us / 1000 <= limit_ms
-    record(f"hil05_s{sector}.log", line + "\n")
+    console.wait(r"REASON=2", 10)
+    image = (FW_DEV / "app_v2_B.tsn").read_bytes()
+    threading.Thread(target=lambda: (time.sleep(0.5), uds_can.update("B", image, reset=False)),
+                     daemon=True).start()
+    cap = capture(["TP_FLASHOP"], 15.0, rate=1_000_000, trigger="TP_FLASHOP=r")
+    ops = [(b - a) for a, b in cap.high_intervals("TP_FLASHOP") if b != float("inf")]
+    erases = sorted(ops, reverse=True)[:3]
+    programs = [d for d in ops if d < 0.1]
+    # DS8626: a 128 KB sector erase at x32 takes about 1 s typical, 2 s maximum.
+    assert len(erases) == 3 and all(0.2 < e <= 2.0 for e in erases), erases
+    record("hil05.log", f"128 KB erases (s): {[round(e, 3) for e in erases]}\n"
+                        f"program calls: {len(programs)}, longest {max(programs) * 1000:.2f} ms\n")
 
 
 def test_hil09_lower_counter_refused(swd, uds_can):
@@ -123,7 +135,7 @@ def test_hil11_hardware_watchdog_reconfigured_in_time(swd):
 
 
 def test_hil_fw_hil_images_exist():
-    """The fw-hil build (TSN_HIL_HOOKS=ON) provides the PERF/FLASHT reports and the PEND helper."""
+    """The fw-hil build (TSN_HIL_HOOKS=ON) provides the PERF report and the bench triggers."""
     if not (FW_HIL / "bootloader.elf").exists():
         pytest.skip("fw-hil not built")
     assert SLOT_B == 0x08080000

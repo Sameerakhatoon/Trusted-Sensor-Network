@@ -6,7 +6,7 @@
 # is published (BUILD-BRIEF "consuming another repo before it is released").
 include(FetchContent)
 set(TSN_BM_GIT "file://$ENV{HOME}/embedded/stm32-bare-metal" CACHE STRING "repo 1 location")
-set(TSN_BM_COMMIT "" CACHE STRING "pinned repo 1 commit")
+set(TSN_BM_COMMIT "v0.9.3" CACHE STRING "pinned repo 1 commit (v0.9.3)")
 set(BM_BUILD_APPS OFF CACHE BOOL "" FORCE)
 set(BM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(BM_RELEASE ON CACHE BOOL "" FORCE)
