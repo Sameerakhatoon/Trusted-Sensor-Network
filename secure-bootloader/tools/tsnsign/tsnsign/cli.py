@@ -84,7 +84,7 @@ def read_input(path: str, slot: str) -> bytes:
 
 
 def elf_to_image(data: bytes, base: int, size: int) -> bytes:
-    from elftools.elf.elffile import ELFFile
+    from elftools.elf.elffile import ELFFile  # type: ignore[import-untyped]
 
     elf = ELFFile(io.BytesIO(data))
     img = bytearray(b"\xff" * size)
