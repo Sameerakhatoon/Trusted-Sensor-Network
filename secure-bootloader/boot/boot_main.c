@@ -250,7 +250,10 @@ int main(void)
     g_share->boot_mode = dec.mode;
     g_share->boot_slot = dec.slot;
     g_share->trial_attempt = dec.next.trial_attempts;
-    g_share->reset_cause = (uint8_t)(csr >> 24);
+    /* The flags were cleared at step 2 (RMVF); this is where the
+     * application gets them (contract: decoded, repo 1's values). */
+    g_share->reset_cause = bshr_reset_decode(csr, hal_standby_flag() ? 1 : 0);
+    g_share->csr_flags = (uint8_t)(csr >> 24);
     g_share->rollback_reason = dec.rollback_reason;
     g_share->root_index = dec.info.root_index;
     g_share->key_serial = dec.info.key_serial;

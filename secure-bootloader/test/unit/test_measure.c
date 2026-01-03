@@ -59,10 +59,34 @@ static void test_ut43_seal_and_check(void)
     TEST_ASSERT_EQUAL_UINT32(0x34u, (uint32_t)offsetof(bl_boot_share_t, event));
 }
 
+static void test_ut43_reset_cause_decode(void)
+{
+    /* Values and priority of repo 1's bm_reset_resolve() (shared contract). */
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_UNKNOWN, bshr_reset_decode(0u, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_UNKNOWN, bshr_reset_decode(1u << 24, 0)); /* RMVF only */
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_PIN, bshr_reset_decode(BSHR_CSR_PINRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_SOFTWARE,
+                            bshr_reset_decode(BSHR_CSR_SFTRSTF | BSHR_CSR_PINRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_IWDG,
+                            bshr_reset_decode(BSHR_CSR_IWDGRSTF | BSHR_CSR_PINRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_WWDG, bshr_reset_decode(BSHR_CSR_WWDGRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_LOWPOWER, bshr_reset_decode(BSHR_CSR_LPWRRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_BOR,
+                            bshr_reset_decode(BSHR_CSR_BORRSTF | BSHR_CSR_IWDGRSTF, 0));
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_STANDBY_WAKE, bshr_reset_decode(BSHR_CSR_BORRSTF, 1));
+    /* A power-on reset sets POR, PIN and BOR together: it is power-on. */
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_POR, bshr_reset_decode(BSHR_CSR_PORRSTF | BSHR_CSR_PINRSTF |
+                                                              BSHR_CSR_BORRSTF, 1));
+    /* The raw byte an application saw before the fix: 0x1F was "unknown". */
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_POR, bshr_reset_decode(0x1Fu << 24, 0));
+    TEST_ASSERT_EQUAL_UINT32(0x31u, (uint32_t)offsetof(bl_boot_share_t, csr_flags));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_ut43_aggregate_is_pcr_extend);
     RUN_TEST(test_ut43_seal_and_check);
+    RUN_TEST(test_ut43_reset_cause_decode);
     return UNITY_END();
 }

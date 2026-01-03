@@ -47,6 +47,7 @@ bool hal_button_held(uint32_t ms);   /* PA0 held for at least ms */
 void hal_iwdg_kick(void);
 uint32_t hal_reset_flags(void);      /* RCC_CSR, then cleared with RMVF */
 uint32_t hal_bkp_read(uint8_t idx);
+bool hal_standby_flag(void); /* PWR_CSR.SBF: woken from standby */
 void hal_bkp_write(uint8_t idx, uint32_t value);
 
 uint32_t hal_ms(void);

@@ -135,6 +135,13 @@ uint32_t hal_reset_flags(void)
     return csr;
 }
 
+bool hal_standby_flag(void)
+{
+    /* PWR_CSR (RM0090 s5.4.2) bit 1 SBF. Reads 0 while the PWR clock is
+     * off, which is also "not from standby" for this bootloader. */
+    return ((*(volatile uint32_t *)0x40007004u) & (1u << 1)) != 0u;
+}
+
 uint32_t hal_bkp_read(uint8_t idx)
 {
     return bm_bkp_read(idx);

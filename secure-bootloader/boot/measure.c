@@ -21,6 +21,31 @@ void measure_begin(bl_boot_share_t *s)
     s->size = (uint16_t)sizeof(*s);
 }
 
+uint8_t bshr_reset_decode(uint32_t csr, int standby)
+{
+    uint8_t c = BSHR_RESET_UNKNOWN;
+    if ((csr & BSHR_CSR_PORRSTF) != 0u) {
+        c = BSHR_RESET_POR;
+    } else if (standby != 0) {
+        c = BSHR_RESET_STANDBY_WAKE;
+    } else if ((csr & BSHR_CSR_BORRSTF) != 0u) {
+        c = BSHR_RESET_BOR;
+    } else if ((csr & BSHR_CSR_IWDGRSTF) != 0u) {
+        c = BSHR_RESET_IWDG;
+    } else if ((csr & BSHR_CSR_WWDGRSTF) != 0u) {
+        c = BSHR_RESET_WWDG;
+    } else if ((csr & BSHR_CSR_LPWRRSTF) != 0u) {
+        c = BSHR_RESET_LOWPOWER;
+    } else if ((csr & BSHR_CSR_SFTRSTF) != 0u) {
+        c = BSHR_RESET_SOFTWARE;
+    } else if ((csr & BSHR_CSR_PINRSTF) != 0u) {
+        c = BSHR_RESET_PIN;
+    } else {
+        c = BSHR_RESET_UNKNOWN;
+    }
+    return c;
+}
+
 void measure_add(bl_boot_share_t *s, uint8_t type, const uint8_t digest[32])
 {
     sha256_ctx_t c;

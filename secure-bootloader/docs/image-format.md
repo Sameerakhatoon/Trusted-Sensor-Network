@@ -202,7 +202,7 @@ typedef struct {
     uint8_t  boot_mode;           /* NORMAL 1, TRIAL 2, ROLLBACK 3, GOLDEN 4 */
     uint8_t  boot_slot;
     uint8_t  trial_attempt;
-    uint8_t  reset_cause;         /* decoded RCC_CSR */
+    uint8_t  reset_cause;         /* decoded RCC_CSR: repo 1's bm_reset_cause_t values, see below */
     uint8_t  rollback_reason;
     uint8_t  root_index;
     uint16_t key_serial;
@@ -214,7 +214,8 @@ typedef struct {
     uint32_t boot_time_us;
     uint32_t flags;               /* DID 0xFD00 byte 27 bits */
     uint8_t  n_events;
-    uint8_t  reserved[3];
+    uint8_t  csr_flags;           /* RCC_CSR[31:24] as read at reset, before the bootloader's RMVF */
+    uint8_t  reserved[2];
     struct { uint8_t type; uint8_t rsvd[3]; uint8_t digest[32]; } event[5];
     uint8_t  aggregate[32];       /* agg = SHA256(agg || digest), from 32 zero bytes */
     uint32_t crc32;               /* zlib CRC-32 of every byte before this field */
@@ -224,3 +225,13 @@ typedef struct {
 Event types: 1 bootloader (SHA-256 of S0 and S1), 2 option bytes (SHA-256 of the canonical
 encoding RDP, WRP mask, BOR, WDG_SW), 3 metadata (SHA-256 of the newest record), 4 image digest,
 5 key certificate (SHA-256 of the 112 bytes). The header is `boot/boot_share.h`.
+
+Reset cause. The bootloader reads RCC_CSR at reset and clears the flags (RMVF) so that they describe
+one reset only; the application therefore cannot read them from RCC_CSR and must take them from the
+boot share. `reset_cause` is the decoded value, with the values and priority of repo 1's
+`bm_reset_cause_t` (`bm_reset_resolve()`): 0 unknown, 1 power-on, 2 brown-out, 3 IWDG, 4 WWDG,
+5 low-power, 6 software, 7 pin, 8 standby wake; power-on wins over every other flag, then standby,
+then BOR, IWDG, WWDG, low-power, software, pin. `csr_flags` keeps the raw flags, RCC_CSR bits 31:24
+(LPWR, WWDG, IWDG, SFT, POR, PIN, BOR, RMVF from bit 7 down), for anything the decoding hides. Repo 1's
+software reset reason in RTC_BKP4R is untouched by the bootloader and is still read by the
+application. Values before contract v0.2.0 were the raw byte in `reset_cause`.
