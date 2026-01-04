@@ -6,10 +6,17 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+## [0.2.0]
+
 Emulator phase complete: the firmware runs on Renode for every milestone through M9 and M11;
-hardware-only tests are written and pending the bench.
+hardware-only tests are written and pending the bench. Built against repo 1 v0.9.3.
+Verified by scripts/release-check.sh: unit, Python and hardware-test collection, CI-07, CI-02,
+traceability, reproducible build, and every Renode suite (EM-01 to EM-15, FI-02, FI-05).
 
 ### Added
+- `lib/layout/tsn_board.h`: board ID, revision and flash size, published for repos 3 and 4.
+- Boot share: `reset_cause` decoded with repo 1's `bm_reset_cause_t` values; raw RCC_CSR flags in the
+  new `csr_flags` byte (formerly reserved).
 - The bootloader for the STM32F407 on repo 1's startup code, with a lean register-level HAL (ADR-13):
   dev 31,344 bytes, prod 30,804, both under the 32 KB of S0 and S1; the prod image is reproducible.
 - UDS over CAN (ISO-TP) and over the COBS UART link; recovery mode, golden image, measured boot and the
