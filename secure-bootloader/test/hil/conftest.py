@@ -7,7 +7,7 @@ from spec s4 and s6.19:
 
   STM32F407 Discovery (MB997) with the ST-LINK/V2 on SWD   TSN_HIL_OPENOCD_CFG (board/stm32f4discovery.cfg)
   USART2 (PA2/PA3) through a 3.3 V USB-serial adapter      TSN_HIL_UART   (/dev/ttyUSB0)
-  SN65HVD230 transceiver on CAN1 (PB8/PB9), USB-CAN         TSN_HIL_CAN    (can0, gs_usb/candleLight,
+  SN65HVD230 transceiver on CAN1 (PD0 RX, PD1 TX), USB-CAN  TSN_HIL_CAN    (can0, gs_usb/candleLight,
     adapter, 120 ohm at both ends                                           500 kbit/s, set up by root)
   8-channel logic analyser (fx2lafw) on the trace pins      TSN_HIL_LA     (fx2lafw)
     PE7 TP_FLASHOP, PE8 TP_STAGE, PE9 TP_VERIFY, PE10 TP_JUMP,
