@@ -53,6 +53,9 @@ def before(machine, offset, value, run, target, phase, count_path):
         _s["n"] = index + 1
         with open(count_path, "w") as f:
             f.write(str(_s["n"]))
+        if phase == "trace":  # record every operation, cut nothing
+            with open(count_path + ".trace", "a") as f:
+                f.write("%d cr=0x%08x\n" % (index, value))
         if index == target and phase in ("before", "after"):
             _s["fired"] = True
             with open(count_path + ".cut", "w") as f:

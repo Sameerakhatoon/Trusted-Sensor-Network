@@ -37,10 +37,11 @@ Node In Recovery With Hook
     Should Contain    ${b}    REASON=2
 
 Cut Update At
-    [Arguments]    ${run}    ${k}    ${expect}=recovery
-    [Documentation]    Arm the cut k flash operations after the boot's own, run the update, and
-    ...    check what the node does next: "recovery" (slot B not PENDING, application A asks for
-    ...    recovery again), or "either" that or a trial of B (the PENDING record was complete).
+    [Arguments]    ${run}    ${k}    ${kind}    ${expect}=recovery
+    [Documentation]    Arm the cut k flash operations after the boot's own, run the update, check
+    ...    the cut hit the kind of operation the test names ("erase" or "program", from the FLASH_CR
+    ...    value the hook logged), and check what the node does next: "recovery" (slot B not
+    ...    PENDING, application A asks for recovery again), or "either" that or a trial of B.
     Node In Recovery With Hook    ${run}
     ${c0}=    Get File    ${COUNT}
     ${target}=    Evaluate    str(int(${c0}) + ${k})
@@ -48,7 +49,14 @@ Cut Update At
     ${ok}=    Run Keyword And Return Status    Update Slot    B    ${FW}/app_v2_B.tsn
     File Should Exist    ${COUNT}.cut    the cut at operation ${target} did not happen
     ${cut}=    Get File    ${COUNT}.cut
-    Log    cut: ${cut} (update completed before the reset: ${ok})
+    ${cut}=    Evaluate    $cut.strip()
+    Log    cut: ${cut} (update completed before the reset: ${ok})    console=True
+    ${is_erase}=    Evaluate    (int($cut.split("cr=")[1], 16) >> 16) & 1 == 1
+    IF    "${kind}" == "erase"
+        Should Be True    ${is_erase}    expected an erase, cut ${cut}
+    ELSE
+        Should Not Be True    ${is_erase}    expected a program call, cut ${cut}
+    END
     # "either": a cut at the PENDING record may land before or after the CRC
     # word (Renode's reset is requested, not immediate); both are whole states.
     ${banner}=    Run Keyword And Return Status    Wait For Banner    60
@@ -69,21 +77,25 @@ Cut Update At
     Wait For App Text    TESTAPP B v1.1.0\\+2 mode=02 slot=01    60
 
 *** Test Cases ***
-# Slot B starts EMPTY, so the erase routine writes no EMPTY record: the update's
-# flash operations are the three 128 KB erases (0 to 2), one program call per
-# 256-byte TransferData block (3 to 60 for the 14.6 KB image), then the check
-# routine's PENDING record: words 0 to 14 (61), CRC word (62).
+# The update's flash operations, from a trace of an uncut run (phase "trace" of
+# the hook): the erase routine's EMPTY record, body (0) and CRC word (1); the
+# three 128 KB erases of slot B (2 to 4); one program call per 256-byte
+# TransferData block (5 to 62 for the 14.6 KB image); the check routine's
+# PENDING record, body (63) and CRC word (64).
+FI-05 Cut At The EMPTY Record Before The Erase
+    Cut Update At    1    0    program
+
 FI-05 Cut During The First Sector Erase Of Slot B
-    Cut Update At    1    0
+    Cut Update At    2    2    erase
 
 FI-05 Cut During The Third Sector Erase Of Slot B
-    Cut Update At    2    2
+    Cut Update At    3    4    erase
 
 FI-05 Cut While Programming TransferData Blocks
-    Cut Update At    3    12
+    Cut Update At    4    12    program
 
-FI-05 Cut Before The PENDING Record's CRC Word
-    Cut Update At    4    61    either
+FI-05 Cut At The PENDING Record Body
+    Cut Update At    5    63    program    either
 
 FI-05 Cut At The PENDING Record's CRC Word
-    Cut Update At    5    62    either
+    Cut Update At    6    64    program    either
