@@ -43,35 +43,35 @@ run,op,phase,cut,result
 42,20,after,20 after cr=0x00000201,PASS
 43,21,before,21 before cr=0x00000201,PASS
 44,21,after,21 after cr=0x00000201,PASS
-45,22,before,no cut,PASS
-46,22,after,no cut,PASS
-47,23,before,no cut,PASS
-48,23,after,no cut,PASS
-49,24,before,no cut,PASS
-50,24,after,no cut,PASS
-51,25,before,no cut,PASS
-52,25,after,no cut,PASS
-53,26,before,no cut,PASS
-54,26,after,no cut,PASS
-55,27,before,no cut,PASS
-56,27,after,no cut,PASS
-57,28,before,no cut,PASS
-58,28,after,no cut,PASS
-59,29,before,no cut,PASS
-60,29,after,no cut,PASS
-61,30,before,no cut,PASS
-62,30,after,no cut,PASS
-63,31,before,no cut,PASS
-64,31,after,no cut,PASS
-65,32,before,no cut,PASS
-66,32,after,no cut,PASS
-67,33,before,no cut,PASS
-68,33,after,no cut,PASS
-69,34,before,no cut,PASS
-70,34,after,no cut,PASS
-71,35,before,no cut,PASS
-72,35,after,no cut,PASS
-73,36,before,no cut,PASS
-74,36,after,no cut,PASS
-75,37,before,no cut,PASS
-76,37,after,no cut,PASS
+45,22,before,22 before cr=0x00010212,PASS
+46,22,after,22 after cr=0x00010212,PASS
+47,23,before,23 before cr=0x00000201,PASS
+48,23,after,23 after cr=0x00000201,PASS
+49,24,before,24 before cr=0x00000201,PASS
+50,24,after,24 after cr=0x00000201,PASS
+51,25,before,25 before cr=0x00000201,PASS
+52,25,after,25 after cr=0x00000201,PASS
+53,26,before,26 before cr=0x00000201,PASS
+54,26,after,26 after cr=0x00000201,PASS
+55,27,before,27 before cr=0x00000201,PASS
+56,27,after,27 after cr=0x00000201,PASS
+57,28,before,28 before cr=0x00000201,PASS
+58,28,after,28 after cr=0x00000201,PASS
+59,29,before,29 before cr=0x00000201,PASS
+60,29,after,29 after cr=0x00000201,PASS
+61,30,before,30 before cr=0x00000201,PASS
+62,30,after,30 after cr=0x00000201,PASS
+63,31,before,31 before cr=0x00000201,PASS
+64,31,after,31 after cr=0x00000201,PASS
+65,32,before,32 before cr=0x00000201,PASS
+66,32,after,32 after cr=0x00000201,PASS
+67,33,before,33 before cr=0x0001001a,PASS
+68,33,after,33 after cr=0x0001001a,PASS
+69,34,before,34 before cr=0x00000201,PASS
+70,34,after,34 after cr=0x00000201,PASS
+71,35,before,35 before cr=0x00000201,PASS
+72,35,after,35 after cr=0x00000201,PASS
+73,36,before,36 before cr=0x00000201,PASS
+74,36,after,36 after cr=0x00000201,PASS
+75,37,before,37 before cr=0x00000201,PASS
+76,37,after,37 after cr=0x00000201,PASS

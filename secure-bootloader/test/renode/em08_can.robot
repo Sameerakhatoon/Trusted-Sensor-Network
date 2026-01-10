@@ -41,7 +41,7 @@ Node On The Bus In Recovery With A
     # The banner is a COBS frame with no newline, so it is matched as a prompt.
     # Renode's keyword server reads "NAME=value" as a named argument, so the
     # pattern starts with text that has a space before the first "=".
-    Wait For Prompt On Uart    TSNBL 0.2.1 UID=303132333435363738393A3B MODE=1 REASON=2    timeout=30
+    Wait For Prompt On Uart    TSNBL 0.2.2 UID=303132333435363738393A3B MODE=1 REASON=2    timeout=30
 
 *** Test Cases ***
 EM-08 Full Update Over CAN

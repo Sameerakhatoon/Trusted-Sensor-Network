@@ -27,6 +27,10 @@ step python and hardware tests
 bash scripts/py-test.sh 2>&1 | tail -4 || fail=1
 step ci checks
 python3 tools/ci/fih_check.py build/fw-prod/firmware/bootloader.elf || fail=1
+# CI-04 (SB-SIZE-01): until v0.2.2 only the GitHub workflow ran it, and two
+# releases went out over the gate without anyone seeing it.
+python3 tools/ci/size_report.py build/fw-prod/firmware/bootloader.map --limit 30720 --top 0 | tail -1
+[ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 bash scripts/ci-symbols.sh build/fw-dev/firmware/bootloader.elf || fail=1
 python3 tools/trace/check_trace.py || fail=1
 lock bash scripts/ci-repro.sh || fail=1

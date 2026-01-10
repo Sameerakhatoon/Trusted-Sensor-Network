@@ -7,7 +7,8 @@ Documentation     FI-02: the Renode power-cut campaign (spec s6.19.2 level 2, SB
 ...               FLASH_CR (tools/renode/fi02_hook.py) counts flash operations and resets the
 ...               machine at operation N, before or after it starts, for every N of the window.
 ...               After each cut the node must keep switching slots: two more complete
-...               re-installs with no error code. Renode's flash writes are atomic, so torn words
+...               re-installs with no error code. A run whose cut never lands fails (until
+...               v0.2.1 such runs passed, so operations past the second switch went uncut). Renode's flash writes are atomic, so torn words
 ...               are FI-01's job; RCC_CSR reset flags are not modelled.
 ...               Results: build/renode/fi02.csv, one row per cut.
 Library           OperatingSystem
@@ -22,6 +23,8 @@ ${CSV}            ${ROOT}/build/renode/fi02.csv
 # Slot switches in the counting run; the window is every operation up to
 # the third re-install.
 ${WINDOW}         3
+# A cut run switches at most this often while waiting for its cut to land.
+${MAX_SWITCHES}   4
 
 *** Keywords ***
 Node With Hook
@@ -41,6 +44,17 @@ Keeps Switching
         Wait For App    CYCLE other=0[01] empty=00 pending=00    timeout=90
     END
 
+Cut Lands Then Keeps Switching
+    # The window was counted over ${WINDOW} switches, so a cut can land as late as the
+    # last of them: switch until the hook reports the cut, then demand two more.
+    FOR    ${i}    IN RANGE    ${MAX_SWITCHES}
+        ${cut}=    Run Keyword And Return Status    File Should Exist    ${COUNT}.cut
+        IF    ${cut}    BREAK
+        Wait For App    CYCLE other=0[01] empty=00 pending=00    timeout=90
+    END
+    File Should Exist    ${COUNT}.cut    the cut never landed
+    Keeps Switching    2
+
 *** Test Cases ***
 FI-02 Count The Window
     Node With Hook    0    -1    none
@@ -59,7 +73,7 @@ FI-02 Cut At Every Operation
     FOR    ${op}    IN RANGE    ${OPS}
         FOR    ${phase}    IN    before    after
             Node With Hook    ${run}    ${op}    ${phase}
-            ${ok}=    Run Keyword And Return Status    Keeps Switching    2
+            ${ok}=    Run Keyword And Return Status    Cut Lands Then Keeps Switching
             ${cut}=    Run Keyword And Return Status    File Should Exist    ${COUNT}.cut
             ${what}=    Run Keyword If    ${cut}    Get File    ${COUNT}.cut    ELSE    Set Variable    no cut
             ${what}=    Evaluate    """${what}""".strip()

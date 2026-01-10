@@ -6,6 +6,29 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+## [0.2.2]
+
+Two defects found while writing the guide: a fault-injection campaign that tested less than it
+claimed, and a production image over its size gate with no release check to notice.
+
+### Fixed
+
+- FI-02 cut only 44 of its 76 runs in v0.2.0 and v0.2.1: each run waited for two slot switches
+  while the window was counted over three, so operations 22 to 37 were never cut and their rows
+  read `no cut` but PASS. Runs now switch until the cut lands and then demand two more
+  re-installs; a cut that never lands fails. Rerun: 76 cuts landed, 76 PASS
+  (test/fi/results/results.md).
+- fw-prod was over SB-SIZE-01 (30,720 bytes of .text + .data) since the repo 1 v0.9.3 pin, at
+  30,924 by the map. `boot/minlibc.c` replaces newlib-nano's unrolled memcpy, memmove, memset and
+  memcmp (828 bytes) with byte loops, built with -fno-tree-loop-distribute-patterns; fw-prod is
+  now 30,216 bytes, 504 under the gate. No security behaviour changes; CI-07 passes. LTO was
+  tried (29,512 bytes) and rejected: it cloned `main` into `main.isra.0`, which defeats the CI-07
+  check of where the FIH comparisons live.
+
+### Changed
+
+- release-check.sh runs CI-04 (the size gate). Until now only the GitHub workflow ran it.
+
 ## [0.2.1]
 
 Contract clarifications from the gateway's whole-system runs (repo 4 M13e), and one additive

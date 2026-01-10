@@ -21,7 +21,7 @@ EM-09 PROG Magic Enters Recovery
     Wait For App    PROG
     # The image wrote "PROG" to RTC_BKP0R and reset: the bootloader serves
     # UDS instead of booting it (reason 2 = PROG magic), and consumes the magic.
-    Wait For Banner    TSNBL 0.2.1 UID=303132333435363738393A3B MODE=1 REASON=2
+    Wait For Banner    TSNBL 0.2.2 UID=303132333435363738393A3B MODE=1 REASON=2
     ${bkp0}=    Read Word    0x40002850
     Should Be Equal As Integers    ${bkp0}    0
 

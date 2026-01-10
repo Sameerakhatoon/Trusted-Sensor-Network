@@ -87,7 +87,12 @@ add_executable(bootloader
   ${CMAKE_SOURCE_DIR}/boot/boot_main.c ${CMAKE_SOURCE_DIR}/boot/handoff.c
   ${CMAKE_SOURCE_DIR}/boot/protect.c ${CMAKE_SOURCE_DIR}/boot/recovery.c
   ${CMAKE_SOURCE_DIR}/boot/links.c ${CMAKE_SOURCE_DIR}/boot/mpu_cfg.c
+  ${CMAKE_SOURCE_DIR}/boot/minlibc.c
   ${TSN_BL_EXTRA} $<TARGET_OBJECTS:tsn_bl_startup>)
+# SB-SIZE-01: compact mem* routines replace newlib-nano's (828 bytes). The
+# flag stops GCC from recognising the loops as memcpy/memset and calling them.
+set_source_files_properties(${CMAKE_SOURCE_DIR}/boot/minlibc.c PROPERTIES
+  COMPILE_OPTIONS "-fno-tree-loop-distribute-patterns;-fno-builtin")
 set_target_properties(bootloader PROPERTIES SUFFIX ".elf"
   LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/bootloader.ld;${TSN_PLATFORM}/bootloader_checks.ld")
 target_link_libraries(bootloader PRIVATE tsn_hal tsn_bootcore tsn_uds tsn_image tsn_crypto tsn_root_keys

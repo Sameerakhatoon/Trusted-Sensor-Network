@@ -57,6 +57,14 @@ followed by two complete re-installs with no error code. Rows: fi02.csv.
 
 ```
 window: 38 flash operations (provisioning, records from both flash drivers, compactions)
-cuts:   76 (38 before, 38 after)
-result: 76 PASS, 0 FAIL
+runs:   76 (38 before, 38 after)
+cuts:   76 landed, 0 "no cut"
+result: 76 PASS, 0 FAIL      (Cut At Every Operation: 2,657 s)
 ```
+
+Correction (v0.2.2). The runs recorded for v0.2.0 and v0.2.1 claimed 76 cuts, but each run waited
+for only two slot switches while the window was counted over three, so the cuts at operations 22
+to 37 never fired: 32 of the 76 rows read `no cut` and were still marked PASS. The real coverage
+then was 44 cuts (operations 0 to 21), all PASS. The suite now switches until its cut lands and
+then demands two more re-installs, and a run whose cut never lands fails. The rerun above is the
+first in which all 76 cuts landed; none of the newly reached operations found a fault.

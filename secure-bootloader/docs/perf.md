@@ -5,14 +5,27 @@ and S1 (32,768 bytes). Silicon numbers come from HIL-04, HIL-05 and LA-01 and ar
 the emulator numbers below are instruction counts, not cycles with flash wait states, and are kept
 only to compare builds with each other.
 
-## Size (arm-none-eabi-gcc 13.2.1, -Os)
+## Size (arm-none-eabi-gcc 13.2.1, -Os), v0.2.2
 
 | Build | text | data | Margin to 32,768 |
 |---|---|---|---|
-| fw-prod (no UART link) | 30,804 | 4 | 1,960 |
-| fw-dev | 31,344 | 4 | 1,420 |
-| fw-hil (bench hooks) | 32,676 | 8 | 84 |
-| fw-em05 (4-record test build) | 31,332 | 4 | 1,432 |
+| fw-prod (no UART link) | 30,248 | 4 | 2,516 |
+| fw-dev | 30,780 | 4 | 1,984 |
+| fw-hil (bench hooks) | 31,816 | 8 | 944 |
+| fw-em05 (4-record test build) | 30,768 | 4 | 1,996 |
+
+Two limits apply. The hard one is S0 and S1, 32,768 bytes, enforced by the linker
+(`bootloader_checks.ld`). The budget one is SB-SIZE-01, 30,720 bytes of .text + .data for fw-prod,
+which keeps 2 KB for bring-up on silicon (errata workarounds, real flash timing). CI-04
+(`tools/ci/size_report.py`, summing the map per object) measures it: 30,216 bytes at v0.2.2, PASS.
+The map sum and arm-none-eabi-size (30,252 for text + data) differ by a few dozen bytes; both are
+under the budget.
+
+History: fw-prod went over the budget (30,796) and reached 30,924 by the map at v0.2.1,
+because CI-04 ran only in the GitHub workflow and not in release-check.sh. v0.2.2 added it to the
+release check and replaced newlib-nano's unrolled mem* routines (828 bytes) with `boot/minlibc.c`.
+LTO (29,512 bytes) was rejected because it clones `main` and defeats CI-07's check of where the FIH
+comparisons are.
 
 The production image is reproducible bit for bit (CI-08).
 
