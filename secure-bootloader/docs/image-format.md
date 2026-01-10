@@ -243,3 +243,12 @@ then BOR, IWDG, WWDG, low-power, software, pin. `csr_flags` keeps the raw flags,
 (LPWR, WWDG, IWDG, SFT, POR, PIN, BOR, RMVF from bit 7 down), for anything the decoding hides. Repo 1's
 software reset reason in RTC_BKP4R is untouched by the bootloader and is still read by the
 application. Values before contract v0.2.0 were the raw byte in `reset_cause`.
+
+Boot OK mark (SB-REC-06). The bootloader increments the consecutive-failure counter in RTC_BKP1R on
+every boot that jumps to an application, and enters recovery with reason 3 when it reads 5 or more
+at reset. The application must write 0 to RTC_BKP1R once it is up and healthy, on every boot, not
+only in a trial (`firmware/testapp/testapp.c` does it after any confirm request, before it prints
+RUNNING). An application that never writes it reaches recovery on the sixth boot since the backup domain was last cleared,
+whatever its slot states, because the backup registers survive a system reset (and a Renode
+machine reset). In that recovery the counter is reset to 0, and after 2 minutes with no UDS
+request the node resets into its active image.

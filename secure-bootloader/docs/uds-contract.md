@@ -129,3 +129,15 @@ send `11 01` once the application's own health criteria are met.
 Recovery (no bootable image, button held, "PROG" magic, 5 failed boots): the node is already in the
 bootloader, announces itself with a UART banner and answers `22 FD10` = 0x01. Start at step 5;
 both slots may be targeted. An interrupted transfer has no resume in version 1: restart at step 7.
+
+The banner is `TSNBL <version> UID=<24 hex> MODE=1 REASON=<one digit>`: 1 button held, 2 "PROG"
+magic in RTC_BKP0R, 3 consecutive-failure counter (RTC_BKP1R) at 5, the application never wrote its
+boot OK mark (image-format.md section 8), 4 boot-catch request (`10 02` within 200 ms of reset,
+development builds), 5 no bootable image. In recovery, 0xFD00 byte 7 is the store's last reason if
+it is non-zero, otherwise this recovery reason.
+
+The recovery server starts in the default session, and a reset always returns it there. Routine
+control (0x31), RequestDownload (0x34), TransferData (0x36) and RequestTransferExit (0x37) answer
+NRC 0x7F (serviceNotSupportedInActiveSession) until `10 02`; the session check comes before the
+sequence check. So a tester that continues a download with `36` after the node reset gets
+`7F 36 7F`, not `7F 36 24`: send `10 02` and restart at step 7.
