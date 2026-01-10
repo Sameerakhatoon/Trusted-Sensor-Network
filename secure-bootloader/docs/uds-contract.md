@@ -88,7 +88,8 @@ golden (EMPTY `0xFF`, PENDING `0x5A`, TRIAL `0x3C`, CONFIRMED `0xA5`, BAD `0x00`
 7 last reason; 8 to 11 version A; 12 to 15 version B; 16 to 19 version golden; 20 to 23 application
 security floor; 24 to 25 key serial floor; 26 root revoked mask; 27 flags (bit 0 OTP tamper, bit 1
 production, bit 2 RDP at least level 1, bit 3 WRP as expected, bit 4 protection mismatch, bit 5
-trial in progress); 28 to 31 metadata sequence number. The application answers 0xFD00 to 0xFD02
+trial in progress); 28 to 31 metadata sequence number. A slot that has asked to be confirmed
+still reads TRIAL here until the next boot, because only the bootloader commits (section 5). The application answers 0xFD00 to 0xFD02
 with the same layouts from `bs_read()`, so the tester has one parser. `lib/uds/uds_did.c` has
 `uds_did_fd00_encode()` for repo 3 to reuse.
 
@@ -109,11 +110,21 @@ with the same layouts from `bs_read()`, so the tester has one parser. `lib/uds/u
  9  36 01 <1,024 bytes> ... 36 nn <rest>      76 nn each (counter wraps FF -> 00)
 10  37                          77 <crc32>; compare with your own CRC-32
 11  31 01 FF 01                 7F 31 78, then 71 01 FF 01 00 (valid, PENDING)
-12  11 01                       51 01; node resets into TRIAL
-13  poll 22 FD00 every 2 s for up to trial_deadline + 30 s:
+12  11 01                       51 01; node resets into TRIAL, running the new image
+13  wait for the confirm request, for up to trial_deadline + 30 s: NODE_STATUS (CAN 0x200 + n)
+        shows trial_boot = 1 and confirmed = 1 (the application called bs_confirm_current());
+        22 FD00 still shows the slot as TRIAL, by design (see below)
+        state BAD and a reason in 22 FD00 (the trial was rolled back)   failure
+14  11 01                       51 01; the node resets and the bootloader commits at boot
+15  22 FD00 after the reboot:
         state CONFIRMED and active = new slot   success
-        state BAD and a reason                  failure
 ```
+
+Nothing commits without a reset. `bs_confirm_current()` only writes a record with the confirm
+request flag; the bootloader turns it into CONFIRMED, moves the active slot and raises the floors at
+the next boot (image-format.md section 7). A tester that polls 22 FD00 for CONFIRMED without sending
+the second `11 01` waits forever. 0xFD00 has no bit for the confirm request: watch NODE_STATUS, or
+send `11 01` once the application's own health criteria are met.
 
 Recovery (no bootable image, button held, "PROG" magic, 5 failed boots): the node is already in the
 bootloader, announces itself with a UART banner and answers `22 FD10` = 0x01. Start at step 5;

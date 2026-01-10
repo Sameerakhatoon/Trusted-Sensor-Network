@@ -189,7 +189,15 @@ Application-side operations on a store with no valid STATE record: `bs_mark_empt
 `bs_mark_pending()` and `bs_confirm_current()` refuse with `BS_ERR_STATE` and write nothing, so an
 application that was never booted by this bootloader (no provisioning record) cannot start an
 update; its UDS server answers NRC 0x22 (conditionsNotCorrect). `bs_mark_empty()` also refuses the
-running slot and the active CONFIRMED slot. To bring a node up in Renode with a valid record, see
+running slot and the active CONFIRMED slot.
+
+State changes happen at boot. `bs_confirm_current()` sets only flag bit 0 (CONFIRM_REQ event); the
+slot stays TRIAL, and is reported as TRIAL in 0xFD00, until the next boot, when the bootloader
+re-verifies the image under the new floors, writes CONFIRMED and the new active slot (COMMIT event)
+and raises the floors. A tester commits by resetting the node after the request (uds-contract.md
+section 5).
+
+To bring a node up in Renode with a valid record, see
 [renode-bringup.md](renode-bringup.md).
 
 ## 8. Boot share (`0x2001F800`, 1 KB, read-only for the application)
