@@ -318,6 +318,53 @@ static void test_app_api_rules(void)
     TEST_ASSERT_EQUAL_UINT32(2u, st.boot_count); /* PROVISION 1, TRIAL_START 2 */
 }
 
+/* 0xFD00 byte 27 bit 6: set from the confirm request until the commit at boot. */
+static void test_fd00_confirm_request_bit(void)
+{
+    bs_state_t none;
+    bs_default_state(&none);
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&none));
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(NULL));
+
+    provision();
+    TEST_ASSERT_EQUAL_INT(BS_OK, bs_mark_pending(1u, dg, 1u));
+    bs_read(&st);
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&st)); /* PENDING */
+    st.state[1] = BS_ST_TRIAL;
+    st.trial_slot = 1u;
+    st.trial_attempts = 1u;
+    st.flags = (uint8_t)(st.flags & (uint8_t)~BS_FLAG_CONFIRM_REQ);
+    TEST_ASSERT_EQUAL_INT(BS_OK, bs_boot_transition(&st, BS_EV_TRIAL_START, 0u));
+    bs_read(&st);
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&st)); /* trial, no request yet */
+
+    TEST_ASSERT_EQUAL_INT(BS_OK, bs_confirm_current());
+    bs_read(&st);
+    TEST_ASSERT_EQUAL_HEX8(BS_FD00_CONFIRM_REQ, bs_fd00_flags(&st));
+    reboot(); /* survives a reset that has not committed yet */
+    TEST_ASSERT_EQUAL_HEX8(BS_FD00_CONFIRM_REQ, bs_fd00_flags(&st));
+    TEST_ASSERT_EQUAL_HEX8(BS_ST_TRIAL, st.state[1]);
+
+    /* The flag alone, with no TRIAL slot, is not reported. */
+    bs_state_t odd = st;
+    odd.state[1] = BS_ST_CONFIRMED;
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&odd));
+    odd = st;
+    odd.trial_slot = TSN_SLOT_NONE;
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&odd));
+
+    /* The bootloader's commit (boot_fsm.c T7) clears it. */
+    st.flags = (uint8_t)(st.flags & (uint8_t)~BS_FLAG_CONFIRM_REQ);
+    st.trial_slot = TSN_SLOT_NONE;
+    st.trial_attempts = 0u;
+    st.state[1] = BS_ST_CONFIRMED;
+    st.active_slot = 1u;
+    TEST_ASSERT_EQUAL_INT(BS_OK, bs_boot_transition(&st, BS_EV_COMMIT, 0u));
+    reboot();
+    TEST_ASSERT_EQUAL_HEX8(0u, bs_fd00_flags(&st));
+    TEST_ASSERT_EQUAL_HEX8(BS_ST_CONFIRMED, st.state[1]);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -331,5 +378,6 @@ int main(void)
     RUN_TEST(test_ut15_sequence_jump_rule);
     RUN_TEST(test_ut15_corrupt_header_records_count_but_no_append);
     RUN_TEST(test_app_api_rules);
+    RUN_TEST(test_fd00_confirm_request_bit);
     return UNITY_END();
 }

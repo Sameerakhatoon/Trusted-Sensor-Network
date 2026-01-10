@@ -6,6 +6,29 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+## [0.2.1]
+
+Contract clarifications from the gateway's whole-system runs (repo 4 M13e), and one additive
+field. No change to the image format or the boot state record.
+
+### Added
+
+- DID 0xFD00 byte 27 bit 6, confirm requested: set while the running TRIAL slot has a pending
+  confirm request, cleared by the commit at the next boot. `bs_fd00_flags()` in `lib/bootstate`
+  computes it from any `bs_state_t` and `uds_did_fd00_encode()` ORs it in, so the bootloader and
+  the application report the same value. Unit tests in test_bootstate and test_uds.
+
+### Changed
+
+- UDS contract section 5: the commit needs a reset. Wait for the confirm request (0xFD00 bit 6,
+  or NODE_STATUS), send `11 01`, and read CONFIRMED after the reboot. The old text polled 0xFD00
+  for CONFIRMED with no reset and a literal tester waited forever.
+- The application's boot OK mark (write 0 to RTC_BKP1R once healthy, SB-REC-06) is now in the
+  image format document, not only in the requirements. Without it the sixth boot enters recovery
+  with reason 3.
+- UDS contract: the recovery banner reasons, and that the recovery server starts in the default
+  session, so 0x31, 0x34, 0x36 and 0x37 answer NRC 0x7F until `10 02`.
+
 ## [0.2.0]
 
 Emulator phase complete: the firmware runs on Renode for every milestone through M9 and M11;

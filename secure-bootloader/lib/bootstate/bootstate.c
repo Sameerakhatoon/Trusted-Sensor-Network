@@ -595,6 +595,17 @@ static uint8_t running_slot(const bs_state_t *st)
     return (st->trial_slot != TSN_SLOT_NONE) ? st->trial_slot : st->active_slot;
 }
 
+uint8_t bs_fd00_flags(const bs_state_t *st)
+{
+    uint8_t f = 0u;
+    if ((st != NULL) && st->valid && (st->trial_slot <= TSN_SLOT_B) &&
+        (st->state[st->trial_slot] == BS_ST_TRIAL) &&
+        ((st->flags & BS_FLAG_CONFIRM_REQ) != 0u)) {
+        f = (uint8_t)(f | BS_FD00_CONFIRM_REQ);
+    }
+    return f;
+}
+
 bs_err_t bs_mark_empty(uint8_t slot)
 {
     bs_state_t next;

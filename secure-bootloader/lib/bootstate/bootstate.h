@@ -135,6 +135,15 @@ bs_err_t bs_set_node_number(uint8_t node_number);
 /* Default state of an unprovisioned node (no valid record). */
 void bs_default_state(bs_state_t *out);
 
+/* DID 0xFD00 byte 27 bits that come from the store rather than from the
+ * caller (docs/uds-contract.md section 4). Bit 6: the running TRIAL slot
+ * has asked to be confirmed and the bootloader has not yet committed it
+ * (cleared at the next boot). Pure: works on any bs_state_t, so the
+ * bootloader and the application report the same value. OR it into byte 27,
+ * or use uds_did_fd00_encode(), which does. */
+#define BS_FD00_CONFIRM_REQ 0x40u
+uint8_t bs_fd00_flags(const bs_state_t *st);
+
 #if defined(TSN_BOOTLOADER)
 /* Bootloader only: append a record describing the whole next state. */
 bs_err_t bs_boot_transition(const bs_state_t *next, uint8_t event, uint8_t reason);

@@ -43,7 +43,7 @@ void uds_did_fd00_encode(const bs_state_t *st, const fd00_runtime_t *rt, uint8_t
     put32(&out[20], st->sec_floor);
     put16(&out[24], st->key_serial_floor);
     out[26] = st->root_revoked_mask;
-    out[27] = rt->flags;
+    out[27] = (uint8_t)((rt->flags & (uint8_t)~BS_FD00_CONFIRM_REQ) | bs_fd00_flags(st));
     put32(&out[28], st->seq);
 }
 

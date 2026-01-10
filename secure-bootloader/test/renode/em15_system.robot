@@ -42,7 +42,7 @@ EM-15 Repo 3 Application Installed Over CAN And Booted
     Execute Command    connector Connect sysbus.canBridge canHub
     Connect Can    ${CANIF}    0
     Start Emulation
-    Wait For Prompt On Uart    TSNBL 0.2.0 UID=303132333435363738393A3B MODE=1 REASON=5    timeout=30
+    Wait For Prompt On Uart    TSNBL 0.2.1 UID=303132333435363738393A3B MODE=1 REASON=5    timeout=30
     ${r}=    Request    1002
     Should Be Equal    ${r}    5002003201F4
     # Repo 3's image (about 65 KB) is the first to cross into the upper half of

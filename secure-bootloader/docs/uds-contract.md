@@ -88,10 +88,19 @@ golden (EMPTY `0xFF`, PENDING `0x5A`, TRIAL `0x3C`, CONFIRMED `0xA5`, BAD `0x00`
 7 last reason; 8 to 11 version A; 12 to 15 version B; 16 to 19 version golden; 20 to 23 application
 security floor; 24 to 25 key serial floor; 26 root revoked mask; 27 flags (bit 0 OTP tamper, bit 1
 production, bit 2 RDP at least level 1, bit 3 WRP as expected, bit 4 protection mismatch, bit 5
-trial in progress); 28 to 31 metadata sequence number. A slot that has asked to be confirmed
-still reads TRIAL here until the next boot, because only the bootloader commits (section 5). The application answers 0xFD00 to 0xFD02
-with the same layouts from `bs_read()`, so the tester has one parser. `lib/uds/uds_did.c` has
-`uds_did_fd00_encode()` for repo 3 to reuse.
+trial in progress, bit 6 confirm requested); 28 to 31 metadata sequence number. A slot that has
+asked to be confirmed still reads TRIAL here until the next boot, because only the bootloader
+commits (section 5).
+
+Bit 6 (since v0.2.1) is set while the running TRIAL slot has a pending confirm request
+(`BS_FLAG_CONFIRM_REQ` in the store) and is cleared by the commit at the next boot. It comes from the
+store, not from the caller: `bs_fd00_flags()` in `lib/bootstate` computes it from any `bs_state_t`,
+and `uds_did_fd00_encode()` ORs it into byte 27, so the bootloader and the application report the
+same value.
+
+The application answers 0xFD00 to 0xFD02 with the same layouts from `bs_read()`, so the tester has
+one parser. `lib/uds/uds_did.c` has `uds_did_fd00_encode()` for repo 3 to reuse; an application that
+builds byte 27 itself must OR in `bs_fd00_flags(&st)`.
 
 ## 5. Normal update (tester view)
 
@@ -111,9 +120,10 @@ with the same layouts from `bs_read()`, so the tester has one parser. `lib/uds/u
 10  37                          77 <crc32>; compare with your own CRC-32
 11  31 01 FF 01                 7F 31 78, then 71 01 FF 01 00 (valid, PENDING)
 12  11 01                       51 01; node resets into TRIAL, running the new image
-13  wait for the confirm request, for up to trial_deadline + 30 s: NODE_STATUS (CAN 0x200 + n)
-        shows trial_boot = 1 and confirmed = 1 (the application called bs_confirm_current());
-        22 FD00 still shows the slot as TRIAL, by design (see below)
+13  wait for the confirm request, for up to trial_deadline + 30 s (the application called
+        bs_confirm_current()): poll 22 FD00 every 2 s until byte 27 bit 6 is set, the slot
+        still reading TRIAL by design (see below); NODE_STATUS (CAN 0x200 + n) with
+        trial_boot = 1 and confirmed = 1 is a second signal for the same event
         state BAD and a reason in 22 FD00 (the trial was rolled back)   failure
 14  11 01                       51 01; the node resets and the bootloader commits at boot
 15  22 FD00 after the reboot:
@@ -123,8 +133,9 @@ with the same layouts from `bs_read()`, so the tester has one parser. `lib/uds/u
 Nothing commits without a reset. `bs_confirm_current()` only writes a record with the confirm
 request flag; the bootloader turns it into CONFIRMED, moves the active slot and raises the floors at
 the next boot (image-format.md section 7). A tester that polls 22 FD00 for CONFIRMED without sending
-the second `11 01` waits forever. 0xFD00 has no bit for the confirm request: watch NODE_STATUS, or
-send `11 01` once the application's own health criteria are met.
+the second `11 01` waits forever. Wait for 0xFD00 byte 27 bit 6 (or NODE_STATUS) and then reset.
+Before v0.2.1, 0xFD00 had no such bit and NODE_STATUS was the only signal; a tester that must work
+with older bootloaders and applications should accept either.
 
 Recovery (no bootable image, button held, "PROG" magic, 5 failed boots): the node is already in the
 bootloader, announces itself with a UART banner and answers `22 FD10` = 0x01. Start at step 5;

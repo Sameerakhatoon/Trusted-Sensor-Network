@@ -583,6 +583,34 @@ static void test_ut25_security_access(void)
 }
 #endif
 
+/* 0xFD00 byte 27: bit 6 comes from the store, the caller's bits pass through. */
+static void test_fd00_byte27_confirm_request(void)
+{
+    bs_state_t s;
+    fd00_runtime_t rt;
+    uint8_t out[32];
+    bs_default_state(&s);
+    s.valid = true;
+    s.active_slot = 0u;
+    s.state[0] = BS_ST_CONFIRMED;
+    s.state[1] = BS_ST_TRIAL;
+    s.trial_slot = 1u;
+    (void)memset(&rt, 0, sizeof(rt));
+    rt.flags = 0x0Au; /* production, WRP as expected */
+
+    uds_did_fd00_encode(&s, &rt, out);
+    TEST_ASSERT_EQUAL_HEX8(0x0Au, out[27]);
+    s.flags = BS_FLAG_CONFIRM_REQ;
+    uds_did_fd00_encode(&s, &rt, out);
+    TEST_ASSERT_EQUAL_HEX8(0x0Au | BS_FD00_CONFIRM_REQ, out[27]);
+    TEST_ASSERT_EQUAL_HEX8(BS_ST_TRIAL, out[4]); /* still TRIAL until the boot commits */
+    /* a caller cannot claim the bit the store does not hold */
+    s.flags = 0u;
+    rt.flags = (uint8_t)(0x0Au | BS_FD00_CONFIRM_REQ);
+    uds_did_fd00_encode(&s, &rt, out);
+    TEST_ASSERT_EQUAL_HEX8(0x0Au, out[27]);
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -594,6 +622,7 @@ int main(void)
     RUN_TEST(test_fi_logical_cases);
     RUN_TEST(test_erase_active_when_other_confirmed);
     RUN_TEST(test_dids);
+    RUN_TEST(test_fd00_byte27_confirm_request);
 #if defined(TSN_SECURITY_ACCESS) && (TSN_SECURITY_ACCESS == 1)
     RUN_TEST(test_ut25_security_access);
 #endif

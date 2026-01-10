@@ -195,7 +195,9 @@ State changes happen at boot. `bs_confirm_current()` sets only flag bit 0 (CONFI
 slot stays TRIAL, and is reported as TRIAL in 0xFD00, until the next boot, when the bootloader
 re-verifies the image under the new floors, writes CONFIRMED and the new active slot (COMMIT event)
 and raises the floors. A tester commits by resetting the node after the request (uds-contract.md
-section 5).
+section 5). While the request is pending on the TRIAL slot, 0xFD00 byte 27 bit 6 reads 1
+(`bs_fd00_flags()`, since v0.2.1); the commit clears flag bit 0 and the trial slot, so the bit
+reads 0 from that boot on.
 
 To bring a node up in Renode with a valid record, see
 [renode-bringup.md](renode-bringup.md).
