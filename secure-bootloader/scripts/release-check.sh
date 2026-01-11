@@ -32,6 +32,7 @@ python3 tools/ci/fih_check.py build/fw-prod/firmware/bootloader.elf || fail=1
 python3 tools/ci/size_report.py build/fw-prod/firmware/bootloader.map --limit 30720 --top 0 | tail -1
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 bash scripts/ci-symbols.sh build/fw-dev/firmware/bootloader.elf || fail=1
+bash scripts/ci-keys.sh || fail=1
 python3 tools/trace/check_trace.py || fail=1
 lock bash scripts/ci-repro.sh || fail=1
 step renode

@@ -16,6 +16,14 @@ sys.path.insert(0, str(ROOT / "tools" / "tsn-tester"))
 
 from tsn_tester import CanLink, NegativeResponse, UartLink, UdsClient  # noqa: E402
 
+# Gap between our ISO-TP consecutive frames in the emulator only. Renode's
+# SocketCAN bridge delivers host frames in bursts and the emulated bxCAN FIFO
+# holds three: 5 ms was the smallest gap that carried 1,024-byte blocks, and
+# 10 ms carried everything tried, so the suites use 10 ms for margin on a
+# loaded machine (docs/emulator-vs-hardware.md). The node's own flow control
+# (BS 0, STmin 0) is unchanged, and HIL-07 runs STmin 0 on the board.
+CAN_GAP_US = 10000
+
 
 class TsnTester:
     ROBOT_LIBRARY_SCOPE = "TEST"
@@ -32,7 +40,7 @@ class TsnTester:
         # of wall time for a first response (the node itself answers in ms).
         self.c = UdsClient(self.link, p2_star=20.0, timeout=5.0)
 
-    def connect_can(self, channel: str, node_index: int = 0, gap_us: int = 10000) -> None:
+    def connect_can(self, channel: str, node_index: int = 0, gap_us: int = CAN_GAP_US) -> None:
         """Host can-isotp socket on a vcan interface bridged into Renode
         (EM-08). Opened before the emulation starts, like the UART pty."""
         if self.link is not None:

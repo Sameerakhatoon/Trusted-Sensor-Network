@@ -62,7 +62,7 @@ Requirement to tests, from the specification's section 7.9. HIL, LA and FI-03/FI
 | SB-CRY-05 | HIL-04, LA-01 |
 | SB-CRY-06 | CI-12 review item, UT-07 (no secret inputs to the verifier API) |
 | SB-CRY-07 | UT-42, CI-07 |
-| SB-KEY-01 | UT-07, CI-02 (symbol check: no private key material in the image) |
+| SB-KEY-01 | UT-07, CI-02 (symbol check: no private key material in the image), CI-13 (no private key file in the repository outside keys/dev/) |
 | SB-KEY-02 | UT-07, FI-07 |
 | SB-KEY-03 | UT-07, FI-13 |
 | SB-KEY-04 | UT-07 |

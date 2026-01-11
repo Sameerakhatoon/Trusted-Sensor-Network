@@ -21,6 +21,8 @@ jobs:
       - run: pip install ruff mypy cryptography click pyelftools
       - name: clang-format
         run: git ls-files 'boot/*.[ch]' 'lib/*.[ch]' 'hal/*.[ch]' 'firmware/*.[ch]' | xargs clang-format --dry-run --Werror
+      - name: CI-13 no private key outside keys/dev
+        run: scripts/ci-keys.sh
       - run: ruff check tools test/py
       - run: mypy --strict tools/tsnsign/tsnsign
 

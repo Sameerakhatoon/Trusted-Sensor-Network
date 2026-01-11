@@ -10,15 +10,27 @@ It is repo 2 of four: [stm32-bare-metal](../stm32-bare-metal) (drivers and start
 which links `lib/bootstate`) and [linux-bsp-beaglebone](../linux-bsp-beaglebone) (the gateway,
 which verifies TSN1 images and drives the UDS update).
 
-**Status:** built for the board, verified on the host and in Renode; hardware verification pending.
+**Status (v0.2.3):** the emulator phase is complete. Every milestone that can run without a board is
+verified on the host and in Renode; the hardware tests are written and skipped as "pending hardware".
+`scripts/release-check.sh` runs every check below before a tag.
 
 | Milestone | Emulator / host | Board |
 |---|---|---|
 | M0 skeleton, CI, threat model, ADRs | done | n/a |
-| M1 host core libraries, FI-01, fuzzing | done | n/a |
-| M2 tsnsign and shared vectors | done | n/a |
-| M3 first verified boot | in progress | pending hardware |
-| M4 to M12 | planned | pending hardware |
+| M1 host core libraries, FI-01 (473,946 cuts, 0 FAIL), fuzzing | done | n/a |
+| M2 tsnsign and the 17 shared vectors | done | n/a |
+| M3 first verified boot (EM-01, EM-02, EM-12) | done | pending hardware (HIL-01, HIL-03, HIL-04) |
+| M4 A/B, trial and rollback (EM-03, EM-04, EM-06, EM-13) | done | pending hardware (HIL-09, HIL-10) |
+| M5 UDS over UART (EM-07, EM-11) | done | pending hardware (HIL-06) |
+| M6 UDS over CAN (EM-08) | done | pending hardware (HIL-07) |
+| M7 fault injection (FI-02, 76 of 76 cuts) | done | pending hardware (FI-03, FI-04) |
+| M8 recovery, golden image, measured boot (EM-09, EM-10, FI-05) | done | pending hardware (HIL-16) |
+| M9 protection and hardening (EM-14, CI-07) | done | pending hardware (HIL-12 to HIL-15, HIL-17) |
+| M10 MCUboot comparison | blocked: needs Zephyr or the MCUboot sources | pending hardware (HIL-20) |
+| M11 end to end with the gateway and the application (EM-15) | done | pending hardware (HIL-08) |
+| M12 production profile and release (CI-02, CI-04, CI-08, CI-09, CI-13) | done for v0.2.x | pending hardware (HIL-19), key ceremony |
+
+Release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## What is in it
 

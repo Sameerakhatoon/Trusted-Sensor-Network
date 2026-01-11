@@ -17,3 +17,13 @@ log.html
 report.html
 /logs/
 results-*.xml
+# Private keys and passphrases never enter the repository (CI-13); the dev
+# hierarchy in keys/dev/ is the one deliberate exception (keys/README.md).
+*_priv*
+*-priv*
+*.priv
+*.key
+*.pass
+*.pem
+!/keys/dev/*.pem
+/ceremony-out/

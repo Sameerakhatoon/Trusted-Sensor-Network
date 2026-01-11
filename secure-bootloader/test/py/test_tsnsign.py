@@ -310,22 +310,48 @@ def test_tool04_pkcs11_softhsm(tmp_path: Path, roots: list[bytes]) -> None:
 # ---- TOOL-05 ------------------------------------------------------------------
 
 
-def test_tool05_ceremony_dry_run(tmp_path: Path) -> None:
-    import os
+def _ceremony(out: Path) -> subprocess.CompletedProcess[str]:
     import sys
 
+    return subprocess.run([sys.executable, str(ROOT / "tools" / "ceremony" / "ceremony.py"), "--out",
+                           str(out), "--dry-run", "--people", "test"], capture_output=True, text=True)
+
+
+def test_tool05_ceremony_dry_run(tmp_path: Path) -> None:
+    """docs/key-ceremony.md steps 2 to 5, end to end with throwaway keys."""
     out = tmp_path / "ceremony"
-    r = subprocess.run([sys.executable, str(ROOT / "tools" / "ceremony" / "ceremony.py"), "--out",
-                        str(out), "--dry-run", "--people", "test"], capture_output=True, text=True)
+    r = _ceremony(out)
     assert r.returncode == 0, r.stderr
     t = (out / "transcript.txt").read_text()
-    assert t.count("root ") >= 3 and "certificate serial 1" in t and "DRY RUN" in t
-    # private keys are encrypted (production keys are never written in clear)
-    assert b"ENCRYPTED PRIVATE KEY" in (out / "root0.pem").read_bytes()
-    pw = (out / "image-k1.pass").read_text()
-    (tmp_path / "pw").write_text(pw)
+    assert t.count("root ") >= 3 and "DRY RUN" in t
+    assert "certificate serial 1 (root 0)" in t and "certificate serial 9 (root 0)" in t
+    # every private key is encrypted (production keys are never written in clear)
+    for name in ("root0", "root1", "root2", "image-k1", "diag-d1"):
+        assert b"ENCRYPTED PRIVATE KEY" in (out / f"{name}.pem").read_bytes(), name
+
+    # step 4: both certificates are root 0's, with the document's usage and serial
+    roots_doc = json.loads((out / "roots.json").read_text())
+    roots = [bytes.fromhex(h) for h in roots_doc["roots"]]
+    assert roots_doc["profile"] == "prod" and len(roots) == 3
+    for stem, usage, serial in (("image-k1", fmt.USAGE_APP | fmt.USAGE_GOLDEN, 1),
+                                ("diag-d1", fmt.USAGE_DIAG, 9)):
+        kc = fmt.KeyCert.decode((out / f"{stem}.kcrt").read_bytes())
+        assert kc.format_ok() and kc.root_index == 0 and kc.flags == 0
+        assert (kc.key_usage, kc.key_serial) == (usage, serial)
+        assert fmt.ed25519_ok(roots[0], kc.signature, fmt.CTX_KC + kc.tbs())
+
+    # step 5: the C table holds exactly the three root public keys and nothing else
+    table = (out / "root_keys_prod.c").read_text()
+    assert 'tsn_root_profile[] = "prod"' in table and roots_doc["fingerprint"] in table
+    rows = [ln for ln in table.splitlines() if ln.strip().startswith("{0x")]
+    assert [bytes(int(x, 16) for x in ln.strip(" {},").split(", ")) for ln in rows] == roots
+    assert "PRIVATE" not in table
+    from tsnsign.cli import root_table_c
+    assert table == root_table_c(roots, "prod", "tools/ceremony/ceremony.py from roots.json")
+
+    # the outputs sign and verify a production image
+    (tmp_path / "pw").write_text((out / "image-k1.pass").read_text())
     img = tmp_path / "a.tsn"
-    env = dict(os.environ)
     r = tsnsign("sign", "--key", str(out / "image-k1.pem"), "--passphrase-file",
                 str(tmp_path / "pw"), "--cert", str(out / "image-k1.kcrt"), "--slot", "A",
                 "--version", "1.0.0", "--counter", "1", "--in", str(raw_input(tmp_path, "A")),
@@ -334,7 +360,12 @@ def test_tool05_ceremony_dry_run(tmp_path: Path) -> None:
     r = tsnsign("verify", "--roots", str(out / "roots.json"), "--in", str(img), "--slot", "A",
                 "--prod")
     assert r.returncode == 0, r.stdout
-    del env
+
+
+def test_tool05_ceremony_refuses_output_inside_the_repo() -> None:
+    r = _ceremony(ROOT / "build" / "ceremony-must-not-exist")
+    assert r.returncode == 2 and "inside the repository" in r.stderr
+    assert not (ROOT / "build" / "ceremony-must-not-exist").exists()
 
 
 # ---- TOOL-06 ------------------------------------------------------------------

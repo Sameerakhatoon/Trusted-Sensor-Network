@@ -25,7 +25,7 @@ named test exists in the tree.
 | SB-BOOT-09 | The bootloader shall offer a configurable boot-catch window (200 ms in dev, 0 in prod) in which a UDS 0x10 0x02 request on CAN or UART enters RECOVERY. |
 | SB-BOOT-10 | On the first boot after the application confirmed a trial, the bootloader shall re-verify the image and commit it (raise the floors, make it active) before booting it. |
 | SB-BOOT-11 | The bootloader shall not write to flash on a NORMAL boot with no pending work. |
-| SB-HO-01 | Before jumping, the bootloader shall check that the image's initial MSP lies within `0x20000000` to `0x2001F800` (SRAM below the boot share) and is 8-byte aligned, and that the reset vector lies inside the image payload with bit 0 set (Thumb). |
+| SB-HO-01 | Before jumping, the bootloader shall check that the image's initial MSP lies within `(0x20000000, 0x2001F800]` (SRAM below the boot share) or `(0x10000000, 0x10010000]` (the top of CCM, where repo 1's linker template and repo 3 put the main stack) and is 8-byte aligned, and that the reset vector lies inside the image payload with bit 0 set (Thumb). |
 | SB-HO-02 | The bootloader shall de-initialise every peripheral it used (USART2, CAN1, ADC1, RNG, SysTick, trace pins back to analog mode), clear all NVIC enable and pending bits, and restore RCC to HSI with the PLL off (ADR-12). |
 | SB-HO-03 | The bootloader shall set VTOR to the image's vector table, set MSP, clear CONTROL (privileged, MSP, no FPU context) and branch to the reset vector. |
 | SB-HO-04 | The bootloader shall disable its MPU configuration before the jump; the application configures its own. |

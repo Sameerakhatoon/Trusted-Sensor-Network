@@ -32,6 +32,11 @@ Require Inputs
     Log    tsnsign verify: ${r.stdout}    console=True
     Should Start With    ${r.stdout}    OK 0x00
 
+Boot Share Mode Is Set
+    ${w}=    Read Word    0x2001F80C
+    ${mode}=    Evaluate    ${w} & 0xFF
+    Should Be True    ${mode} != 0    boot share mode not written yet
+
 *** Test Cases ***
 EM-15 Repo 3 Application Installed Over CAN And Booted
     Create Node    tester=False
@@ -42,7 +47,7 @@ EM-15 Repo 3 Application Installed Over CAN And Booted
     Execute Command    connector Connect sysbus.canBridge canHub
     Connect Can    ${CANIF}    0
     Start Emulation
-    Wait For Prompt On Uart    TSNBL 0.2.2 UID=303132333435363738393A3B MODE=1 REASON=5    timeout=30
+    Wait For Prompt On Uart    TSNBL 0.2.3 UID=303132333435363738393A3B MODE=1 REASON=5    timeout=30
     ${r}=    Request    1002
     Should Be Equal    ${r}    5002003201F4
     # Repo 3's image (about 65 KB) is the first to cross into the upper half of
@@ -54,7 +59,11 @@ EM-15 Repo 3 Application Installed Over CAN And Booted
     Ecu Reset
     # The bootloader verifies the image again and jumps. The boot share it left
     # (boot/boot_share.h) says: trial (mode 2) of slot A (0), counter 1.
-    Sleep    10s    let the node reset, verify and jump
+    # Wait for the boot share's mode byte rather than a fixed wall-clock time:
+    # the magic is written early in the boot and the mode only at the jump, and
+    # on a loaded machine Renode can take longer than 10 s of wall time to verify
+    # a 72 KB image (the v0.2.3 release check read magic present, mode 0).
+    Wait Until Keyword Succeeds    120s    2s    Boot Share Mode Is Set
     Execute Command    pause
     ${magic}=    Read Word    0x2001F800
     Should Be Equal As Integers    ${magic}    0x52485342    boot share magic "BSHR"

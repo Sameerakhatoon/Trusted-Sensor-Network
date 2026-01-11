@@ -6,6 +6,38 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+## [0.2.3]
+
+The four repository gaps the guide found, closed. No change to the firmware's behaviour, the image
+format, the boot state record or the UDS contract.
+
+### Changed
+
+- tools/ceremony/ceremony.py now does every step of docs/key-ceremony.md: it certifies the first
+  image key (APP and GOLDEN, serial 1) and the first DIAG key (DIAG, serial 9) under root 0, checks
+  both certificates against root 0's public key, and writes root_keys_prod.c from the three root
+  public keys with the same generator as `tsnsign roots` (now `root_table_c()` in tsnsign.cli). It
+  refuses an output directory inside the repository. TOOL-05 runs the whole ceremony in a temporary
+  directory and checks the certificates, the C table and a production image signed with the new key.
+- SB-HO-01 names the CCM stack top `(0x10000000, 0x10010000]` as well as SRAM, as the code
+  (`tsn_msp_valid()`), the image format and tsnsign have accepted since the CCM contract change.
+- The emulator CAN pacing is one value: 10 ms between consecutive frames (`CAN_GAP_US` in
+  test/renode/TsnTester.py), the value the suites use; docs/emulator-vs-hardware.md said 5 ms, the
+  smallest gap that worked, and now says why the suites keep the margin.
+- README's milestone table shows the v0.2.x status of every milestone.
+
+### Fixed
+
+- EM-15 waited a fixed 10 s of wall time after the reset before reading the boot share. The first
+  v0.2.3 release check, on a loaded machine, read the magic (written early) with the mode still 0
+  (written at the jump) and failed. It now waits up to 120 s for the mode byte to be set; no Renode
+  suite sleeps on wall time any more.
+
+### Added
+
+- CI-13 (`scripts/ci-keys.sh`, in the release check and the workflow): no file outside keys/dev/ may
+  be named like a private key or passphrase or hold a PEM private key. .gitignore hides such files.
+
 ## [0.2.2]
 
 Two defects found while writing the guide: a fault-injection campaign that tested less than it
