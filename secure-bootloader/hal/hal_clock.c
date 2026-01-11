@@ -14,8 +14,8 @@
 #include "hal.h"
 
 #define RCC_PLLCFGR_SRC_HSE (1u << 22)
-#define FLASH_ACR_5WS_ART ((1u << 8) | (1u << 9) | (1u << 10) | 5u) /* PRFTEN ICEN DCEN */
-#define HSE_TIMEOUT 50000u
+#define FLASH_ACR_5WS_ART   ((1u << 8) | (1u << 9) | (1u << 10) | 5u) /* PRFTEN ICEN DCEN */
+#define HSE_TIMEOUT         50000u
 
 uint32_t g_hal_hclk = 16000000u;
 

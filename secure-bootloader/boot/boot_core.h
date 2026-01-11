@@ -13,16 +13,16 @@
 
 typedef struct {
     const bs_flash_if_t *flash;
-    const otp_if_t *otp;        /* NULL in the dev profile */
+    const otp_if_t *otp; /* NULL in the dev profile */
     boot_env_t env;
-    boot_inputs_t in;           /* button, magic, catch, fail count, prot mismatch */
+    boot_inputs_t in; /* button, magic, catch, fail count, prot mismatch */
 } boot_platform_t;
 
 typedef struct {
-    int      bs_init_rc;
-    int      write_rc;
-    int      otp_rc;
-    uint32_t meta_seq;          /* sequence number after the boot */
+    int bs_init_rc;
+    int write_rc;
+    int otp_rc;
+    uint32_t meta_seq; /* sequence number after the boot */
 } boot_result_t;
 
 /* Scan metadata, read OTP floors, decide, append the record, catch OTP up

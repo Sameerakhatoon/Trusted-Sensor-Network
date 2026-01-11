@@ -23,9 +23,9 @@ static void read_otp(boot_platform_t *p)
     any = any || t;
     /* SB-CTR-06: OTP ahead of the flash floor means the metadata was
      * rolled back (for example S2/S3 erased by a compromised app). */
-    if (p->in.st.valid && ((p->in.otp_app > p->in.st.sec_floor) ||
-                           (p->in.otp_golden > p->in.st.golden_sec_floor) ||
-                           (p->in.otp_keyserial > p->in.st.key_serial_floor))) {
+    if (p->in.st.valid &&
+        ((p->in.otp_app > p->in.st.sec_floor) || (p->in.otp_golden > p->in.st.golden_sec_floor) ||
+         (p->in.otp_keyserial > p->in.st.key_serial_floor))) {
         any = true;
     }
     p->in.otp_tamper = any;

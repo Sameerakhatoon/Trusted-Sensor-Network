@@ -20,13 +20,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define MPU_AP_NONE   0u
-#define MPU_AP_RW     3u
-#define MPU_AP_PRO    5u /* privileged read-only */
+#define MPU_AP_NONE 0u
+#define MPU_AP_RW   3u
+#define MPU_AP_PRO  5u /* privileged read-only */
 
 typedef struct {
     uint32_t base;
-    uint32_t size;   /* power of two, at least 32 */
+    uint32_t size; /* power of two, at least 32 */
     uint8_t ap;
     bool xn;
     bool device;

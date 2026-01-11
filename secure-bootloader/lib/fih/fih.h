@@ -31,19 +31,19 @@ typedef volatile uint32_t fih_int;
 /* Control-flow counter steps, one per mandatory check of image_verify().
  * Distinct odd constants so that skipping one check or running one twice
  * both change the sum. */
-#define FIH_CF_HEADER   0x00010003u
-#define FIH_CF_TLV      0x00020005u
-#define FIH_CF_HWID     0x00040009u
-#define FIH_CF_COUNTER  0x00080011u
-#define FIH_CF_VECTOR   0x00100021u
-#define FIH_CF_HASH     0x00200041u
-#define FIH_CF_CERT     0x00400081u
-#define FIH_CF_CERTSIG  0x00800101u
-#define FIH_CF_IMGSIG   0x01000201u
-#define FIH_CF_TAIL     0x02000401u
+#define FIH_CF_HEADER  0x00010003u
+#define FIH_CF_TLV     0x00020005u
+#define FIH_CF_HWID    0x00040009u
+#define FIH_CF_COUNTER 0x00080011u
+#define FIH_CF_VECTOR  0x00100021u
+#define FIH_CF_HASH    0x00200041u
+#define FIH_CF_CERT    0x00400081u
+#define FIH_CF_CERTSIG 0x00800101u
+#define FIH_CF_IMGSIG  0x01000201u
+#define FIH_CF_TAIL    0x02000401u
 
-#define FIH_CF_BOOT_EXPECTED                                                                  \
-    (FIH_CF_HEADER + FIH_CF_TLV + FIH_CF_HWID + FIH_CF_COUNTER + FIH_CF_VECTOR + FIH_CF_HASH + \
+#define FIH_CF_BOOT_EXPECTED                                                                       \
+    (FIH_CF_HEADER + FIH_CF_TLV + FIH_CF_HWID + FIH_CF_COUNTER + FIH_CF_VECTOR + FIH_CF_HASH +     \
      FIH_CF_CERT + FIH_CF_CERTSIG + FIH_CF_IMGSIG)
 #define FIH_CF_INSTALL_EXPECTED (FIH_CF_BOOT_EXPECTED + FIH_CF_TAIL)
 

@@ -6,12 +6,12 @@
 #include "tsn_layout.h"
 
 static const mpu_region_t k_regions[MPU_REGIONS - 1u] = {
-    {TSN_FLASH_BASE, TSN_FLASH_SIZE, MPU_AP_RW, true, false},  /* 0 flash: data only */
-    {TSN_BL_BASE, TSN_BL_SIZE, MPU_AP_PRO, false, false},      /* 1 bootloader: RX */
-    {0x10000000u, 0x00010000u, MPU_AP_RW, true, false},        /* 2 CCM (stack): RW XN */
-    {TSN_SRAM_BASE, 0x00020000u, MPU_AP_RW, true, false},      /* 3 SRAM1+2: RW XN */
-    {0x40000000u, 0x20000000u, MPU_AP_RW, true, true},         /* 4 peripherals: XN */
-    {0x1FFF0000u, 0x00010000u, MPU_AP_RW, true, false},        /* 5 system memory, OTP: XN */
+    {TSN_FLASH_BASE, TSN_FLASH_SIZE, MPU_AP_RW, true, false}, /* 0 flash: data only */
+    {TSN_BL_BASE, TSN_BL_SIZE, MPU_AP_PRO, false, false},     /* 1 bootloader: RX */
+    {0x10000000u, 0x00010000u, MPU_AP_RW, true, false},       /* 2 CCM (stack): RW XN */
+    {TSN_SRAM_BASE, 0x00020000u, MPU_AP_RW, true, false},     /* 3 SRAM1+2: RW XN */
+    {0x40000000u, 0x20000000u, MPU_AP_RW, true, true},        /* 4 peripherals: XN */
+    {0x1FFF0000u, 0x00010000u, MPU_AP_RW, true, false},       /* 5 system memory, OTP: XN */
 };
 
 uint32_t mpu_cfg_table(mpu_region_t out[MPU_REGIONS], uint32_t stack_bottom)
@@ -51,10 +51,10 @@ uint32_t mpu_rasr(const mpu_region_t *r)
 }
 
 #if defined(__arm__)
-#define MPU_CTRL (*(volatile uint32_t *)0xE000ED94u)
-#define MPU_RNR (*(volatile uint32_t *)0xE000ED98u)
-#define MPU_RBAR (*(volatile uint32_t *)0xE000ED9Cu)
-#define MPU_RASR (*(volatile uint32_t *)0xE000EDA0u)
+#define MPU_CTRL  (*(volatile uint32_t *)0xE000ED94u)
+#define MPU_RNR   (*(volatile uint32_t *)0xE000ED98u)
+#define MPU_RBAR  (*(volatile uint32_t *)0xE000ED9Cu)
+#define MPU_RASR  (*(volatile uint32_t *)0xE000EDA0u)
 #define SCB_SHCSR (*(volatile uint32_t *)0xE000ED24u)
 
 void mpu_cfg_apply(uint32_t stack_bottom)
@@ -67,8 +67,8 @@ void mpu_cfg_apply(uint32_t stack_bottom)
         MPU_RBAR = t[i].base;
         MPU_RASR = mpu_rasr(&t[i]);
     }
-    SCB_SHCSR |= (1u << 16);  /* MemManage fault enable */
-    MPU_CTRL = 5u;            /* ENABLE | PRIVDEFENA: background map privileged only */
+    SCB_SHCSR |= (1u << 16); /* MemManage fault enable */
+    MPU_CTRL = 5u;           /* ENABLE | PRIVDEFENA: background map privileged only */
     __asm volatile("dsb\n isb" ::: "memory");
 }
 

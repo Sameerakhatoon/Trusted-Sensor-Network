@@ -31,7 +31,8 @@ uint8_t keycert_parse(const uint8_t raw[KCRT_SIZE], keycert_t *out)
 
     if ((out->magic != KCRT_MAGIC) || (out->version != KCRT_VERSION) ||
         (out->root_index >= TSN_ROOT_COUNT) ||
-        ((out->key_usage & (uint8_t)~(KCRT_USAGE_APP | KCRT_USAGE_GOLDEN | KCRT_USAGE_DIAG)) != 0u) ||
+        ((out->key_usage & (uint8_t) ~(KCRT_USAGE_APP | KCRT_USAGE_GOLDEN | KCRT_USAGE_DIAG)) !=
+         0u) ||
         (out->key_usage == 0u) || ((out->flags & (uint8_t)~KCRT_FLAG_DEV) != 0u) ||
         (out->key_serial == 0u) || (out->reserved != 0u)) {
         return RSN_CERT_FORMAT;

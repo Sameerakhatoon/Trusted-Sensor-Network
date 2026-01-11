@@ -65,30 +65,30 @@ uint32_t optbytes_provision_value(uint32_t current)
     v &= ~((0x0FFFu << 16) | (0xFFu << 8) | (3u << 2) | (1u << 5) | 3u);
     v |= (0x0FFFu & ~WRP_PROD_MASK) << 16; /* nWRP0, nWRP1, nWRP11 = 0 */
     v |= (uint32_t)RDP_PROVISION_BYTE << 8;
-    v |= (uint32_t)BOR_LEVEL3 << 2;        /* WDG_SW = 0: hardware IWDG */
+    v |= (uint32_t)BOR_LEVEL3 << 2; /* WDG_SW = 0: hardware IWDG */
     return v;
 }
 
 #if defined(__arm__)
-#define FLASH_OPTKEYR (*(volatile uint32_t *)0x40023C08u)
-#define FLASH_OPTCR (*(volatile uint32_t *)0x40023C14u)
-#define SCB_CCR (*(volatile uint32_t *)0xE000ED14u)
-#define SCB_CFSR (*(volatile uint32_t *)0xE000ED28u)
-#define CCR_BFHFNMIGN (1u << 8)
+#define FLASH_OPTKEYR  (*(volatile uint32_t *)0x40023C08u)
+#define FLASH_OPTCR    (*(volatile uint32_t *)0x40023C14u)
+#define SCB_CCR        (*(volatile uint32_t *)0xE000ED14u)
+#define SCB_CFSR       (*(volatile uint32_t *)0xE000ED28u)
+#define CCR_BFHFNMIGN  (1u << 8)
 #define CFSR_BFSR_MASK 0x0000FF00u
 
 int protect_lock_until_reset(void)
 {
     uint32_t ccr = SCB_CCR;
-    FLASH_OPTCR |= 1u;                   /* 1. OPTLOCK */
-    SCB_CCR = ccr | CCR_BFHFNMIGN;       /* 2. ignore data bus faults at priority -1 */
+    FLASH_OPTCR |= 1u;             /* 1. OPTLOCK */
+    SCB_CCR = ccr | CCR_BFHFNMIGN; /* 2. ignore data bus faults at priority -1 */
     __asm volatile("dsb\n isb\n cpsid f" ::: "memory"); /* 3. FAULTMASK */
-    FLASH_OPTKEYR = 0u;                  /* 4. a wrong key pair: locked until reset */
+    FLASH_OPTKEYR = 0u; /* 4. a wrong key pair: locked until reset */
     FLASH_OPTKEYR = 0u;
     __asm volatile("dsb" ::: "memory");
     __asm volatile("cpsie f\n isb" ::: "memory"); /* 5. */
     SCB_CCR = ccr;
-    SCB_CFSR = CFSR_BFSR_MASK;           /* clear any bus fault status (write 1) */
+    SCB_CFSR = CFSR_BFSR_MASK;                  /* clear any bus fault status (write 1) */
     return ((FLASH_OPTCR & 1u) != 0u) ? 0 : -1; /* 6. OPTLOCK must read 1 */
 }
 #endif

@@ -18,7 +18,7 @@ typedef void (*links_req_cb_t)(const uint8_t *req, size_t len, uds_link_t link, 
 
 void links_init(uint8_t node_index, links_req_cb_t cb, void *ctx);
 void links_poll(void);
-int  links_send(uds_link_t link, const uint8_t *d, size_t n);
+int links_send(uds_link_t link, const uint8_t *d, size_t n);
 void links_log(const char *s);
 void links_banner(const uint8_t *d, size_t n);
 bool links_tx_idle(void);

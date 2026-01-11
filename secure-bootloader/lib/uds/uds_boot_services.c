@@ -13,15 +13,15 @@
 #include "uds_boot.h"
 #include "uds_nrc.h"
 
-#define SID_SESSION   0x10u
-#define SID_RESET     0x11u
-#define SID_RDBI      0x22u
-#define SID_SECURITY  0x27u
-#define SID_ROUTINE   0x31u
-#define SID_DOWNLOAD  0x34u
-#define SID_TRANSFER  0x36u
-#define SID_EXIT      0x37u
-#define SID_TESTER    0x3Eu
+#define SID_SESSION  0x10u
+#define SID_RESET    0x11u
+#define SID_RDBI     0x22u
+#define SID_SECURITY 0x27u
+#define SID_ROUTINE  0x31u
+#define SID_DOWNLOAD 0x34u
+#define SID_TRANSFER 0x36u
+#define SID_EXIT     0x37u
+#define SID_TESTER   0x3Eu
 
 #define SA_MAX_ATTEMPTS 3u
 #define SA_DELAY_MS     10000u
@@ -99,10 +99,10 @@ static uint8_t verify_slot(uds_boot_t *b, uint8_t slot, verify_ctx_t vctx, image
     uint8_t reason = RSN_FLASH;
     (void)bs_read(&st);
     pol.app_floor = (st.sec_floor > pol.app_floor) ? st.sec_floor : pol.app_floor;
-    pol.golden_floor = (st.golden_sec_floor > pol.golden_floor) ? st.golden_sec_floor
-                                                                 : pol.golden_floor;
-    pol.key_serial_floor = (st.key_serial_floor > pol.key_serial_floor) ? st.key_serial_floor
-                                                                        : pol.key_serial_floor;
+    pol.golden_floor =
+        (st.golden_sec_floor > pol.golden_floor) ? st.golden_sec_floor : pol.golden_floor;
+    pol.key_serial_floor =
+        (st.key_serial_floor > pol.key_serial_floor) ? st.key_serial_floor : pol.key_serial_floor;
     pol.root_revoked_mask = (uint8_t)(pol.root_revoked_mask | st.root_revoked_mask);
     uint32_t base = tsn_slot_base(slot);
     uint32_t rc = image_verify(b->be->map(b->be->ctx, base), base, tsn_slot_size(slot), slot, vctx,

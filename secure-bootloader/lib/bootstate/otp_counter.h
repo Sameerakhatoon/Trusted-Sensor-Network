@@ -26,19 +26,19 @@ typedef struct {
     void *ctx;
 } otp_if_t;
 
-#define OTP_CTR_OK         0
-#define OTP_CTR_SATURATED  1   /* value above capacity: flash stays authoritative */
+#define OTP_CTR_OK        0
+#define OTP_CTR_SATURATED 1 /* value above capacity: flash stays authoritative */
 #define OTP_CTR_ERR       (-1)
 
 /* Capacity of each counter in increments (ROOTREV: number of roots). */
 uint32_t otp_ctr_capacity(otp_ctr_id_t id);
 
-void     otp_ctr_init(const otp_if_t *otp);
+void otp_ctr_init(const otp_if_t *otp);
 /* Thermometer value (ROOTREV: revoked-root bitmask). *tamper is set when a
  * counter block is locked or the bytes are not a clean prefix. */
 uint32_t otp_ctr_read(otp_ctr_id_t id, bool *tamper);
 /* Program bytes until the counter reads at least value; also completes any
  * partially programmed byte below it. Idempotent. */
-int      otp_ctr_raise_to(otp_ctr_id_t id, uint32_t value);
+int otp_ctr_raise_to(otp_ctr_id_t id, uint32_t value);
 
 #endif /* TSN_OTP_COUNTER_H */

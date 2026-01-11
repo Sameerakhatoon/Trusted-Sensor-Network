@@ -19,9 +19,9 @@
 #include <stdint.h>
 
 #if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
-void hil_early(void);                 /* after hal_init: paint stack, take trigger, MPU faults */
-void hil_bench(void);                 /* after the links are up: OTP15 */
-bool hil_vdd_low(void);               /* "VLOW" was requested this boot */
+void hil_early(void);                    /* after hal_init: paint stack, take trigger, MPU faults */
+void hil_bench(void);                    /* after the links are up: OTP15 */
+bool hil_vdd_low(void);                  /* "VLOW" was requested this boot */
 void hil_report(uint32_t verify_cycles); /* PERF line, just before the handoff */
 #else
 static inline void hil_early(void) {}

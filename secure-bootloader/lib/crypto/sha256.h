@@ -15,9 +15,9 @@
 
 typedef struct {
     uint32_t h[8];
-    uint64_t total_len;          /* bytes hashed so far */
-    uint8_t  buf[SHA256_BLOCK_LEN];
-    uint32_t fill;               /* bytes waiting in buf */
+    uint64_t total_len; /* bytes hashed so far */
+    uint8_t buf[SHA256_BLOCK_LEN];
+    uint32_t fill; /* bytes waiting in buf */
 } sha256_ctx_t;
 
 void sha256_init(sha256_ctx_t *ctx);

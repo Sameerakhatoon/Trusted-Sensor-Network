@@ -15,7 +15,7 @@
 #include "uds_boot.h"
 
 typedef struct {
-    uint8_t reason;           /* REC_* */
+    uint8_t reason; /* REC_* */
     bool image_bootable;
     const uint8_t *first_req; /* a request caught in the boot-catch window */
     size_t first_len;

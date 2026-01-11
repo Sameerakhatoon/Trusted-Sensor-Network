@@ -26,10 +26,10 @@
 #define TP_VERIFY  9u
 #define TP_JUMP    10u
 #if defined(TSN_HIL_HOOKS) && (TSN_HIL_HOOKS != 0)
-#define TP_AUX     11u /* fw-hil: FLASH_SR.BSY mirror for LA-03 */
-#define TP_LAST    TP_AUX
+#define TP_AUX  11u /* fw-hil: FLASH_SR.BSY mirror for LA-03 */
+#define TP_LAST TP_AUX
 #else
-#define TP_LAST    TP_JUMP
+#define TP_LAST TP_JUMP
 #endif
 
 #define LED_GREEN  12u /* PD12 normal boot */
@@ -37,15 +37,15 @@
 #define LED_RED    14u /* PD14 recovery (blinking) */
 #define LED_BLUE   15u /* PD15 programming session */
 
-void hal_init_early(void);           /* IWDG first (SB-PROT-07), trace pins */
-void hal_init(void);                 /* time base, UART, flash, RNG, ADC */
+void hal_init_early(void); /* IWDG first (SB-PROT-07), trace pins */
+void hal_init(void);       /* time base, UART, flash, RNG, ADC */
 void hal_tp(uint8_t pin, bool level);
 void hal_tp_toggle(uint8_t pin);
 void hal_led(uint8_t led, bool on);
-bool hal_button_held(uint32_t ms);   /* PA0 held for at least ms */
+bool hal_button_held(uint32_t ms); /* PA0 held for at least ms */
 
 void hal_iwdg_kick(void);
-uint32_t hal_reset_flags(void);      /* RCC_CSR, then cleared with RMVF */
+uint32_t hal_reset_flags(void); /* RCC_CSR, then cleared with RMVF */
 uint32_t hal_bkp_read(uint8_t idx);
 bool hal_standby_flag(void); /* PWR_CSR.SBF: woken from standby */
 void hal_bkp_write(uint8_t idx, uint32_t value);
@@ -61,7 +61,7 @@ uint32_t hal_optcr(void);
 
 void hal_uid(uint8_t out[12]);
 uint16_t hal_flash_kb(void);
-uint32_t hal_vdd_mv(void);           /* VREFINT measurement (SB-WDG-02) */
+uint32_t hal_vdd_mv(void); /* VREFINT measurement (SB-WDG-02) */
 void hal_rng_fill(uint8_t *buf, size_t n);
 
 /* UART link bytes (USART2, repo 1's DMA driver). */

@@ -50,8 +50,8 @@ static uint8_t session_mask(uint8_t s)
 }
 
 /* Run a handler and deliver its result. */
-static void run(uds_ctx_t *c, const uds_service_t *svc, const uint8_t *req, size_t len,
-                bool resume, bool suppress)
+static void run(uds_ctx_t *c, const uds_service_t *svc, const uint8_t *req, size_t len, bool resume,
+                bool suppress)
 {
     int r = svc->handler(c, req, len, c->rsp, resume);
     if (r == UDS_PENDING) {
@@ -75,8 +75,7 @@ static void run(uds_ctx_t *c, const uds_service_t *svc, const uint8_t *req, size
     }
 }
 
-void uds_on_request(uds_ctx_t *c, const uint8_t *req, size_t len, uds_link_t link,
-                    bool functional)
+void uds_on_request(uds_ctx_t *c, const uint8_t *req, size_t len, uds_link_t link, bool functional)
 {
     const uds_service_t *svc = NULL;
     if ((len == 0u) || (len > UDS_MAX_PDU)) {

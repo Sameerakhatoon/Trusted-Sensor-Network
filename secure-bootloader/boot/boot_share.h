@@ -10,9 +10,9 @@
 
 #include <stdint.h>
 
-#define BSHR_MAGIC    0x52485342u /* "BSHR" */
-#define BSHR_VERSION  1u
-#define BSHR_EVENTS   5u
+#define BSHR_MAGIC   0x52485342u /* "BSHR" */
+#define BSHR_VERSION 1u
+#define BSHR_EVENTS  5u
 
 #define BSHR_EV_BOOTLOADER 1u
 #define BSHR_EV_OPTBYTES   2u
@@ -61,12 +61,12 @@ typedef struct {
     uint32_t magic;
     uint16_t version, size;
     uint32_t bl_version;
-    uint8_t  boot_mode;
-    uint8_t  boot_slot;
-    uint8_t  trial_attempt;
-    uint8_t  reset_cause;     /* BSHR_RESET_* */
-    uint8_t  rollback_reason;
-    uint8_t  root_index;
+    uint8_t boot_mode;
+    uint8_t boot_slot;
+    uint8_t trial_attempt;
+    uint8_t reset_cause; /* BSHR_RESET_* */
+    uint8_t rollback_reason;
+    uint8_t root_index;
     uint16_t key_serial;
     uint32_t img_version, img_sec_counter;
     uint32_t sec_floor;
@@ -75,11 +75,11 @@ typedef struct {
     uint32_t meta_seq;
     uint32_t boot_time_us;
     uint32_t flags;
-    uint8_t  n_events;
-    uint8_t  csr_flags;       /* RCC_CSR[31:24] as read at reset, before RMVF */
-    uint8_t  reserved[2];
+    uint8_t n_events;
+    uint8_t csr_flags; /* RCC_CSR[31:24] as read at reset, before RMVF */
+    uint8_t reserved[2];
     bshr_event_t event[BSHR_EVENTS];
-    uint8_t  aggregate[32];
+    uint8_t aggregate[32];
     uint32_t crc32;
 } bl_boot_share_t;
 
@@ -90,7 +90,7 @@ void measure_begin(bl_boot_share_t *s);
 /* RCC_CSR and PWR_CSR.SBF to a BSHR_RESET_* value (UT-43). */
 uint8_t bshr_reset_decode(uint32_t csr, int standby);
 void measure_add(bl_boot_share_t *s, uint8_t type, const uint8_t digest[32]);
-void measure_seal(bl_boot_share_t *s);        /* computes the CRC over everything before it */
-int  measure_check(const bl_boot_share_t *s); /* 0 if magic, size, aggregate and CRC agree */
+void measure_seal(bl_boot_share_t *s);       /* computes the CRC over everything before it */
+int measure_check(const bl_boot_share_t *s); /* 0 if magic, size, aggregate and CRC agree */
 
 #endif /* TSN_BOOT_SHARE_H */

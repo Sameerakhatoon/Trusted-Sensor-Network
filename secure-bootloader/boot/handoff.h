@@ -14,10 +14,10 @@ typedef struct {
     uint32_t reset_vector; /* word 1, Thumb bit set */
 } handoff_target_t;
 
-#define HANDOFF_OK          0
-#define HANDOFF_ERR_VTOR   (-1)
-#define HANDOFF_ERR_MSP    (-2)
-#define HANDOFF_ERR_RESET  (-3)
+#define HANDOFF_OK        0
+#define HANDOFF_ERR_VTOR  (-1)
+#define HANDOFF_ERR_MSP   (-2)
+#define HANDOFF_ERR_RESET (-3)
 
 /* SB-HO-01: MSP in (0x20000000, 0x2001F800] or (0x10000000, 0x10010000],
  * 8-byte aligned; reset vector

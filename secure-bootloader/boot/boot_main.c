@@ -18,9 +18,9 @@
 #include "boot_cfg.h"
 #include "boot_core.h"
 #include "boot_share.h"
+#include "hal.h"
 #include "handoff.h"
 #include "hil_hooks.h"
-#include "hal.h"
 #include "links.h"
 #include "mpu_cfg.h"
 #include "protect.h"
@@ -135,18 +135,18 @@ static void measure_region(uint8_t type, uint32_t base, uint32_t len)
 int main(void);
 int main(void)
 {
-    hal_init_early();                       /* 1: IWDG first, TP_STAGE edge 1 */
+    hal_init_early(); /* 1: IWDG first, TP_STAGE edge 1 */
     uint32_t t_start = hal_cycles();
-    uint32_t csr = hal_reset_flags();       /* 2 */
+    uint32_t csr = hal_reset_flags(); /* 2 */
     hal_init();
-    hal_tp_toggle(TP_STAGE);                /* 3: edge 2 */
+    hal_tp_toggle(TP_STAGE);                 /* 3: edge 2 */
     mpu_cfg_apply((uint32_t)&__stack_limit); /* 4 */
-    hil_early();                            /* fw-hil only: stack paint, MPU faults */
+    hil_early();                             /* fw-hil only: stack paint, MPU faults */
 
     measure_begin(g_share);
     measure_region(BSHR_EV_BOOTLOADER, TSN_BL_BASE, TSN_BL_SIZE); /* 5 */
 
-    optbytes_t ob;                          /* 6 */
+    optbytes_t ob; /* 6 */
     optbytes_decode(hal_optcr(), &ob);
     uint8_t canon[4];
     uint8_t d[32];
@@ -192,13 +192,13 @@ int main(void)
             hal_iwdg_kick();
         }
         p.in.boot_catch = (g_catch_len != 0u);
-        hil_bench();                        /* fw-hil only: FLASHT, OTP15 */
+        hil_bench(); /* fw-hil only: FLASHT, OTP15 */
     }
 #endif
 
     boot_decision_t dec;
     boot_result_t res;
-    hal_tp_toggle(TP_STAGE);                /* 7..11: edge 3 */
+    hal_tp_toggle(TP_STAGE); /* 7..11: edge 3 */
     boot_run(&p, &dec, &res);
 
     /* The UDS backend serves recovery (and DID data). */
@@ -283,11 +283,11 @@ int main(void)
         (fih_eq_success(dec.verified) != FIH_SUCCESS) || (t.vtor != lo)) {
         hal_reset();
     }
-    hil_report(verify_cycles);              /* fw-hil only: PERF line */
-    (void)protect_lock_until_reset();       /* SB-PROT-04 */
+    hil_report(verify_cycles);        /* fw-hil only: PERF line */
+    (void)protect_lock_until_reset(); /* SB-PROT-04 */
     hal_tp(TP_JUMP, true);
     hal_tp(TP_JUMP, false);
-    mpu_cfg_disable();                      /* SB-HO-04 */
-    hal_deinit();                           /* SB-HO-02, IWDG left running (SB-HO-06) */
-    handoff_jump(&t);                       /* 13 */
+    mpu_cfg_disable(); /* SB-HO-04 */
+    hal_deinit();      /* SB-HO-02, IWDG left running (SB-HO-06) */
+    handoff_jump(&t);  /* 13 */
 }

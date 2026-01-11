@@ -14,16 +14,16 @@
 
 /* repo 1 marks its calls warn_unused_result; a (void) cast does not
  * silence GCC, so results that are deliberately ignored go through this. */
-#define HAL_IGNORE(x)              \
-    do {                           \
-        bm_err_t ign_ = (x);       \
-        (void)ign_;                \
+#define HAL_IGNORE(x)                                                                              \
+    do {                                                                                           \
+        bm_err_t ign_ = (x);                                                                       \
+        (void)ign_;                                                                                \
     } while (0)
 
 #define RCC_APB1ENR_CAN1EN (1u << 25)
-#define CAN1_RX0_IRQN 20u
-#define NVIC_ISER0 (*(volatile uint32_t *)0xE000E100u)
-#define RING 32u
+#define CAN1_RX0_IRQN      20u
+#define NVIC_ISER0         (*(volatile uint32_t *)0xE000E100u)
+#define RING               32u
 
 static can_frame_t g_ring[RING];
 static volatile uint32_t g_head, g_tail;
@@ -92,8 +92,9 @@ void hal_can_start(uint32_t rx_id, uint32_t func_id)
     BM_SET(BM_RCC->APB1ENR, RCC_APB1ENR_CAN1EN);
     bm_gpio_port_clock(BM_PORT_D);
     for (uint8_t pin = 0u; pin <= 1u; pin++) {
-        bm_gpio_cfg_t c = {BM_PORT_D, pin, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL,
-                           BM_GPIO_SPEED_HIGH, BM_GPIO_PULL_UP, 9u, 1u};
+        bm_gpio_cfg_t c = {
+            BM_PORT_D, pin, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_HIGH, BM_GPIO_PULL_UP,
+            9u,        1u};
         HAL_IGNORE(bm_gpio_config(&c));
     }
     BM_CLR(BM_CAN1->MCR, BM_CAN_MCR_SLEEP);
@@ -104,9 +105,9 @@ void hal_can_start(uint32_t rx_id, uint32_t func_id)
     BM_WR(BM_CAN1->BTR, 0x001A0005u);
     BM_SET(BM_CAN1->FMR, BM_CAN_FMR_FINIT);
     BM_CLR(BM_CAN1->FA1R, 1u);
-    BM_SET(BM_CAN1->FM1R, 1u);   /* identifier list */
-    BM_SET(BM_CAN1->FS1R, 1u);   /* 32-bit scale */
-    BM_CLR(BM_CAN1->FFA1R, 1u);  /* FIFO 0 */
+    BM_SET(BM_CAN1->FM1R, 1u);  /* identifier list */
+    BM_SET(BM_CAN1->FS1R, 1u);  /* 32-bit scale */
+    BM_CLR(BM_CAN1->FFA1R, 1u); /* FIFO 0 */
     BM_WR(BM_CAN1->FILTER[0].FR1, rx_id << 21);
     BM_WR(BM_CAN1->FILTER[0].FR2, func_id << 21);
     BM_SET(BM_CAN1->FA1R, 1u);

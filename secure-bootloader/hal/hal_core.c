@@ -12,31 +12,31 @@
 #include "hal.h"
 #include "tsn_layout.h"
 
-#define SYST_CSR (*(volatile uint32_t *)0xE000E010u)
-#define SYST_RVR (*(volatile uint32_t *)0xE000E014u)
-#define SYST_CVR (*(volatile uint32_t *)0xE000E018u)
+#define SYST_CSR     (*(volatile uint32_t *)0xE000E010u)
+#define SYST_RVR     (*(volatile uint32_t *)0xE000E014u)
+#define SYST_CVR     (*(volatile uint32_t *)0xE000E018u)
 #define NVIC_ICER(i) (*(volatile uint32_t *)(0xE000E180u + 4u * (i)))
 #define NVIC_ICPR(i) (*(volatile uint32_t *)(0xE000E280u + 4u * (i)))
 #define NVIC_ISER(i) (*(volatile uint32_t *)(0xE000E100u + 4u * (i)))
-#define SCB_AIRCR (*(volatile uint32_t *)0xE000ED0Cu)
+#define SCB_AIRCR    (*(volatile uint32_t *)0xE000ED0Cu)
 
 /* RNG (RM0090 s24): not in repo 1's register layer at the pinned commit. */
-#define RNG_CR (*(volatile uint32_t *)0x50060800u)
-#define RNG_SR (*(volatile uint32_t *)0x50060804u)
-#define RNG_DR (*(volatile uint32_t *)0x50060808u)
+#define RNG_CR            (*(volatile uint32_t *)0x50060800u)
+#define RNG_SR            (*(volatile uint32_t *)0x50060804u)
+#define RNG_DR            (*(volatile uint32_t *)0x50060808u)
 #define RCC_AHB2ENR_RNGEN (1u << 6)
 
 /* VREFINT calibration, 0x1FFF7A2A-7A2B (DS8626, "check" item): raw value
  * at VDDA = 3.3 V. If absent (0 or 0xFFFF) the typical 1.21 V is used. */
-#define VREFINT_CAL (*(volatile uint16_t *)0x1FFF7A2Au)
+#define VREFINT_CAL    (*(volatile uint16_t *)0x1FFF7A2Au)
 #define VREFINT_TYP_MV 1210u
 
 /* repo 1 marks its calls warn_unused_result; a (void) cast does not
  * silence GCC, so results that are deliberately ignored go through this. */
-#define HAL_IGNORE(x)              \
-    do {                           \
-        bm_err_t ign_ = (x);       \
-        (void)ign_;                \
+#define HAL_IGNORE(x)                                                                              \
+    do {                                                                                           \
+        bm_err_t ign_ = (x);                                                                       \
+        (void)ign_;                                                                                \
     } while (0)
 
 extern uint32_t g_hal_hclk; /* hal_clock.c */
@@ -50,8 +50,9 @@ void SysTick_Handler(void)
 
 static void pin_out(bm_port_t port, uint8_t pin)
 {
-    bm_gpio_cfg_t c = {port, pin, BM_GPIO_MODE_OUT, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_HIGH,
-                       BM_GPIO_PULL_NONE, 0u, 0u};
+    bm_gpio_cfg_t c = {
+        port, pin, BM_GPIO_MODE_OUT, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_HIGH, BM_GPIO_PULL_NONE,
+        0u,   0u};
     HAL_IGNORE(bm_gpio_config(&c));
 }
 
@@ -84,8 +85,9 @@ void hal_init(void)
     for (uint8_t p = LED_GREEN; p <= LED_BLUE; p++) {
         pin_out(BM_PORT_D, p);
     }
-    bm_gpio_cfg_t btn = {BM_PORT_A, 0u, BM_GPIO_MODE_IN, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW,
-                         BM_GPIO_PULL_NONE, 0u, 0u};
+    bm_gpio_cfg_t btn = {
+        BM_PORT_A, 0u, BM_GPIO_MODE_IN, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_LOW, BM_GPIO_PULL_NONE,
+        0u,        0u};
     HAL_IGNORE(bm_gpio_config(&btn));
     BM_SET(BM_RCC->AHB2ENR, RCC_AHB2ENR_RNGEN);
     RNG_CR = 4u; /* RNGEN */

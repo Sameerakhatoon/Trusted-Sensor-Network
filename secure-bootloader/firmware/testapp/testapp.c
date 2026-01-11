@@ -22,9 +22,9 @@
 #include "tsn_layout.h"
 #include "tsn_le.h"
 
-#define SCB_VTOR (*(volatile uint32_t *)0xE000ED08u)
+#define SCB_VTOR     (*(volatile uint32_t *)0xE000ED08u)
 #define NVIC_ISER(i) (*(volatile uint32_t *)(0xE000E100u + 4u * (i)))
-#define SCB_AIRCR (*(volatile uint32_t *)0xE000ED0Cu)
+#define SCB_AIRCR    (*(volatile uint32_t *)0xE000ED0Cu)
 
 static void out(const char *s)
 {
@@ -129,8 +129,10 @@ int main(void)
     kv("ctr", sh->img_sec_counter, 8u);
     kv("floor", sh->sec_floor, 8u);
     kv("rbreason", sh->rollback_reason, 2u);
-    kv("agg", ((uint32_t)sh->aggregate[0] << 24) | ((uint32_t)sh->aggregate[1] << 16) |
-                  ((uint32_t)sh->aggregate[2] << 8) | sh->aggregate[3], 8u);
+    kv("agg",
+       ((uint32_t)sh->aggregate[0] << 24) | ((uint32_t)sh->aggregate[1] << 16) |
+           ((uint32_t)sh->aggregate[2] << 8) | sh->aggregate[3],
+       8u);
     out("\r\n");
 
     if ((bm_flash_init(NULL, 0u) != BM_OK) || (bm_flash_set_psize(BM_FLASH_PSIZE_X32) != BM_OK)) {

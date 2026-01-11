@@ -21,18 +21,18 @@
 #define TSN_UART_BAUD 115200u
 #endif
 
-#define USART_SR_ORE (1u << 3)
-#define USART_SR_RXNE (1u << 5)
-#define USART_SR_TC (1u << 6)
-#define USART_SR_TXE (1u << 7)
-#define USART_CR1_RE (1u << 2)
-#define USART_CR1_TE (1u << 3)
-#define USART_CR1_RXNEIE (1u << 5)
-#define USART_CR1_UE (1u << 13)
+#define USART_SR_ORE         (1u << 3)
+#define USART_SR_RXNE        (1u << 5)
+#define USART_SR_TC          (1u << 6)
+#define USART_SR_TXE         (1u << 7)
+#define USART_CR1_RE         (1u << 2)
+#define USART_CR1_TE         (1u << 3)
+#define USART_CR1_RXNEIE     (1u << 5)
+#define USART_CR1_UE         (1u << 13)
 #define RCC_APB1ENR_USART2EN (1u << 17)
-#define USART2_IRQN 38u
-#define NVIC_ISER1 (*(volatile uint32_t *)0xE000E104u)
-#define RING 2048u
+#define USART2_IRQN          38u
+#define NVIC_ISER1           (*(volatile uint32_t *)0xE000E104u)
+#define RING                 2048u
 
 extern uint32_t g_hal_hclk;
 
@@ -62,8 +62,9 @@ void hal_uart_start(void (*rx)(const uint8_t *d, size_t n, void *ctx), void *ctx
     BM_SET(BM_RCC->APB1ENR, RCC_APB1ENR_USART2EN);
     bm_gpio_port_clock(BM_PORT_A);
     for (uint8_t pin = 2u; pin <= 3u; pin++) {
-        bm_gpio_cfg_t c = {BM_PORT_A, pin, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_HIGH,
-                           BM_GPIO_PULL_UP, 7u, 1u};
+        bm_gpio_cfg_t c = {
+            BM_PORT_A, pin, BM_GPIO_MODE_AF, BM_GPIO_PUSHPULL, BM_GPIO_SPEED_HIGH, BM_GPIO_PULL_UP,
+            7u,        1u};
         bm_err_t e = bm_gpio_config(&c);
         (void)e;
     }

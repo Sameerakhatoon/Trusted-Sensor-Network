@@ -20,17 +20,17 @@
 #include "hal.h"
 #include "tsn_layout.h"
 
-#define KEY1 0x45670123u
-#define KEY2 0xCDEF89ABu
-#define SR_EOP (1u << 0)
-#define SR_ERRS 0xF2u /* OPERR WRPERR PGAERR PGPERR PGSERR */
-#define SR_BSY (1u << 16)
-#define CR_PG (1u << 0)
-#define CR_SER (1u << 1)
-#define CR_SNB_POS 3u
+#define KEY1         0x45670123u
+#define KEY2         0xCDEF89ABu
+#define SR_EOP       (1u << 0)
+#define SR_ERRS      0xF2u /* OPERR WRPERR PGAERR PGPERR PGSERR */
+#define SR_BSY       (1u << 16)
+#define CR_PG        (1u << 0)
+#define CR_SER       (1u << 1)
+#define CR_SNB_POS   3u
 #define CR_PSIZE_X32 (2u << 8)
-#define CR_STRT (1u << 16)
-#define CR_LOCK (1u << 31)
+#define CR_STRT      (1u << 16)
+#define CR_LOCK      (1u << 31)
 
 static uint32_t g_ops;
 
@@ -49,10 +49,10 @@ void hal_flash_prog_started(void)
     hal_tp(TP_AUX, true);
     __asm volatile("" ::: "memory");
 }
-#define OP_STARTED(fn) fn()
+#define OP_STARTED(fn)   fn()
 #define BSY_MIRROR_OFF() hal_tp(TP_AUX, false)
 #else
-#define OP_STARTED(fn) ((void)0)
+#define OP_STARTED(fn)   ((void)0)
 #define BSY_MIRROR_OFF() ((void)0)
 #endif
 

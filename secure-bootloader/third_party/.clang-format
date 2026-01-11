@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Vendored code (Monocypher, Unity, fff) keeps its upstream formatting:
+# check_vendor.py compares Monocypher byte for byte, so it must never be
+# reformatted. This stops clang-format, and editors that run it on save,
+# from touching anything under third_party/.
+DisableFormat: true
+SortIncludes: Never

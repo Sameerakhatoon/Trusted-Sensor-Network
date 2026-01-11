@@ -11,8 +11,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define RDP_LEVEL0_BYTE 0xAAu
-#define RDP_LEVEL2_BYTE 0xCCu
+#define RDP_LEVEL0_BYTE    0xAAu
+#define RDP_LEVEL2_BYTE    0xCCu
 #define RDP_PROVISION_BYTE 0x55u /* level 1, recognisable in logs */
 
 #define BOR_LEVEL3 0u /* BOR_LEV = 00: level 3, about 2.7 V (DS8626 check item) */
@@ -22,8 +22,8 @@
 
 typedef struct {
     bool optlock;
-    uint8_t bor_lev;   /* raw 2-bit field */
-    bool wdg_sw;       /* 1: software watchdog, 0: hardware */
+    uint8_t bor_lev; /* raw 2-bit field */
+    bool wdg_sw;     /* 1: software watchdog, 0: hardware */
     uint8_t rdp_byte;
     uint8_t rdp_level; /* 0, 1 or 2 */
     uint16_t nwrp;     /* bit i = 1: sector i NOT write-protected */

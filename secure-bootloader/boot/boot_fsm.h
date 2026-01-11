@@ -23,29 +23,29 @@
 #define BOOT_MODE_GOLDEN   4u
 #define BOOT_MODE_RECOVERY 5u
 
-#define BOOT_ACT_JUMP      1u
-#define BOOT_ACT_RECOVERY  2u
+#define BOOT_ACT_JUMP     1u
+#define BOOT_ACT_RECOVERY 2u
 
 /* Why recovery was entered (banner, DID 0xFD00 byte 7 when in recovery). */
-#define REC_NONE           0u
-#define REC_BUTTON         1u
-#define REC_PROG_MAGIC     2u
-#define REC_FAIL_COUNT     3u
-#define REC_BOOT_CATCH     4u
-#define REC_NO_IMAGE       5u
+#define REC_NONE       0u
+#define REC_BUTTON     1u
+#define REC_PROG_MAGIC 2u
+#define REC_FAIL_COUNT 3u
+#define REC_BOOT_CATCH 4u
+#define REC_NO_IMAGE   5u
 
 #define TSN_FAIL_COUNT_LIMIT 5u
 
 typedef struct {
-    bs_state_t st;              /* newest record (st.valid false: unprovisioned) */
-    bool       button;          /* PA0 held >= 100 ms */
-    bool       prog_magic;      /* RTC_BKP0R == "PROG" */
-    bool       boot_catch;      /* 10 02 received in the catch window */
-    uint32_t   fail_count;      /* RTC_BKP1R */
-    bool       prot_mismatch;   /* SB-PROT-05 */
+    bs_state_t st;       /* newest record (st.valid false: unprovisioned) */
+    bool button;         /* PA0 held >= 100 ms */
+    bool prog_magic;     /* RTC_BKP0R == "PROG" */
+    bool boot_catch;     /* 10 02 received in the catch window */
+    uint32_t fail_count; /* RTC_BKP1R */
+    bool prot_mismatch;  /* SB-PROT-05 */
     /* OTP floors (0 in the dev profile) */
-    uint32_t   otp_app, otp_golden, otp_keyserial, otp_rootrev;
-    bool       otp_tamper;
+    uint32_t otp_app, otp_golden, otp_keyserial, otp_rootrev;
+    bool otp_tamper;
 } boot_inputs_t;
 
 typedef struct {
@@ -60,18 +60,18 @@ typedef struct {
 } boot_env_t;
 
 typedef struct {
-    uint8_t  action;            /* BOOT_ACT_* */
-    uint8_t  slot;              /* slot to start */
-    uint8_t  mode;              /* BOOT_MODE_* */
-    uint8_t  rollback_reason;   /* reason code of the failure that caused a rollback */
-    uint8_t  recovery_reason;   /* REC_* */
-    bool     write;             /* a record must be appended before the jump */
+    uint8_t action;          /* BOOT_ACT_* */
+    uint8_t slot;            /* slot to start */
+    uint8_t mode;            /* BOOT_MODE_* */
+    uint8_t rollback_reason; /* reason code of the failure that caused a rollback */
+    uint8_t recovery_reason; /* REC_* */
+    bool write;              /* a record must be appended before the jump */
     bs_state_t next;
-    uint8_t  event, reason;
-    image_info_t info;          /* of the image to start */
-    uint32_t verified;          /* FIH_SUCCESS only if info comes from a passed verify */
-    uint32_t verify_calls;      /* diagnostics and tests */
-    verify_policy_t policy;     /* effective floors used */
+    uint8_t event, reason;
+    image_info_t info;      /* of the image to start */
+    uint32_t verified;      /* FIH_SUCCESS only if info comes from a passed verify */
+    uint32_t verify_calls;  /* diagnostics and tests */
+    verify_policy_t policy; /* effective floors used */
 } boot_decision_t;
 
 void boot_decide(const boot_inputs_t *in, const boot_env_t *env, boot_decision_t *out);

@@ -10,10 +10,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define COBS_OK          0
-#define COBS_ERR_ZERO   (-1) /* a 0x00 inside the encoded data */
-#define COBS_ERR_CODE   (-2) /* a code byte points past the end */
-#define COBS_ERR_SPACE  (-3) /* output buffer too small */
+#define COBS_OK        0
+#define COBS_ERR_ZERO  (-1) /* a 0x00 inside the encoded data */
+#define COBS_ERR_CODE  (-2) /* a code byte points past the end */
+#define COBS_ERR_SPACE (-3) /* output buffer too small */
 
 /* Worst-case encoded size for len input bytes (no delimiter). */
 #define COBS_MAX_ENCODED(len) ((len) + ((len) / 254u) + 1u)

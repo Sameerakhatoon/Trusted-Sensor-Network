@@ -103,12 +103,10 @@ static int negative_zero_x(const uint8_t e[32])
                : 0;
 }
 
-uint32_t ed25519_verify(const uint8_t sig[64], const uint8_t pk[32], const uint8_t *msg,
-                        size_t len)
+uint32_t ed25519_verify(const uint8_t sig[64], const uint8_t pk[32], const uint8_t *msg, size_t len)
 {
     uint32_t out = FIH_FAILURE;
-    if (y_noncanonical(pk) || is_small_order(pk) || y_noncanonical(sig) ||
-        negative_zero_x(sig)) {
+    if (y_noncanonical(pk) || is_small_order(pk) || y_noncanonical(sig) || negative_zero_x(sig)) {
         return FIH_FAILURE;
     }
     /* crypto_ed25519_check() returns 0 for a valid signature, -1

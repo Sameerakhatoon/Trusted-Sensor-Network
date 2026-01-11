@@ -35,10 +35,10 @@
 #define TOP_N           4u
 
 typedef struct {
-    bool     hdr_valid;
+    bool hdr_valid;
     uint32_t erase_count;
-    uint16_t next_idx;     /* first location after the last non-blank one */
-    bool     has_cfg_copy; /* holds a CONFIG record equal to the newest */
+    uint16_t next_idx; /* first location after the last non-blank one */
+    bool has_cfg_copy; /* holds a CONFIG record equal to the newest */
 } sector_info_t;
 
 static const bs_flash_if_t *g_flash;
@@ -46,8 +46,8 @@ static bs_state_t g_state;
 static uint8_t g_cfg_rec[BS_RECORD_SIZE];
 static bs_config_t g_cfg;
 static sector_info_t g_sec[2];
-static uint8_t g_state_sector;   /* sector of the newest STATE record */
-static uint8_t g_cfg_sector;     /* sector of the newest CONFIG record */
+static uint8_t g_state_sector; /* sector of the newest STATE record */
+static uint8_t g_cfg_sector;   /* sector of the newest CONFIG record */
 static uint32_t g_next_seq;
 static uint32_t g_writes;
 
@@ -383,7 +383,7 @@ static bs_err_t start_sector(uint8_t t)
     uint32_t ec_base = g_sec[t].hdr_valid
                            ? g_sec[t].erase_count
                            : ((g_sec[0].erase_count > g_sec[1].erase_count) ? g_sec[0].erase_count
-                                                                           : g_sec[1].erase_count);
+                                                                            : g_sec[1].erase_count);
 
     for (uint32_t off = 0u; off < TSN_BS_SECTOR_SIZE; off += BS_RECORD_SIZE) {
         if (read_loc(k_sector_base[t] + off, buf) != BS_OK) {
@@ -585,9 +585,8 @@ void bs_get_stats(bs_stats_t *out)
     out->erase_count[0] = g_sec[0].erase_count;
     out->erase_count[1] = g_sec[1].erase_count;
     out->active_sector = a;
-    out->free_records = (a == NO_SECTOR)
-                            ? 0u
-                            : (uint16_t)((uint16_t)TSN_BS_RECORDS_PER_SECTOR - g_sec[a].next_idx);
+    out->free_records =
+        (a == NO_SECTOR) ? 0u : (uint16_t)((uint16_t)TSN_BS_RECORDS_PER_SECTOR - g_sec[a].next_idx);
 }
 
 static uint8_t running_slot(const bs_state_t *st)
@@ -599,8 +598,7 @@ uint8_t bs_fd00_flags(const bs_state_t *st)
 {
     uint8_t f = 0u;
     if ((st != NULL) && st->valid && (st->trial_slot <= TSN_SLOT_B) &&
-        (st->state[st->trial_slot] == BS_ST_TRIAL) &&
-        ((st->flags & BS_FLAG_CONFIRM_REQ) != 0u)) {
+        (st->state[st->trial_slot] == BS_ST_TRIAL) && ((st->flags & BS_FLAG_CONFIRM_REQ) != 0u)) {
         f = (uint8_t)(f | BS_FD00_CONFIRM_REQ);
     }
     return f;

@@ -17,10 +17,10 @@
 #include "image.h"
 #include "uds_server.h"
 
-#define UDS_RID_ERASE   0xFF00u
-#define UDS_RID_CHECK   0xFF01u
-#define UDS_MAX_BLOCK   1024u     /* data bytes per TransferData */
-#define UDS_VDD_MIN_MV  2800u     /* SB-UDS-14 */
+#define UDS_RID_ERASE  0xFF00u
+#define UDS_RID_CHECK  0xFF01u
+#define UDS_MAX_BLOCK  1024u /* data bytes per TransferData */
+#define UDS_VDD_MIN_MV 2800u /* SB-UDS-14 */
 
 #define FD10_APPLICATION 0x00u
 #define FD10_RECOVERY    0x01u
@@ -34,7 +34,7 @@
 
 typedef struct {
     const bs_flash_if_t *flash;
-    const uint8_t *(*map)(void *ctx, uint32_t addr);      /* memory view of flash */
+    const uint8_t *(*map)(void *ctx, uint32_t addr); /* memory view of flash */
     uint32_t (*vdd_mv)(void *ctx);
     void (*kick)(void *ctx);
     void (*reset)(void *ctx);
@@ -42,12 +42,12 @@ typedef struct {
     void (*rng)(void *ctx, uint8_t *buf, size_t n);
     uint32_t (*counter)(void *ctx, int which);
     void *ctx;
-    const uint8_t *uid;                                  /* 12 bytes */
-    verify_policy_t base_policy;                          /* roots, board, production */
-    bool prot_mismatch;                                   /* SB-PROT-05 */
-    uint8_t flags_fd00;                                   /* byte 27 bits from protection */
-    uint32_t bl_version;                                  /* packed semver */
-    const uint8_t *boot_share;                            /* DID 0xFD01 source */
+    const uint8_t *uid;          /* 12 bytes */
+    verify_policy_t base_policy; /* roots, board, production */
+    bool prot_mismatch;          /* SB-PROT-05 */
+    uint8_t flags_fd00;          /* byte 27 bits from protection */
+    uint32_t bl_version;         /* packed semver */
+    const uint8_t *boot_share;   /* DID 0xFD01 source */
     uint8_t recovery_reason;
 } uds_boot_backend_t;
 
@@ -96,9 +96,9 @@ typedef struct {
     uint8_t mode;
     uint8_t running_slot;
     uint32_t golden_version;
-    uint8_t flags;            /* byte 27 */
+    uint8_t flags; /* byte 27 */
 } fd00_runtime_t;
 void uds_did_fd00_encode(const bs_state_t *st, const fd00_runtime_t *rt, uint8_t out[32]);
-int  uds_did_read(uds_ctx_t *c, uint16_t did, uint8_t *out, size_t cap);
+int uds_did_read(uds_ctx_t *c, uint16_t did, uint8_t *out, size_t cap);
 
 #endif /* TSN_UDS_BOOT_H */

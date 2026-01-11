@@ -75,54 +75,54 @@ typedef enum {
 #define TSN_BS_RECORDS_PER_SECTOR 255u
 #endif
 
-#define BS_RECORD_SIZE      64u
-#define BS_REC_MAGIC        0x52545342u /* "BSTR" */
-#define BS_CFG_MAGIC        0x47464342u /* "BCFG" */
-#define BS_SEC_MAGIC        0x43455342u /* "BSEC" */
-#define BS_REC_VERSION      1u
-#define BS_SEC_FORMAT       1u
-#define BS_SEQ_MAX_JUMP     0x00100000u /* s6.5.6 item 2 */
+#define BS_RECORD_SIZE  64u
+#define BS_REC_MAGIC    0x52545342u /* "BSTR" */
+#define BS_CFG_MAGIC    0x47464342u /* "BCFG" */
+#define BS_SEC_MAGIC    0x43455342u /* "BSEC" */
+#define BS_REC_VERSION  1u
+#define BS_SEC_FORMAT   1u
+#define BS_SEQ_MAX_JUMP 0x00100000u /* s6.5.6 item 2 */
 
 typedef struct {
-    uint8_t  active_slot;      /* 0 A, 1 B, 2 golden, 0xFF none */
-    uint8_t  trial_slot;       /* 0, 1 or 0xFF */
-    uint8_t  trial_attempts;
-    uint8_t  flags;            /* BS_FLAG_* */
-    uint8_t  state[3];         /* A, B, golden */
+    uint8_t active_slot; /* 0 A, 1 B, 2 golden, 0xFF none */
+    uint8_t trial_slot;  /* 0, 1 or 0xFF */
+    uint8_t trial_attempts;
+    uint8_t flags;    /* BS_FLAG_* */
+    uint8_t state[3]; /* A, B, golden */
     uint32_t sec_floor, golden_sec_floor;
     uint16_t key_serial_floor;
-    uint8_t  root_revoked_mask;
-    uint8_t  digest_prefix[2][8];
+    uint8_t root_revoked_mask;
+    uint8_t digest_prefix[2][8];
     uint32_t version[2];
     uint32_t seq;
     /* Fields beyond the spec's minimum struct (additive, API v1). */
-    uint8_t  last_event;
-    uint8_t  last_reason;
+    uint8_t last_event;
+    uint8_t last_reason;
     uint32_t boot_count;
-    bool     valid;            /* false: no record found (unprovisioned) */
+    bool valid; /* false: no record found (unprovisioned) */
 } bs_state_t;
 
 /* CONFIG record (owned contract, see docs/image-format.md s"Boot state").
  * node_number 1 to 8 (index = number - 1 in UDS CAN IDs); 0xFF unset. */
 typedef struct {
-    uint8_t  node_number;
+    uint8_t node_number;
     uint32_t seq;
-    bool     valid;
+    bool valid;
 } bs_config_t;
 
 typedef struct {
-    uint32_t writes_since_init;   /* SB-META-09, DID 0xFD02 */
-    uint32_t erase_count[2];      /* from the sector headers */
-    uint8_t  active_sector;       /* 0 = S2, 1 = S3, 0xFF none */
-    uint16_t free_records;        /* blank locations left in the active sector */
+    uint32_t writes_since_init; /* SB-META-09, DID 0xFD02 */
+    uint32_t erase_count[2];    /* from the sector headers */
+    uint8_t active_sector;      /* 0 = S2, 1 = S3, 0xFF none */
+    uint16_t free_records;      /* blank locations left in the active sector */
 } bs_stats_t;
 
 bs_err_t bs_init(const bs_flash_if_t *flash);
 bs_err_t bs_read(bs_state_t *out);
 bs_err_t bs_get_config(bs_config_t *out);
 /* Node index for the UDS IDs: node_number - 1, or 0 if unset. */
-uint8_t  bs_node_index(void);
-void     bs_get_stats(bs_stats_t *out);
+uint8_t bs_node_index(void);
+void bs_get_stats(bs_stats_t *out);
 
 /* Application-side operations (repo 3). With no valid STATE record (a store
  * this bootloader never provisioned) all three return BS_ERR_STATE and write
@@ -150,8 +150,8 @@ bs_err_t bs_boot_transition(const bs_state_t *next, uint8_t event, uint8_t reaso
 #endif
 
 /* Record codec, exposed for tsnsign, the unit tests and the fuzzer. */
-void     bs_encode_record(const bs_state_t *st, uint8_t event, uint8_t reason,
-                          uint8_t out[BS_RECORD_SIZE]);
-bool     bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st);
+void bs_encode_record(const bs_state_t *st, uint8_t event, uint8_t reason,
+                      uint8_t out[BS_RECORD_SIZE]);
+bool bs_decode_record(const uint8_t in[BS_RECORD_SIZE], bs_state_t *st);
 
 #endif /* TSN_BOOTSTATE_H */

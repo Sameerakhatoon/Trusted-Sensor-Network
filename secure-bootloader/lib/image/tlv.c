@@ -8,8 +8,8 @@
 #include <string.h>
 
 #include "image.h"
-#include "tsn_le.h"
 #include "tsn_layout.h"
+#include "tsn_le.h"
 
 static uint8_t check_header(const uint8_t *img, uint32_t img_len, uint32_t slot_base,
                             uint8_t slot_id, image_parsed_t *out)
@@ -81,8 +81,8 @@ static uint8_t parse_protected(const uint8_t *area, uint32_t total, image_parsed
                 return RSN_TLV_FORMAT;
             }
         }
-        static const uint16_t k_type[7] = {TLV_SEMVER,         TLV_SEC_COUNTER,  TLV_HW_ID,
-                                           TLV_BUILD_ID,       TLV_MIN_KEY_SERIAL, TLV_REVOKE_ROOTS,
+        static const uint16_t k_type[7] = {TLV_SEMVER,        TLV_SEC_COUNTER,    TLV_HW_ID,
+                                           TLV_BUILD_ID,      TLV_MIN_KEY_SERIAL, TLV_REVOKE_ROOTS,
                                            TLV_TRIAL_DEADLINE};
         static const uint8_t k_len[7] = {8u, 4u, 8u, 20u, 2u, 1u, 2u};
         uint32_t idx = 7u;

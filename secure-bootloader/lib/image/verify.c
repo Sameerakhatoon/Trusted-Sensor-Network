@@ -70,8 +70,8 @@ static void hash_image(const uint8_t *img, uint32_t len, const verify_policy_t *
 }
 
 uint32_t image_verify(const uint8_t *img, uint32_t slot_base, uint32_t slot_size, uint8_t slot_id,
-                     verify_ctx_t ctx, const verify_policy_t *pol, image_info_t *out,
-                     uint8_t *reason)
+                      verify_ctx_t ctx, const verify_policy_t *pol, image_info_t *out,
+                      uint8_t *reason)
 {
     image_parsed_t p;
     keycert_t kc;
@@ -184,8 +184,8 @@ uint32_t image_verify(const uint8_t *img, uint32_t slot_base, uint32_t slot_size
     /* Final decision: exact control-flow sum and the signature result,
      * each compared on its own. */
     {
-        uint32_t expected = (ctx == VERIFY_AT_INSTALL) ? FIH_CF_INSTALL_EXPECTED
-                                                       : FIH_CF_BOOT_EXPECTED;
+        uint32_t expected =
+            (ctx == VERIFY_AT_INSTALL) ? FIH_CF_INSTALL_EXPECTED : FIH_CF_BOOT_EXPECTED;
         if (cf == expected) {
             rc = sig_rc;
         }

@@ -123,8 +123,8 @@ static void provision(ctx_t *c)
             d->next.sec_floor = max_u32(d->next.sec_floor, info[s].sec_counter);
         }
     }
-    d->next.golden_sec_floor = ok[2] ? max_u32(info[2].sec_counter, c->in->otp_golden)
-                                     : c->in->otp_golden;
+    d->next.golden_sec_floor =
+        ok[2] ? max_u32(info[2].sec_counter, c->in->otp_golden) : c->in->otp_golden;
     d->next.key_serial_floor = (uint16_t)c->in->otp_keyserial;
     d->next.root_revoked_mask = (uint8_t)c->in->otp_rootrev;
     d->next.valid = true;

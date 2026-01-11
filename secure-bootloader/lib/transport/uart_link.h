@@ -20,7 +20,7 @@
 #define LINK_TYPE_UDS    0x01u
 #define LINK_TYPE_LOG    0x02u
 #define LINK_TYPE_BANNER 0x03u
-#define LINK_MAX_FRAME   1040u   /* decoded: type + data + CRC */
+#define LINK_MAX_FRAME   1040u /* decoded: type + data + CRC */
 #define LINK_MAX_ENC     (COBS_MAX_ENCODED(LINK_MAX_FRAME) + 2u)
 
 typedef void (*link_rx_cb_t)(uint8_t type, const uint8_t *data, size_t len, void *ctx);
@@ -39,6 +39,6 @@ typedef struct {
 
 void uart_link_init(uart_link_t *l, link_rx_cb_t rx, link_tx_fn_t tx, void *ctx);
 void uart_link_feed(uart_link_t *l, const uint8_t *d, size_t n);
-int  uart_link_send(uart_link_t *l, uint8_t type, const uint8_t *data, size_t len);
+int uart_link_send(uart_link_t *l, uint8_t type, const uint8_t *data, size_t len);
 
 #endif /* TSN_UART_LINK_H */

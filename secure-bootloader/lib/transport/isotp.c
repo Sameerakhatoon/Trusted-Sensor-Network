@@ -3,11 +3,11 @@
 
 #include <string.h>
 
-#define PCI_SF 0x0u
-#define PCI_FF 0x1u
-#define PCI_CF 0x2u
-#define PCI_FC 0x3u
-#define FC_CTS 0x0u
+#define PCI_SF  0x0u
+#define PCI_FF  0x1u
+#define PCI_CF  0x2u
+#define PCI_FC  0x3u
+#define FC_CTS  0x0u
 #define FC_WAIT 0x1u
 #define FC_OVFL 0x2u
 

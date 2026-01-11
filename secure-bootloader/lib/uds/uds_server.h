@@ -22,14 +22,14 @@
 #define UDS_SESSION_PROGRAMMING 0x02u
 #define UDS_SESSION_EXTENDED    0x03u
 
-#define UDS_SESS_MASK_DEFAULT   0x01u
-#define UDS_SESS_MASK_PROG      0x02u
-#define UDS_SESS_MASK_EXT       0x04u
-#define UDS_SESS_MASK_ALL       0x07u
+#define UDS_SESS_MASK_DEFAULT 0x01u
+#define UDS_SESS_MASK_PROG    0x02u
+#define UDS_SESS_MASK_EXT     0x04u
+#define UDS_SESS_MASK_ALL     0x07u
 
-#define UDS_P2_MS        50u
-#define UDS_P2STAR_MS    5000u
-#define UDS_S3_MS        5000u
+#define UDS_P2_MS             50u
+#define UDS_P2STAR_MS         5000u
+#define UDS_S3_MS             5000u
 #define UDS_PENDING_REPEAT_MS 2000u
 
 typedef enum { UDS_LINK_CAN = 0, UDS_LINK_UART = 1 } uds_link_t;
@@ -47,10 +47,10 @@ typedef int (*uds_handler_t)(uds_ctx_t *c, const uint8_t *req, size_t len, uint8
 
 typedef struct {
     uint8_t sid;
-    uint8_t min_len;         /* including the SID */
-    uint8_t sessions;        /* UDS_SESS_MASK_* where the service is allowed */
-    uint8_t needs_security;  /* 1: SecurityAccess level 1 must be unlocked */
-    uint8_t functional_ok;   /* 1: acted on when functionally addressed */
+    uint8_t min_len;        /* including the SID */
+    uint8_t sessions;       /* UDS_SESS_MASK_* where the service is allowed */
+    uint8_t needs_security; /* 1: SecurityAccess level 1 must be unlocked */
+    uint8_t functional_ok;  /* 1: acted on when functionally addressed */
     uds_handler_t handler;
 } uds_service_t;
 
@@ -75,16 +75,15 @@ struct uds_ctx {
     const uds_service_t *pend_svc;
     uds_link_t pend_link;
     uint32_t last_78_ms;
-    uds_link_t link;          /* link of the request being handled */
+    uds_link_t link; /* link of the request being handled */
     uint8_t rsp[UDS_MAX_PDU];
-    void *app;                /* service-specific state (boot services) */
+    void *app; /* service-specific state (boot services) */
     uint32_t stats_requests, stats_nrc;
 };
 
 void uds_init(uds_ctx_t *c, const uds_service_t *table, size_t n, const uds_platform_t *p,
               void *app);
-void uds_on_request(uds_ctx_t *c, const uint8_t *req, size_t len, uds_link_t link,
-                    bool functional);
+void uds_on_request(uds_ctx_t *c, const uint8_t *req, size_t len, uds_link_t link, bool functional);
 void uds_tick(uds_ctx_t *c);
 /* Send a response pending (7F SID 78) now; for handlers between long steps. */
 void uds_send_pending(uds_ctx_t *c, uint8_t sid);
