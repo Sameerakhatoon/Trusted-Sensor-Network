@@ -17,10 +17,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y clang-format
+      - run: sudo apt-get update && sudo apt-get install -y clang-format-18
       - run: pip install ruff mypy cryptography click pyelftools
-      - name: clang-format
-        run: git ls-files 'boot/*.[ch]' 'lib/*.[ch]' 'hal/*.[ch]' 'firmware/*.[ch]' | xargs clang-format --dry-run --Werror
+      - name: clang-format (pinned to 18, see scripts/format-check.sh)
+        run: scripts/format-check.sh
       - name: CI-13 no private key outside keys/dev
         run: scripts/ci-keys.sh
       - run: ruff check tools test/py
