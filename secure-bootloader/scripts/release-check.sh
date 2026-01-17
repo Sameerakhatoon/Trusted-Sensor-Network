@@ -21,10 +21,13 @@ for p in host-test fw-dev fw-prod fw-em05 fw-hil; do
     cmake --preset "$p" >/dev/null && lock cmake --build --preset "$p" -j 4 >/dev/null || { echo "build $p FAILED"; fail=1; }
 done
 step unit tests
-ctest --preset host-test 2>&1 | tail -3 | grep -q "100% tests passed" || fail=1
 ctest --preset host-test 2>&1 | grep "tests passed"
+[ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 step python and hardware tests
-bash scripts/py-test.sh 2>&1 | tail -4 || fail=1
+# The exit status is py-test.sh's, not tail's: until 0.2.3 a failing
+# Python test still let the release check pass.
+bash scripts/py-test.sh 2>&1 | tail -4
+[ "${PIPESTATUS[0]}" -eq 0 ] || fail=1
 step ci checks
 # CI-01: until 0.2.3 only the GitHub workflow ran it, and the tree had
 # drifted 507 violations from .clang-format without anyone seeing it.
@@ -45,6 +48,11 @@ mkdir -p build/renode
 : > build/renode/summary.txt
 for s in test/renode/*.robot; do
     nice -n 10 renode-test --results-dir build/renode "$s" 2>&1 | grep -E "Finished test|Tests finished|║" | tee -a build/renode/summary.txt
+    # A Renode crash exits non-zero without a "status failed" line.
+    if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+        echo "renode-test $s FAILED" | tee -a build/renode/summary.txt
+        fail=1
+    fi
 done
 grep -q "status .*failed" build/renode/summary.txt && fail=1
 [ "$fail" -eq 0 ] && echo "RELEASE CHECK OK" || echo "RELEASE CHECK FAILED"
