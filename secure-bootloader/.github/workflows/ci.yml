@@ -99,8 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc ninja-build cmake gcc-arm-none-eabi
-      - run: python3 -m venv .venv && .venv/bin/pip install cryptography click pyelftools PyKCS11 pytest hypothesis ruff mypy python-can can-isotp udsoncan
+      - run: sudo apt-get update && sudo apt-get install -y softhsm2 opensc ninja-build cmake gcc-arm-none-eabi python3-venv
+      - run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
       - run: scripts/py-test.sh
 
   trace:  # CI-12

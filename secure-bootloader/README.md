@@ -64,9 +64,20 @@ Consume `lib/` from CMake with `add_subdirectory(<this repo>/lib)` and link `tsn
 
 ## Quick start
 
+Create this repository's own virtual environment from the pinned
+[`requirements.txt`](requirements.txt) (the firmware build signs test images with
+it, and the test scripts and CI use the same file):
+
 ```bash
-python3 -m venv .venv && .venv/bin/pip install cryptography pynacl click pyelftools pytest hypothesis ruff mypy
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
+
+This installs the signing and test packages, the CAN and UDS packages that the
+tester and the EM-08/EM-15 Renode suites need (python-can, can-isotp, udsoncan,
+pyserial), and **Robot Framework 6.1**, the version Renode 1.17's `renode-test`
+expects. Do not point `renode-test` at the shared `~/embedded/.venv`: it carries
+Robot Framework 7.x, which is not the tested combination. The optional PKCS#11
+test (TOOL-04) also needs the system packages `softhsm2` and `opensc`.
 
 ```bash
 scripts/host-test.sh
