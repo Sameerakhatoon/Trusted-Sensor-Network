@@ -2,14 +2,19 @@
 # SPDX-License-Identifier: Apache-2.0
 # FI-01 full campaign: every scenario, every flash operation, before and
 # after cuts, and torn cuts with N seeds (default 1,000), for the 255-record
-# and the 4-record builds. Writes test/fi/results/fi01*.csv and results.md.
+# and the 4-record builds. Writes fi01.csv, fi01_cap4.csv and results.md to
+# build/fi01/ (override with $FI01_OUT). The committed evidence under
+# test/fi/results/ is the recorded baseline and is never overwritten by a
+# run, so a campaign never dirties the tree; results.md there also carries
+# the FI-02 rows and the notes on earlier runs. To record a new baseline,
+# copy build/fi01/*.csv over it and update results.md by hand.
 # Usage: scripts/fi01.sh [seeds]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 seeds="${1:-1000}"
 cmake --preset host-test >/dev/null
 cmake --build --preset host-test --target fi01_campaign fi01_campaign_cap4 >/dev/null
-out=test/fi/results
+out="${FI01_OUT:-build/fi01}"
 mkdir -p "$out"
 {
     echo "# FI-01 results"

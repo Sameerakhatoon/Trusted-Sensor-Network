@@ -4,14 +4,18 @@
 # a fixed time. Usage: scripts/fuzz.sh [seconds per target] [jobs]
 #   CI smoke: 60 s per target. Before a release: 28800 (8 hours).
 # Seed corpora come from test/fuzz/seeds/<target>/ (generated valid
-# inputs); new corpus entries go to build/host-fuzz/corpus/<target>/.
+# inputs); new corpus entries go to build/host-fuzz/corpus/<target>/ and
+# the per-target logs to build/host-fuzz/logs/<target>.log. The logs
+# committed under test/fuzz/logs/ are the recorded release runs (CI-06
+# evidence) and are left untouched, so a run never dirties the tree.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 secs="${1:-60}"
 jobs="${2:-1}"
 cmake --preset host-fuzz >/dev/null
 nice -n 10 cmake --build --preset host-fuzz -j 4 --target fuzz_all
-mkdir -p test/fuzz/logs
+logs=build/host-fuzz/logs
+mkdir -p "$logs"
 status=0
 for t in build/host-fuzz/test/fz*; do
     name=$(basename "$t")
@@ -19,7 +23,7 @@ for t in build/host-fuzz/test/fz*; do
     mkdir -p "$corpus"
     seeds=test/fuzz/seeds/$name
     [ -d "$seeds" ] || seeds=""
-    log=test/fuzz/logs/$name.log
+    log=$logs/$name.log
     echo "== $name for ${secs}s"
     if ! nice -n 10 "$t" -max_total_time="$secs" -jobs="$jobs" -workers="$jobs" \
         -print_final_stats=1 "$corpus" $seeds >"$log" 2>&1; then
