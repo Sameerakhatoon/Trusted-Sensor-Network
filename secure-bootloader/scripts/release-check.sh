@@ -39,7 +39,9 @@ bash scripts/ci-keys.sh || fail=1
 python3 tools/trace/check_trace.py || fail=1
 lock bash scripts/ci-repro.sh || fail=1
 step renode
-# One renode-test invocation per suite (see scripts/renode-test.sh).
+# One renode-test invocation per suite (see scripts/renode-test.sh). On a
+# fresh clone nothing has created build/renode yet.
+mkdir -p build/renode
 : > build/renode/summary.txt
 for s in test/renode/*.robot; do
     nice -n 10 renode-test --results-dir build/renode "$s" 2>&1 | grep -E "Finished test|Tests finished|║" | tee -a build/renode/summary.txt
