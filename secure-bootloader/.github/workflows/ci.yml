@@ -29,9 +29,24 @@ jobs:
   firmware:  # CI-02, CI-04, CI-07, CI-08, CI-09
     name: CI-02 firmware dev and prod, size gate, FIH, reproducibility, SBOM
     runs-on: ubuntu-24.04
+    # Every firmware preset pulls repo 1 (stm32-bare-metal) through
+    # FetchContent and signs the test images with .venv. The runner has
+    # neither, so check repo 1 out at the pinned commit and point TSN_BM_GIT
+    # at it (the pin in firmware/CMakeLists.txt is unchanged), and build .venv.
+    env:
+      TSN_BM_GIT: "file://${{ github.workspace }}/stm32-bare-metal"
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake python3
+      - name: check out repo 1 (stm32-bare-metal) at the pinned commit v0.9.3
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/stm32-bare-metal
+          ref: v0.9.3
+          path: stm32-bare-metal
+          fetch-depth: 0
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake python3 python3-venv
+      - name: venv that signs the test images (tsnsign)
+        run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
       - name: CI-02 build dev and prod
         run: |
           cmake --preset fw-dev && cmake --build --preset fw-dev
@@ -84,14 +99,28 @@ jobs:
   renode:  # CI-10
     name: CI-10 Renode suites EM-01 to EM-13 and FI-02
     runs-on: ubuntu-24.04
+    # renode-test.sh builds fw-dev and fw-em05 (repo 1 and the signing .venv,
+    # as in the firmware job) and runs the suites under the repository .venv,
+    # which supplies Robot Framework 6.1, the version renode-test expects.
+    # EM-08 and EM-15 skip here: the runner has no vcan1.
+    env:
+      TSN_BM_GIT: "file://${{ github.workspace }}/stm32-bare-metal"
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake
+      - name: check out repo 1 (stm32-bare-metal) at the pinned commit v0.9.3
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/stm32-bare-metal
+          ref: v0.9.3
+          path: stm32-bare-metal
+          fetch-depth: 0
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi ninja-build cmake python3-venv
+      - name: venv (Robot Framework 6.1, tsnsign signing, CAN)
+        run: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
       - name: install Renode 1.17
         run: |
           wget -q https://github.com/renode/renode/releases/download/v1.17.0/renode_1.17.0_amd64.deb
           sudo apt-get install -y ./renode_1.17.0_amd64.deb
-          pip install -r /opt/renode/tests/requirements.txt
       - run: scripts/renode-test.sh
 
   tools:  # CI-11

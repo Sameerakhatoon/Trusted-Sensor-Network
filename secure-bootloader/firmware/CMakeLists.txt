@@ -5,7 +5,16 @@
 # drivers; it is consumed from its local path at a pinned commit until it
 # is published (BUILD-BRIEF "consuming another repo before it is released").
 include(FetchContent)
-set(TSN_BM_GIT "file://$ENV{HOME}/embedded/stm32-bare-metal" CACHE STRING "repo 1 location")
+# The location defaults to the sibling checkout on the development machine.
+# CI, which has no ~/embedded, checks repo 1 out into the workspace and sets
+# the TSN_BM_GIT environment variable to point here; the pinned commit below
+# does not change. -DTSN_BM_GIT=... on the configure line overrides either.
+if(DEFINED ENV{TSN_BM_GIT})
+  set(TSN_BM_GIT_DEFAULT "$ENV{TSN_BM_GIT}")
+else()
+  set(TSN_BM_GIT_DEFAULT "file://$ENV{HOME}/embedded/stm32-bare-metal")
+endif()
+set(TSN_BM_GIT "${TSN_BM_GIT_DEFAULT}" CACHE STRING "repo 1 location")
 set(TSN_BM_COMMIT "v0.9.3" CACHE STRING "pinned repo 1 commit (v0.9.3)")
 set(BM_BUILD_APPS OFF CACHE BOOL "" FORCE)
 set(BM_BUILD_TESTS OFF CACHE BOOL "" FORCE)
