@@ -142,8 +142,9 @@ def test_hil19_burn_board_production_profile(swd, console):
 
 def test_hil20_mcuboot_comparison(swd):
     """HIL-20: the MCUboot build of docs/comparison.md flashed and measured the same way as
-    HIL-04 (boot time, update time over the same link); results go into docs/comparison.md."""
-    mcuboot = FW_DEV.parent.parent / "mcuboot" / "zephyr" / "zephyr.elf"
+    HIL-04 (boot time, update time over the same link); results go into docs/comparison.md
+    and comparison/mcuboot/results.md. The build layout and script live in comparison/mcuboot/."""
+    mcuboot = FW_DEV.parent.parent / "mcuboot" / "direct-xip" / "mcuboot" / "zephyr" / "zephyr.elf"
     if not mcuboot.exists():
-        pytest.skip("MCUboot comparison build not present (tools/mcuboot/build.sh)")
+        pytest.skip("MCUboot comparison build not present (run comparison/mcuboot/build.sh)")
     swd.program(mcuboot)
