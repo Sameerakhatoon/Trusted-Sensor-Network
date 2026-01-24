@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// The comparison application runs from the primary slot. The stm32f4_disco
+// board chooses no code partition, so without this the application would be
+// linked at the start of flash, on top of MCUboot.
+/ {
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+	};
+};

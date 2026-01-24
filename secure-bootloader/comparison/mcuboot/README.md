@@ -62,4 +62,3 @@ TSN_HIL=1 pytest test/hil/test_hil_protect.py -k hil20
 
 HIL-20 (`test/hil/test_hil_protect.py`) flashes `build/mcuboot/<mode>/zephyr/zephyr.elf`, measures it
 the same way as HIL-04 and LA-01, and writes the numbers into `results.md` and `docs/comparison.md`.
-</content>

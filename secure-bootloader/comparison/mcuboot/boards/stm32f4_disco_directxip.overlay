@@ -10,9 +10,8 @@
 //   S8 unused        S8       0x80000  128 KB
 //   slot1 (secondary) S9..S11 0xA0000  384 KB
 
-/delete-node/ &boot_partition;
-/delete-node/ &slot0_partition;
-/delete-node/ &slot1_partition;
+// The stm32f4_disco board defines no flash partitions, so this overlay adds
+// them; MCUboot keeps its own app.overlay (code partition = boot_partition).
 
 &flash0 {
 	partitions {
@@ -37,4 +36,3 @@
 		};
 	};
 };
-</content>

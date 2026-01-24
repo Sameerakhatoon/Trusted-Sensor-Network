@@ -26,4 +26,3 @@ one side; they are measured, not placeholders.
 2. On the bench, run `TSN_HIL=1 pytest test/hil/test_hil_protect.py -k hil20`. HIL-20 flashes each
    build, measures boot and update timing as HIL-04 and LA-01 do, and runs the FI sweeps as FI-02 and
    FI-03 do, then writes the numbers here and into `docs/comparison.md` section 6.
-</content>

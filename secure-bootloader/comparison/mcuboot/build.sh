@@ -52,8 +52,8 @@ build_mode() {
 		-DSB_CONFIG_BOOTLOADER_MCUBOOT=y \
 		-DSB_CONFIG_BOOT_SIGNATURE_TYPE_ED25519=y \
 		-Dmcuboot_EXTRA_CONF_FILE="$HERE/$frag" \
-		-Dmcuboot_DTC_OVERLAY_FILE="$HERE/boards/$overlay" \
-		-DEXTRA_DTC_OVERLAY_FILE="$HERE/boards/$overlay" \
+		-Dmcuboot_EXTRA_DTC_OVERLAY_FILE="$HERE/boards/$overlay" \
+		-DEXTRA_DTC_OVERLAY_FILE="$HERE/boards/$overlay;$HERE/boards/app_code_partition.overlay" \
 		|| die "west build failed for $mode"
 	# Record the MCUboot bootloader size the same way size_report.py measures
 	# this bootloader (text + data from the ELF).
@@ -66,4 +66,3 @@ build_mode swap-move  swap-move.conf  stm32f4_disco_swapmove.overlay
 
 echo "built: $OUT/direct-xip and $OUT/swap-move"
 echo "next: TSN_HIL=1 pytest test/hil/test_hil_protect.py -k hil20   (on the bench)"
-</content>

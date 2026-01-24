@@ -250,4 +250,3 @@ unless Route A is refused.
 The production tag (M12) lists the comparison as one of its preconditions, so the decision is on the
 path to v1.0.0. Nothing here changes a shared contract (image format, keys, UDS); the comparison
 layout in `comparison/mcuboot/` is for MCUboot only and is not the product flash map.
-</content>
