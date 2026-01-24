@@ -5,15 +5,15 @@ Status of the two halves of M10:
 1. The written comparison and the standards mappings (this document, sections 2 to 7) are complete.
    They are grounded in MCUboot's own design documentation and in this repository's ADRs,
    requirements and measured figures. No number from MCUboot is invented here.
-2. The measured MCUboot build (SB-CMP-01, SB-CMP-02) is **not built**. It needs MCUboot's sources
-   and a toolchain that are not on the shared build machine. The build is documented and scripted in
-   `comparison/mcuboot/`, ready to run once the toolchain is installed; section 8 lists the exact
-   packages, sources and commands. Until then every MCUboot measurement cell below reads "pending
-   build", and this bootloader's own figures are the only ones filled in.
+2. The measured MCUboot build (SB-CMP-01, SB-CMP-02) is **built and measured** in both modes.
+   MCUboot v2.1.0 comes from a Zephyr v3.7.0 workspace (sysbuild, board `stm32f4_disco`, Ed25519)
+   compiled with the same arm-none-eabi-gcc 13.2.1 as this bootloader; `comparison/mcuboot/build.sh`
+   builds it and `comparison/mcuboot/measure.sh` measures both bootloaders the same way in Renode.
+   Section 6 holds the numbers, each with its source; section 8 says how they were produced.
 
-This split follows the emulator-first rule for M10 in the specification section 8a: the analysis and
-the documented build layout are done now; the measurement waits on the toolchain decision (and then on
-the board for the silicon timing, HIL-20).
+What is still open is what needs silicon for both bootloaders alike: boot time in milliseconds with
+flash wait states, update time over a real UART, and the FI-03 debugger-reset sweep (HIL-20). Those
+cells say so, with the reason, in both columns.
 
 ---
 
@@ -24,11 +24,11 @@ The settings are fixed first so that no measurement can be tuned afterwards to f
 | Setting | This bootloader | MCUboot build |
 |---|---|---|
 | Board | STM32F407 Discovery (`stm32f4_disco`) | same |
-| Toolchain | arm-none-eabi-gcc 13.2.1, `-Os` | Zephyr with the GNU Arm Embedded toolchain, `-Os` |
-| Signature | Ed25519 (Monocypher 4.0.2) | `CONFIG_BOOT_SIGNATURE_TYPE_ED25519` |
-| Hash | SHA-256 (own, FIPS 180-4) | SHA-256 (tinycrypt or Mbed TLS), SHA-512 for the Ed25519 check |
+| Toolchain | arm-none-eabi-gcc 13.2.1, `-Os` | Zephyr v3.7.0 with the same arm-none-eabi-gcc 13.2.1 (`ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb`), `-Os` |
+| Signature | Ed25519 (Monocypher 4.0.2) | `CONFIG_BOOT_SIGNATURE_TYPE_ED25519` with `CONFIG_BOOT_ED25519_TINYCRYPT` |
+| Hash | SHA-256 (own, FIPS 180-4) | SHA-256 (tinycrypt), SHA-512 for the Ed25519 check |
 | Upgrade strategy | direct XIP A/B with trial and revert | one build with `MCUBOOT_DIRECT_XIP` plus `MCUBOOT_DIRECT_XIP_REVERT`, and a second build with `MCUBOOT_SWAP_USING_MOVE` |
-| Anti-rollback | security counter, OTP floor in production | `MCUBOOT_HW_ROLLBACK_PROT` with a platform security counter where the port allows |
+| Anti-rollback | security counter, OTP floor in production | swap-move: `CONFIG_MCUBOOT_DOWNGRADE_PREVENTION` with `..._SECURITY_COUNTER`; direct-XIP: none, MCUboot v2.1 offers no downgrade prevention in that mode (the option `MCUBOOT_HW_ROLLBACK_PROT` named in the first draft of this table does not exist in this version's Kconfig) |
 | Recovery | UDS over CAN and over COBS UART | serial recovery (SMP over UART), the nearest equivalent |
 
 Measured for both, on the board (HIL-20) and, where it is meaningful, in Renode:
@@ -40,8 +40,10 @@ Measured for both, on the board (HIL-20) and, where it is meaningful, in Renode:
 5. Behaviour under a power cut at every flash operation of an update (FI-02 style), and the outcome
    of the FI-03 debugger-reset sweep.
 
-Items 2 to 5 need silicon for this bootloader too; they are pending hardware regardless of MCUboot.
-Item 1 is known for this bootloader now and pending the build for MCUboot.
+Item 1 is measured from the ELFs. Items 2 and 3 are measured in Renode as instruction counts for both
+bootloaders (section 6.1 says why that is the fair Renode quantity); their silicon timing is HIL-20's.
+The erase half of item 4 is measured in Renode at the flash controller; the UART time needs the board.
+Item 5 is measured for this bootloader (FI-02, FI-05) and not run for MCUboot (section 6).
 
 ---
 
@@ -64,10 +66,10 @@ with no measured number in it. References in brackets are the specification's re
 | Measured boot | event log, aggregate, boot share; signed report a stretch goal | `MCUBOOT_MEASURED_BOOT` boot record TLV and shared data area [1] | initial attestation service | REQ.SEC.REPORTING [6] |
 | Transport | UDS over ISO-TP and COBS UART | SMP (mcumgr) | n/a | transport agnostic |
 | Fault-injection hardening | FIH-style checks (`lib/fih`, spec 6.8.5) | FIH profiles (`fault_injection_hardening.h`) [30] | inherits MCUboot | n/a |
-| Footprint on this board | `.text + .data` 30,252 bytes (fw-prod), measured, see section 6 | measured at M10, pending build | not applicable on Cortex-M4 | n/a |
+| Footprint on this board | `.text + .data` 30,252 bytes (fw-prod), see section 6 | 35,334 bytes direct-XIP, 39,670 swap-move, see section 6 | not applicable on Cortex-M4 | n/a |
 
-Three rows make predictions that a measurement would test, and they are the reason the build is worth
-running even though the design comparison already favours neither on correctness:
+Three rows made predictions that the measurement then tested. The predictions are kept as written
+before the build; the outcome follows each one.
 
 1. **Erases per update.** ADR-01 fixes this design at three 128 KB erases, the minimum for the slot
    layout, and the FI-05 trace of a real recovery update shows exactly three (`FLASH_CR` values
@@ -75,13 +77,23 @@ running even though the design comparison already favours neither on correctness
    primary twice and the secondary once per swap [1], so the erase count is where swap mode should
    diverge; in direct-xip mode the two designs erase the same slot sectors and the difference moves
    to the metadata (slot trailers against a separate log, ADR-08).
+   **Outcome:** swap-move erased five 128 KB sectors for one upgrade (sectors 8, 11, 6, 5, 9 in that
+   order), against this design's three. MCUboot's direct-XIP bootloader erased nothing at boot; the
+   erases of the secondary slot belong to whatever writes it.
 2. **Boot time.** Both verify an Ed25519 signature over a hash at boot (MCUboot: SHA-512 for the
    Ed25519 check), so the dominant cost is the same work. Any difference has to be explained by
    something specific: this design does a second Ed25519 check for the key certificate (ADR-06), and
    MCUboot's figure depends on its configuration.
+   **Outcome:** MCUboot boots in fewer instructions (2.79 million against 7.12 million for a small
+   image), and the gap is explained by two things this design does on purpose: it hashes the 32 KB
+   first stage for measured boot on every boot, and it checks two Ed25519 signatures (certificate and
+   image) where MCUboot checks one. Per byte of image, this design's hash is cheaper (65 instructions
+   against 76). Section 6.2 works through it.
 3. **Size.** This design's budget is tight by requirement (SB-SIZE-01, 30,720 bytes). MCUboot with
    Ed25519 has been reported at about 39 to 40 KB on an nRF52840 [17]; that is a different SoC and
    configuration, cited only to show the order of magnitude, not used as a result for this board.
+   **Outcome:** on this board MCUboot is 35,334 bytes in direct-XIP and 39,670 in swap-move, so the
+   reported order of magnitude holds; neither fits this design's 32 KB first stage.
 
 ---
 
@@ -124,26 +136,43 @@ on roots of trust for update, detection and recovery [26].
 
 ---
 
-## 6. This bootloader's measured figures, and the MCUboot column still to fill
+## 6. Measured figures for both bootloaders
 
-These figures are this bootloader's own, from `docs/perf.md` (arm-none-eabi-gcc 13.2.1, `-Os`). The
-MCUboot column is empty on purpose: no MCUboot build exists yet, and no number is estimated for it.
+All figures are from builds with arm-none-eabi-gcc 13.2.1 at `-Os`. Sizes are `arm-none-eabi-size`
+of the ELF. Boot figures are Renode 1.17 instruction counts from `comparison/mcuboot/measure.sh`
+(results in `build/mcuboot/renode/results.txt`, test suite `comparison/mcuboot/renode/cmp_boot.robot`),
+counted from the bootloader's `Reset_Handler` to the application's entry, which is the instruction
+SB-CMP-02's trace pin would mark. This bootloader is measured as `build/fw-measure`, the dev profile
+with the 200 ms boot-catch window compiled out (`TSN_BOOT_CATCH_MS=0`), because that busy wait is a
+development aid and not boot work; MCUboot's builds have no such window. Small images are the
+comparison applications themselves (13,860-byte TSN1 payload, 18,250-byte MCUboot image); the 64 KB
+images pad the same applications to a 65,536-byte payload.
 
-| Quantity | This bootloader | Source | MCUboot |
-|---|---|---|---|
-| Flash `.text + .data`, fw-prod | 30,252 bytes (30,248 text + 4 data); map-sum 30,216 at the CI gate | `docs/perf.md` | pending build |
-| Flash `.text + .data`, fw-dev (UART link in) | 30,784 bytes (30,780 + 4) | `docs/perf.md` | pending build |
-| RAM | painted-stack high-water mark 3,368 bytes in Renode; no total recorded | `docs/perf.md` | pending build |
-| Boot time to first instruction | about 311 ms of emulated Renode time (instruction count, not cycles); silicon pending HIL-04, LA-01 | `docs/perf.md` | pending build |
-| Verify a 64 KB image | not measured at that size; the Renode figure is an instruction count for a 14.6 KB image | `docs/perf.md` | pending build |
-| Update time over UART at 115,200 | pending HIL-06 | `test/hil` | pending build |
-| Sector erases per update | three 128 KB erases (the minimum) | ADR-01, the FI-05 trace | pending build |
-| FI-03 debugger-reset sweep | pending hardware | `test/hil/test_fi_board.py` | pending build |
+| Quantity | This bootloader | MCUboot direct-XIP | MCUboot swap-move | Source |
+|---|---|---|---|---|
+| Flash `.text + .data` | 30,252 bytes (fw-prod: 30,248 + 4); 30,784 fw-dev | 35,334 bytes (34,544 + 790) | 39,670 bytes (38,880 + 790) | `size`; `build/mcuboot/<mode>/mcuboot.size.txt`; `docs/perf.md` |
+| RAM reserved at link time, stacks included | 14,148 bytes: 5,956 `.data + .bss` (fw-prod) plus the 8 KB main stack in CCM (`__stack_size`) | 14,741 bytes `.data + .bss` (includes the 10 KB `MAIN_STACK_SIZE`) | 17,805 bytes `.data + .bss` | `size`, `nm` |
+| RAM actually used | painted-stack high-water 3,368 bytes | not measured (no stack painting in this build) | not measured | `docs/perf.md` |
+| Boot, small image, first boot | 7,124,329 instructions | 2,785,467 | 2,812,304 | `results.txt` |
+| Boot, small image, second boot | 7,487,349 | 2,784,633 | 2,812,304 | `results.txt` |
+| Boot, 64 KB image, first boot | 10,502,812 | 6,400,934 | not run (same verify path as direct-XIP) | `results.txt` |
+| Verify cost per image byte (derived) | 65 instructions per byte | 76 instructions per byte | as direct-XIP | difference of the two image sizes, section 6.2 |
+| Boot time in milliseconds on silicon | pending hardware (HIL-04, LA-01): Renode has no wait states or ART cache | pending hardware (HIL-20), same reason | pending hardware (HIL-20) | `docs/emulator-vs-hardware.md` |
+| Sector erases per update | three 128 KB erases, by the install routine (0xFF01), none at boot | none by the bootloader; the writer of slot1 erases what it writes | five 128 KB erases at boot: sectors 8, 11, 6, 5, 9 | ADR-01 and the FI-05 trace; `build/mcuboot/renode/sm_upgrade.flash` |
+| Boot that applies an update | an ordinary boot of the new slot (trial record only) | an ordinary boot of the newer slot | 120,721,397 instructions, 43 times its normal boot: the swap copies sectors one byte at a time | `results.txt` |
+| Update time, 64 KB over UART at 115,200 | pending hardware (HIL-06): needs a real UART | pending hardware (HIL-20): MCUboot's SMP serial recovery is not in this build | pending hardware (HIL-20) | `test/hil` |
+| Power cut at every flash operation of an update | zero FAIL in Renode (FI-02, FI-05) | not run | not run | chapters 21, 22 of the book; section 6.3 |
+| FI-03 debugger-reset sweep | pending hardware: needs a debugger reset on silicon | pending hardware, same reason | pending hardware | `test/hil/test_fi_board.py` |
 
 ### 6.1 Measuring "the same way"
 
-Both the requirement and the method ask for the MCUboot build to be measured as this bootloader is.
-Neither of this bootloader's timing tests transfers to another bootloader unchanged:
+In Renode, "the same way" is an execution hook on each bootloader's `Reset_Handler` and one on the
+application's entry (the word at offset 0x204 of either image format, both with 0x200-byte headers),
+reading Renode's executed-instruction counter at each. Neither bootloader is modified for it, and the
+same test, `cmp_boot.robot`, runs both on the same platform description and flash-controller model.
+
+On the board, both the requirement and the method ask for the MCUboot build to be measured as this
+bootloader is. Neither of this bootloader's timing tests transfers to another bootloader unchanged:
 
 - LA-01 triggers on a rising `TP_STAGE`, takes the first `TP_JUMP` edge as the jump and sums the high
   time of `TP_VERIFY`. Those trace pins (PE8 to PE10) are driven by this bootloader's HAL; an MCUboot
@@ -153,7 +182,40 @@ Neither of this bootloader's timing tests transfers to another bootloader unchan
 So the fair boot-time comparison is the one SB-CMP-02 already names, "boot time to the application's
 first instruction (trace pin)": the Zephyr comparison application toggles PE10 on its first
 instruction (see `comparison/mcuboot/`), and both bootloaders are measured from reset to that edge.
-That choice is recorded here before any measurement is taken.
+That choice was recorded here before any measurement was taken, and HIL-20 keeps it for the silicon
+figures.
+
+### 6.2 What the boot numbers say
+
+Two image sizes per bootloader separate the cost per byte from the fixed cost. This bootloader goes
+from 7,124,329 instructions for a 13,860-byte payload to 10,502,812 for 65,536 bytes: 3,378,483 more
+for 51,676 more bytes, 65 instructions per byte. MCUboot goes from 2,785,467 for 18,250 bytes to
+6,400,934 for 65,536: 3,615,467 more for 47,286 more bytes, 76 per byte. So the hash over the image is
+slightly cheaper here, and the whole difference is in the fixed part: about 6.2 million instructions
+here against about 1.4 million for MCUboot.
+
+Two choices in this design account for that, both visible in the code and both deliberate:
+
+- Measured boot hashes the 32 KB first stage on every boot (`boot/boot_main.c`, `measure_region` over
+  `TSN_BL_SIZE`). At 65 instructions per byte that is about 2.1 million instructions. MCUboot's
+  measured boot was not enabled in this build.
+- The chain checks two Ed25519 signatures, the key certificate and the image (ADR-06), where MCUboot
+  checks one. The remaining 2.7 million or so is consistent with one extra Ed25519 verification.
+
+The second boot costs this bootloader about 363,000 more instructions than the first (not broken
+down further here; the second boot reads the records the first one wrote); MCUboot's two boots are
+within 1,000 instructions of each other. As a lower bound only, at 168 MHz and one instruction per cycle, 7.12 million instructions are 42 ms and
+2.79 million are 17 ms; silicon adds flash wait states, which is why the millisecond figure is HIL-20's.
+
+### 6.3 What was not measured, and why
+
+- **MCUboot under power cuts.** This bootloader's FI-02 and FI-05 campaigns use hooks built around its
+  own log records. An equivalent campaign for MCUboot's swap status in the slot trailers needs its
+  own cut points and its own oracle; it is a campaign in its own right and was not run.
+- **MCUboot swap-move with the 64 KB image.** Swap-move moves one sector per sector the image uses.
+  The 18,250-byte and the 65,536-byte images each fit in one 128 KB sector, so the erase count follows
+  from the measured run, but that is derived, not measured.
+- **Everything in milliseconds**, for the reason in the table: Renode counts instructions.
 
 ---
 
@@ -200,53 +262,54 @@ threat model and the non-goals, not an implementation gap.
 
 ---
 
-## 8. The MCUboot build: what it needs, and the pending decision
+## 8. The MCUboot build: how it was built and measured
 
-The measured half of M10 is blocked on sources and a toolchain that are not a side effect of this
-repo's build. `comparison/mcuboot/` holds the documented partition layout, the Kconfig fragments for
-both modes and a reproducible build script. The script refuses to invent anything: if the toolchain is
-absent it prints the install commands and exits.
+The measured half of M10 was first blocked on sources and a toolchain that are not a side effect of
+this repo's build. It was unblocked on the shared machine without sudo and without a new compiler:
+a Zephyr v3.7.0 workspace in `~/zephyrproject` with west in `~/zephyr-venv`, and the GNU Arm Embedded
+toolchain already installed (`arm-none-eabi-gcc` 13.2.1 in `/usr/bin`) in place of the Zephyr SDK.
+Using the same compiler as this bootloader also removes one variable from the size comparison. The
+Zephyr SDK was not downloaded.
 
 ### 8.1 Exact packages, sources and commands
-
-Route A, Zephyr with MCUboot as a module (the route SB-CMP-01 names). On the shared machine, with no
-sudo, west and the modules install into a virtual environment and a workspace under the user's home,
-and the GNU Arm Embedded toolchain already present (`arm-none-eabi-gcc` 13.2.1) is used instead of the
-Zephyr SDK:
 
 ```
 # 1. west into a venv (no apt needed)
 python3 -m venv ~/zephyr-venv && . ~/zephyr-venv/bin/activate && pip install west
 
-# 2. the Zephyr workspace and modules (network fetch, several hundred MB)
-west init ~/zephyrproject && cd ~/zephyrproject && west update
-west zephyr-export
+# 2. the Zephyr v3.7.0 workspace and modules (network fetch, several hundred MB)
+west init -m https://github.com/zephyrproject-rtos/zephyr --mr v3.7.0 ~/zephyrproject
+cd ~/zephyrproject && west update && west zephyr-export
 pip install -r ~/zephyrproject/zephyr/scripts/requirements.txt
 
-# 3. use the existing GNU Arm Embedded toolchain rather than the Zephyr SDK
+# 3. the existing GNU Arm Embedded toolchain rather than the Zephyr SDK
 export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb
-export GNUARMEMB_TOOLCHAIN_PATH=/usr   # arm-none-eabi-gcc is in /usr/bin
+export GNUARMEMB_TOOLCHAIN_PATH=/usr
 
-# 4. build MCUboot for the board in both modes (see comparison/mcuboot/build.sh)
+# 4. MCUboot in both modes, then the measurements (both scripts in comparison/mcuboot/)
 bash ~/embedded/secure-bootloader/comparison/mcuboot/build.sh
+bash ~/embedded/secure-bootloader/comparison/mcuboot/measure.sh
 ```
 
-If the Zephyr SDK is preferred over the GNU Arm Embedded toolchain it is a separate download (about
-1 GB for the arm-zephyr-eabi target) under `~/zephyr-sdk`; the machine's cmake package registry already
-points at `~/zephyr-sdk-1.0.1`, but that directory does not exist, so the SDK is not installed.
+`build.sh` writes `build/mcuboot/direct-xip/` and `build/mcuboot/swap-move/`, each a sysbuild of
+MCUboot (v2.1.0 as pinned by Zephyr v3.7.0) and the comparison application, with a
+`mcuboot.size.txt`. `measure.sh` builds `build/fw-measure` (this bootloader without the boot-catch
+window), signs the MCUboot images with `imgtool` and MCUboot's development Ed25519 key, signs a 64 KB
+TSN1 image with this repo's development key, and runs `comparison/mcuboot/renode/cmp_boot.robot`.
 
-Route B, a bare-metal port of MCUboot's `bootutil` with Mbed TLS: less to install, more to write, and
-open to the objection that a hand-written port is not the MCUboot that products deploy. Not recommended
-unless Route A is refused.
+### 8.2 What it took
 
-### 8.2 The decision for the coordinating session
+The build layout written before the toolchain existed did not build on first contact. What broke,
+in order, so that a reader repeating it knows what to expect:
 
-| Option | What happens here | Cost |
+| Symptom | Cause | Fix |
 |---|---|---|
-| Install Route A on the shared machine | `comparison/mcuboot/build.sh` builds both modes; HIL-20 has an ELF to flash; section 6 fills in | the largest install (several hundred MB fetch), on a machine four repos share |
-| Allow Route B (bare-metal `bootutil`) | the port is written in this repo; a SHA-512 backend chosen | more code; a weaker claim to be "MCUboot as deployed" |
-| Close M10 as the design comparison above | sections 3 to 7 are the result; SB-CMP-01 and SB-CMP-02 recorded as not met, with the reason | no install; the size, boot-time and erase claims stay unmeasured against MCUboot |
+| `dtc` syntax errors in every overlay | a stray `</content>` line at the end of 12 files in `comparison/mcuboot/` | removed |
+| devicetree: undefined node label `boot_partition` | the overlays deleted partitions that `stm32f4_disco` does not define | the overlays only add partitions; MCUboot gets its overlay through `mcuboot_EXTRA_DTC_OVERLAY_FILE`, and the application gets a second overlay choosing `slot0_partition` as its code partition |
+| Kconfig: undefined symbol `BOOT_HW_ROLLBACK_PROT` | the option does not exist in MCUboot v2.1 | swap-move uses `MCUBOOT_DOWNGRADE_PREVENTION` with the security counter; direct-XIP has none, which section 2 now states |
+| this bootloader's boot counted at about 27 million instructions | the dev build's 200 ms boot-catch busy wait | `build/fw-measure` with `TSN_BOOT_CATCH_MS=0` (a guarded default in `boot/boot_cfg.h`) |
+| the "64 KB" TSN1 image came out at 14,632 bytes | `tsnsign` trims trailing 0xFF as erased flash | the measurement pads with 0x5A |
+| the swap-move upgrade never finished, even in two hours | the FLASH_CR hook ran `sys.path.insert` on every call; MCUboot writes FLASH_CR twice per programmed byte, so the list grew without bound and every write got slower | insert the path once; the upgrade now takes about 90 seconds of wall time |
 
-The production tag (M12) lists the comparison as one of its preconditions, so the decision is on the
-path to v1.0.0. Nothing here changes a shared contract (image format, keys, UDS); the comparison
-layout in `comparison/mcuboot/` is for MCUboot only and is not the product flash map.
+The last row is the instructive one: the measurement tooling, not either bootloader, was the slow
+part, and the symptom (four erases and then apparently nothing) looked exactly like a hung bootloader.

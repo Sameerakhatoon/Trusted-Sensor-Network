@@ -1,28 +1,41 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # MCUboot comparison results (SB-CMP-02)
 
-Status: **pending build**. No MCUboot build exists yet (see `README.md` and `docs/comparison.md`
-section 8). Every MCUboot cell below is filled in by HIL-20 after `build.sh` runs on a machine with the
-toolchain and the build is flashed on the bench. No number is estimated here.
+Status: **measured**, in Renode and from the ELFs. MCUboot v2.1.0 from Zephyr v3.7.0,
+both bootloaders compiled with arm-none-eabi-gcc 13.2.1 at `-Os`. `docs/comparison.md` section 6 has
+the same table with the reasoning behind each row; this file is the short form.
 
-This bootloader's own figures are from `docs/perf.md` and are repeated here so the table is complete on
-one side; they are measured, not placeholders.
+Sources: sizes from `arm-none-eabi-size` (`build/mcuboot/<mode>/mcuboot.size.txt`); boot and erase
+figures from `measure.sh`, which runs `renode/cmp_boot.robot` and writes
+`build/mcuboot/renode/results.txt` and `build/mcuboot/renode/sm_upgrade.flash`. Boot figures are
+instructions from the bootloader's `Reset_Handler` to the application's entry.
 
 | Quantity | This bootloader | MCUboot direct-XIP | MCUboot swap-move |
 |---|---|---|---|
-| Bootloader flash `.text + .data` | 30,252 bytes (fw-prod) | pending build | pending build |
-| Bootloader RAM | stack high-water 3,368 bytes (Renode) | pending build | pending build |
-| Reset to app first instruction (PE10 edge) | pending HIL-04, LA-01 | pending build | pending build |
-| Verify a 64 KB image | pending hardware | pending build | pending build |
-| Update time, 64 KB over UART 115,200 | pending HIL-06 | pending build | pending build |
-| Sector erases per update | three 128 KB erases | pending build | pending build |
-| FI-03 debugger-reset sweep | pending hardware | pending build | pending build |
-| FI-02 style power cut per flash op | zero FAIL in Renode (FI-02) | pending build | pending build |
+| Bootloader flash `.text + .data` | 30,252 bytes (fw-prod) | 35,334 bytes | 39,670 bytes |
+| Bootloader RAM reserved, stacks included | 14,148 bytes | 14,741 bytes | 17,805 bytes |
+| Boot, small image (first / second boot) | 7,124,329 / 7,487,349 | 2,785,467 / 2,784,633 | 2,812,304 / 2,812,304 |
+| Boot, 64 KB image (first boot) | 10,502,812 | 6,400,934 | not run (same verify path) |
+| Verify cost per image byte (derived) | 65 instructions | 76 instructions | as direct-XIP |
+| Sector erases per update | three 128 KB, at install, none at boot | none by the bootloader | five 128 KB at boot (sectors 8, 11, 6, 5, 9) |
+| Boot that applies an update | an ordinary boot | an ordinary boot | 120,721,397 instructions |
+| Boot time in ms on silicon | pending hardware (HIL-04, LA-01) | pending hardware (HIL-20) | pending hardware (HIL-20) |
+| Update time, 64 KB over UART 115,200 | pending hardware (HIL-06) | pending hardware (HIL-20) | pending hardware (HIL-20) |
+| FI-03 debugger-reset sweep | pending hardware | pending hardware | pending hardware |
+| Power cut at every flash op of an update | zero FAIL in Renode (FI-02, FI-05) | not run | not run |
 
-## How these cells get filled
+"Pending hardware" cells need silicon for both bootloaders alike: Renode counts instructions with no
+flash wait states, has no real UART timing, and cannot reset through a debugger. HIL-20 measures them
+on the bench (`TSN_HIL=1 pytest test/hil/test_hil_protect.py -k hil20`). The two "not run" cells are a
+power-cut campaign for MCUboot's swap status, which would need its own cut points and oracle.
 
-1. Run `comparison/mcuboot/build.sh` on a machine with west, a Zephyr workspace and a toolchain. It
-   writes `build/mcuboot/<mode>/mcuboot/zephyr/zephyr.elf` and a `.size.txt` for the size rows.
-2. On the bench, run `TSN_HIL=1 pytest test/hil/test_hil_protect.py -k hil20`. HIL-20 flashes each
-   build, measures boot and update timing as HIL-04 and LA-01 do, and runs the FI sweeps as FI-02 and
-   FI-03 do, then writes the numbers here and into `docs/comparison.md` section 6.
+## Reproducing
+
+```
+. ~/zephyr-venv/bin/activate
+bash comparison/mcuboot/build.sh      # both MCUboot modes into build/mcuboot/
+bash comparison/mcuboot/measure.sh    # build/fw-measure, image signing, cmp_boot.robot (about 3 minutes)
+```
+
+Our boot counts move by a few thousand instructions between runs (under 0.1 percent); MCUboot's are
+identical from run to run.

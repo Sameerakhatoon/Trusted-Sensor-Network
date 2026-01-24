@@ -26,7 +26,7 @@ verified on the host and in Renode; the hardware tests are written and skipped a
 | M7 fault injection (FI-02, 76 of 76 cuts) | done | pending hardware (FI-03, FI-04) |
 | M8 recovery, golden image, measured boot (EM-09, EM-10, FI-05) | done | pending hardware (HIL-16) |
 | M9 protection and hardening (EM-14, CI-07) | done | pending hardware (HIL-12 to HIL-15, HIL-17) |
-| M10 MCUboot comparison | blocked: needs Zephyr or the MCUboot sources | pending hardware (HIL-20) |
+| M10 MCUboot comparison | done: MCUboot built in both modes, sizes, boot instructions and erases measured (`docs/comparison.md`) | pending hardware (HIL-20) |
 | M11 end to end with the gateway and the application (EM-15) | done | pending hardware (HIL-08) |
 | M12 production profile and release (CI-02, CI-04, CI-08, CI-09, CI-13) | done for v0.2.x | pending hardware (HIL-19), key ceremony |
 
