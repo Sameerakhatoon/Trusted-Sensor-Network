@@ -22,8 +22,12 @@
 #define TSN_BOOT_CATCH_MS 0u /* SB-BOOT-09: no catch window */
 #define TSN_USE_OTP       1  /* OTP floors (SB-CTR-05) */
 #else
-#define TSN_PRODUCTION    0
+#define TSN_PRODUCTION 0
+/* The M10 measurement build (comparison/mcuboot/measure.sh) sets 0 so that
+ * the boot-time comparison does not count the catch window's busy wait. */
+#ifndef TSN_BOOT_CATCH_MS
 #define TSN_BOOT_CATCH_MS 200u
+#endif
 #define TSN_USE_OTP       0 /* SB-CTR-07: never write OTP */
 #endif
 

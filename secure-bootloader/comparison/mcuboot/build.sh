@@ -20,11 +20,12 @@ die() { echo "ERROR: $*" >&2; exit 2; }
 
 if ! command -v west >/dev/null 2>&1; then
 	cat >&2 <<'EOF'
-west is not installed. The MCUboot comparison build is blocked (docs/comparison.md section 8).
-To install (no sudo needed):
+west is not on PATH (activate ~/zephyr-venv). See docs/comparison.md section 8.
+To install (no sudo needed; the measured build used Zephyr v3.7.0, MCUboot v2.1.0):
 
   python3 -m venv ~/zephyr-venv && . ~/zephyr-venv/bin/activate && pip install west
-  west init ~/zephyrproject && cd ~/zephyrproject && west update && west zephyr-export
+  west init -m https://github.com/zephyrproject-rtos/zephyr --mr v3.7.0 ~/zephyrproject
+  cd ~/zephyrproject && west update && west zephyr-export
   pip install -r ~/zephyrproject/zephyr/scripts/requirements.txt
   export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb GNUARMEMB_TOOLCHAIN_PATH=/usr
 
