@@ -28,7 +28,7 @@
 #ifndef TSN_BOOT_CATCH_MS
 #define TSN_BOOT_CATCH_MS 200u
 #endif
-#define TSN_USE_OTP       0 /* SB-CTR-07: never write OTP */
+#define TSN_USE_OTP 0 /* SB-CTR-07: never write OTP */
 #endif
 
 #define TSN_PROG_MAGIC       0x50524F47u /* "PROG" in RTC_BKP0R (SB-BOOT-08) */
