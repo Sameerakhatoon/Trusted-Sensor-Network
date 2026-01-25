@@ -13,7 +13,7 @@
 
 #define TSN_BL_VERSION_MAJOR 0u
 #define TSN_BL_VERSION_MINOR 2u
-#define TSN_BL_VERSION_PATCH 3u
+#define TSN_BL_VERSION_PATCH 4u
 #define TSN_BL_VERSION                                                                             \
     ((TSN_BL_VERSION_MAJOR << 24) | (TSN_BL_VERSION_MINOR << 16) | TSN_BL_VERSION_PATCH)
 

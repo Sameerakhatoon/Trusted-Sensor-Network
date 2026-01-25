@@ -46,7 +46,7 @@ EM-07 Full Update Over UART
 EM-11 Every DID Read And Parsed
     Node In Recovery With A
     ${v}=    Read Did    F180
-    Should Start With    ${v}    54534E424C20302E322E33
+    Should Start With    ${v}    54534E424C20302E322E34
     ${v}=    Read Did    F181
     Should Be Equal    ${v}    01000000
     ${v}=    Read Did    F186

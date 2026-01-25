@@ -6,6 +6,49 @@ is separate (currently 1).
 
 ## [Unreleased]
 
+## [0.2.4]
+
+M10 measured: MCUboot built for the board in both modes and compared with this bootloader in Renode.
+No change to the firmware's behaviour in any shipped profile, the image format, the boot state record
+or the UDS contract.
+
+### Added
+
+- comparison/mcuboot/measure.sh and comparison/mcuboot/renode/cmp_boot.robot: both bootloaders
+  measured the same way in Renode, as instructions from the bootloader's Reset_Handler to the
+  application's entry on two boots with a small and a 64 KB image, plus the sector erases of a
+  swap-move upgrade counted at the flash controller.
+- docs/comparison.md section 6 and comparison/mcuboot/results.md filled in. MCUboot v2.1.0 (Zephyr
+  v3.7.0, same arm-none-eabi-gcc 13.2.1): 35,334 bytes direct-XIP and 39,670 swap-move against
+  30,252 here; 2.79 million boot instructions for a small image against 7.12 million here, the gap
+  being measured boot of the first stage and the certificate's second Ed25519 check; five 128 KB
+  erases for a swap-move upgrade against three here. Silicon timing stays pending hardware (HIL-20).
+- docs/toolchain.md and one pinned requirements.txt for the Python environment.
+
+### Changed
+
+- `TSN_BOOT_CATCH_MS` in boot/boot_cfg.h is a guarded default (200 ms) so the measurement build can
+  compile the dev boot-catch window out; every shipped profile keeps the value it had.
+- First-party C reformatted with the repository clang-format, one pinned clang-format check for CI and
+  the release check.
+- scripts/fuzz.sh and the FI-01 runner write under build/, not over tracked evidence.
+- README: M10 is done; the M10 rows of docs/comparison.md describe the measured build and the setup.
+
+### Fixed
+
+- comparison/mcuboot: a stray trailing line in 12 files broke dtc; the overlays deleted partitions the
+  board does not define; the direct-XIP fragment named a Kconfig option MCUboot v2.1 does not have
+  (it has no downgrade prevention in that mode; swap-move now enables it with the security counter).
+- The release check takes each step's status from the command, not from the pipe's tail; it creates
+  build/renode before writing the summary; its executable bit is restored.
+- CI checks out repo 1 and builds the signing venv for the firmware jobs and runs them with the venv's
+  Python.
+
+### Verified
+
+- EM-08 over vcan1 (it had been skipped while vcan was down): PASS, 55.16 s.
+- The full release check for 0.2.4: build/release-check-0.2.4.log.
+
 ## [0.2.3]
 
 The four repository gaps the guide found, closed. No change to the firmware's behaviour, the image

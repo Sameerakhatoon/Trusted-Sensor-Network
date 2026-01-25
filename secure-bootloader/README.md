@@ -10,7 +10,7 @@ It is repo 2 of four: [stm32-bare-metal](../stm32-bare-metal) (drivers and start
 which links `lib/bootstate`) and [linux-bsp-beaglebone](../linux-bsp-beaglebone) (the gateway,
 which verifies TSN1 images and drives the UDS update).
 
-**Status (v0.2.3):** the emulator phase is complete. Every milestone that can run without a board is
+**Status (v0.2.4):** the emulator phase is complete. Every milestone that can run without a board is
 verified on the host and in Renode; the hardware tests are written and skipped as "pending hardware".
 `scripts/release-check.sh` runs every check below before a tag.
 
