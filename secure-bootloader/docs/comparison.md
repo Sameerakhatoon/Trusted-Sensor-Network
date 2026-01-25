@@ -3,13 +3,13 @@
 Status of the two halves of M10:
 
 1. The written comparison and the standards mappings (this document, sections 2 to 7) are complete.
-   They are grounded in MCUboot's own design documentation and in this repository's ADRs,
-   requirements and measured figures. No number from MCUboot is invented here.
+ They are grounded in MCUboot's own design documentation and in this repository's ADRs,
+ requirements and measured figures. No number from MCUboot is invented here.
 2. The measured MCUboot build (SB-CMP-01, SB-CMP-02) is **built and measured** in both modes.
-   MCUboot v2.1.0 comes from a Zephyr v3.7.0 workspace (sysbuild, board `stm32f4_disco`, Ed25519)
-   compiled with the same arm-none-eabi-gcc 13.2.1 as this bootloader; `comparison/mcuboot/build.sh`
-   builds it and `comparison/mcuboot/measure.sh` measures both bootloaders the same way in Renode.
-   Section 6 holds the numbers, each with its source; section 8 says how they were produced.
+ MCUboot v2.1.0 comes from a Zephyr v3.7.0 workspace (sysbuild, board `stm32f4_disco`, Ed25519)
+ compiled with the same arm-none-eabi-gcc 13.2.1 as this bootloader; `comparison/mcuboot/build.sh`
+ builds it and `comparison/mcuboot/measure.sh` measures both bootloaders the same way in Renode.
+ Section 6 holds the numbers, each with its source; section 8 says how they were produced.
 
 What is still open is what needs silicon for both bootloaders alike: boot time in milliseconds with
 flash wait states, update time over a real UART, and the FI-03 debugger-reset sweep (HIL-20). Those
@@ -38,7 +38,7 @@ Measured for both, on the board (HIL-20) and, where it is meaningful, in Renode:
 3. Time to verify a 64 KB image.
 4. Time and number of sector erases per update of a 64 KB image over UART at 115,200 baud.
 5. Behaviour under a power cut at every flash operation of an update (FI-02 style), and the outcome
-   of the FI-03 debugger-reset sweep.
+ of the FI-03 debugger-reset sweep.
 
 Item 1 is measured from the ELFs. Items 2 and 3 are measured in Renode as instruction counts for both
 bootloaders (section 6.1 says why that is the fair Renode quantity); their silicon timing is HIL-20's.
@@ -72,28 +72,28 @@ Three rows made predictions that the measurement then tested. The predictions ar
 before the build; the outcome follows each one.
 
 1. **Erases per update.** ADR-01 fixes this design at three 128 KB erases, the minimum for the slot
-   layout, and the FI-05 trace of a real recovery update shows exactly three (`FLASH_CR` values
-   `0x00010242`, `0x0001024a`, `0x00010252`, sectors 8 to 10). MCUboot in swap-using-move erases the
-   primary twice and the secondary once per swap [1], so the erase count is where swap mode should
-   diverge; in direct-xip mode the two designs erase the same slot sectors and the difference moves
-   to the metadata (slot trailers against a separate log, ADR-08).
-   **Outcome:** swap-move erased five 128 KB sectors for one upgrade (sectors 8, 11, 6, 5, 9 in that
-   order), against this design's three. MCUboot's direct-XIP bootloader erased nothing at boot; the
-   erases of the secondary slot belong to whatever writes it.
+ layout, and the FI-05 trace of a real recovery update shows exactly three (`FLASH_CR` values
+ `0x00010242`, `0x0001024a`, `0x00010252`, sectors 8 to 10). MCUboot in swap-using-move erases the
+ primary twice and the secondary once per swap [1], so the erase count is where swap mode should
+ diverge; in direct-xip mode the two designs erase the same slot sectors and the difference moves
+ to the metadata (slot trailers against a separate log, ADR-08).
+ **Outcome:** swap-move erased five 128 KB sectors for one upgrade (sectors 8, 11, 6, 5, 9 in that
+ order), against this design's three. MCUboot's direct-XIP bootloader erased nothing at boot; the
+ erases of the secondary slot belong to whatever writes it.
 2. **Boot time.** Both verify an Ed25519 signature over a hash at boot (MCUboot: SHA-512 for the
-   Ed25519 check), so the dominant cost is the same work. Any difference has to be explained by
-   something specific: this design does a second Ed25519 check for the key certificate (ADR-06), and
-   MCUboot's figure depends on its configuration.
-   **Outcome:** MCUboot boots in fewer instructions (2.79 million against 7.12 million for a small
-   image), and the gap is explained by two things this design does on purpose: it hashes the 32 KB
-   first stage for measured boot on every boot, and it checks two Ed25519 signatures (certificate and
-   image) where MCUboot checks one. Per byte of image, this design's hash is cheaper (65 instructions
-   against 76). Section 6.2 works through it.
+ Ed25519 check), so the dominant cost is the same work. Any difference has to be explained by
+ something specific: this design does a second Ed25519 check for the key certificate (ADR-06), and
+ MCUboot's figure depends on its configuration.
+ **Outcome:** MCUboot boots in fewer instructions (2.79 million against 7.12 million for a small
+ image), and the gap is explained by two things this design does on purpose: it hashes the 32 KB
+ first stage for measured boot on every boot, and it checks two Ed25519 signatures (certificate and
+ image) where MCUboot checks one. Per byte of image, this design's hash is cheaper (65 instructions
+ against 76). Section 6.2 works through it.
 3. **Size.** This design's budget is tight by requirement (SB-SIZE-01, 30,720 bytes). MCUboot with
-   Ed25519 has been reported at about 39 to 40 KB on an nRF52840 [17]; that is a different SoC and
-   configuration, cited only to show the order of magnitude, not used as a result for this board.
-   **Outcome:** on this board MCUboot is 35,334 bytes in direct-XIP and 39,670 in swap-move, so the
-   reported order of magnitude holds; neither fits this design's 32 KB first stage.
+ Ed25519 has been reported at about 39 to 40 KB on an nRF52840 [17]; that is a different SoC and
+ configuration, cited only to show the order of magnitude, not used as a result for this board.
+ **Outcome:** on this board MCUboot is 35,334 bytes in direct-XIP and 39,670 in swap-move, so the
+ reported order of magnitude holds; neither fits this design's 32 KB first stage.
 
 ---
 
@@ -175,8 +175,8 @@ On the board, both the requirement and the method ask for the MCUboot build to b
 bootloader is. Neither of this bootloader's timing tests transfers to another bootloader unchanged:
 
 - LA-01 triggers on a rising `TP_STAGE`, takes the first `TP_JUMP` edge as the jump and sums the high
-  time of `TP_VERIFY`. Those trace pins (PE8 to PE10) are driven by this bootloader's HAL; an MCUboot
-  build toggles none of them.
+ time of `TP_VERIFY`. Those trace pins (PE8 to PE10) are driven by this bootloader's HAL; an MCUboot
+ build toggles none of them.
 - HIL-04 reads DWT counts from a PERF line that only the `fw-hil` build prints.
 
 So the fair boot-time comparison is the one SB-CMP-02 already names, "boot time to the application's
@@ -197,10 +197,10 @@ here against about 1.4 million for MCUboot.
 Two choices in this design account for that, both visible in the code and both deliberate:
 
 - Measured boot hashes the 32 KB first stage on every boot (`boot/boot_main.c`, `measure_region` over
-  `TSN_BL_SIZE`). At 65 instructions per byte that is about 2.1 million instructions. MCUboot's
-  measured boot was not enabled in this build.
+ `TSN_BL_SIZE`). At 65 instructions per byte that is about 2.1 million instructions. MCUboot's
+ measured boot was not enabled in this build.
 - The chain checks two Ed25519 signatures, the key certificate and the image (ADR-06), where MCUboot
-  checks one. The remaining 2.7 million or so is consistent with one extra Ed25519 verification.
+ checks one. The remaining 2.7 million or so is consistent with one extra Ed25519 verification.
 
 The second boot costs this bootloader about 363,000 more instructions than the first (not broken
 down further here; the second boot reads the records the first one wrote); MCUboot's two boots are
@@ -210,11 +210,11 @@ within 1,000 instructions of each other. As a lower bound only, at 168 MHz and o
 ### 6.3 What was not measured, and why
 
 - **MCUboot under power cuts.** This bootloader's FI-02 and FI-05 campaigns use hooks built around its
-  own log records. An equivalent campaign for MCUboot's swap status in the slot trailers needs its
-  own cut points and its own oracle; it is a campaign in its own right and was not run.
+ own log records. An equivalent campaign for MCUboot's swap status in the slot trailers needs its
+ own cut points and its own oracle; it is a campaign in its own right and was not run.
 - **MCUboot swap-move with the 64 KB image.** Swap-move moves one sector per sector the image uses.
-  The 18,250-byte and the 65,536-byte images each fit in one 128 KB sector, so the erase count follows
-  from the measured run, but that is derived, not measured.
+ The 18,250-byte and the 65,536-byte images each fit in one 128 KB sector, so the erase count follows
+ from the measured run, but that is derived, not measured.
 - **Everything in milliseconds**, for the reason in the table: Renode counts instructions.
 
 ---

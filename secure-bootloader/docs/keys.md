@@ -15,9 +15,9 @@ Rules the verifier enforces (`lib/image/keycert.c`, `verify.c`):
 - its usage covers the image type (APP for slots, GOLDEN for S11) or, for SecurityAccess, DIAG;
 - its serial is at least the key serial floor;
 - a DEV certificate is refused by a production build, and the image header's DEV flag must match the
-  certificate's;
+ certificate's;
 - the public key is canonical and not of small order (`ed25519_port.c`); `tsnsign cert` also refuses keys
-  that are not of prime order.
+ that are not of prime order.
 
 Floors (key serial, root revocation mask, security counters) move only when a trial is committed, and in
 production are mirrored in OTP so that erasing the boot state store cannot lower them.

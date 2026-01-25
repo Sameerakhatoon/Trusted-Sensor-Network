@@ -21,10 +21,10 @@ which pulls 0.7 KB of libgcc. None of those features matter in a single-threaded
 
 ## Options
 1. Grow the bootloader into S2 (ADR-04 fallback step 3): changes the shared flash layout of all four
-   repos; not this repo's decision alone.
+ repos; not this repo's decision alone.
 2. Drop features (golden image, measured boot, CAN): breaks requirements.
 3. Keep repo 1's register layer (`bm_regs.h`), GPIO and system helpers, startup code and linker
-   template, and write lean bootloader-only equivalents of the clock, flash and UART code.
+ template, and write lean bootloader-only equivalents of the clock, flash and UART code.
 
 ## Decision
 Option 3. `hal/hal_clock.c` (the same 168 MHz tree, no 64-bit math), `hal/hal_flash.c` (x32 erase and
@@ -36,12 +36,12 @@ that its 1 KB `.ramfunc` reservation is set to zero (no RAM functions remain).
 
 ## Consequences
 - Measured result: dev 31,312 bytes (fits S0 + S1), prod without the UART link 30,272 bytes (448
-  bytes under the gate), later 30,2xx after small table-driven cuts.
+ bytes under the gate), later 30,2xx after small table-driven cuts.
 - Repo 1 remains the source of truth for registers and startup; the test images and repo 3 use
-  repo 1's full drivers.
+ repo 1's full drivers.
 - SB-UART-04 (circular DMA reception) is met in purpose, not in letter: the interrupt ring loses no
-  byte while hashing at 115200; HIL-06 re-measures 921600 on the board.
+ byte while hashing at 115200; HIL-06 re-measures 921600 on the board.
 - The margin is thin; any growth must come with a measured saving, and CI-04 fails the build
-  otherwise.
+ otherwise.
 - Reported to the coordinator: repo 1's flash driver has no TP_FLASHOP operation hook, and its
-  bm_diag does not build at `-Os` (an array-bounds warning treated as an error).
+ bm_diag does not build at `-Os` (an array-bounds warning treated as an error).

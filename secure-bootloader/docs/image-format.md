@@ -96,19 +96,19 @@ Run in this order; the first failure decides the reason code (spec s6.8.4). The 
 
 1. Header checks (section 2), then both TLV areas (section 3).
 2. HW_ID: board equal, device revision within [min, max], flash KB equal to the flash size register
-   (`0x1FFF7A22`) (HW_ID).
+ (`0x1FFF7A22`) (HW_ID).
 3. Security counter at least the floor: the application floor for type 1, the golden floor for
-   type 2. Equal is accepted (COUNTER_LOW).
+ type 2. Equal is accepted (COUNTER_LOW).
 4. Vectors: initial MSP in `(0x20000000, 0x2001F800]` (SRAM below the boot share) or in
-   `(0x10000000, 0x10010000]` (CCM, where repo 1's template and repo 3 put the main stack), and
-   8-byte aligned; reset vector with bit 0 set
-   and its address inside `[load_addr, load_addr + payload_size)` (VECTOR).
+ `(0x10000000, 0x10010000]` (CCM, where repo 1's template and repo 3 put the main stack), and
+ 8-byte aligned; reset vector with bit 0 set
+ and its address inside `[load_addr, load_addr + payload_size)` (VECTOR).
 5. Recompute SHA-256 over slot base to the end of the protected area and compare with SHA256 (HASH).
 6. Certificate: format (CERT_FORMAT); header `DEV_SIGNED` equal to the DEV flag (CERT_FORMAT);
-   REVOKE_ROOTS bits below `root_index` (TLV_FORMAT); certificate board (HW_ID); root not revoked
-   (ROOT_REVOKED); usage includes APP or GOLDEN as the image type needs (KEY_USAGE); serial at least
-   the key serial floor (KEY_REVOKED); no DEV flag in a production build (DEV_KEY); root signature
-   (CERT_SIG).
+ REVOKE_ROOTS bits below `root_index` (TLV_FORMAT); certificate board (HW_ID); root not revoked
+ (ROOT_REVOKED); usage includes APP or GOLDEN as the image type needs (KEY_USAGE); serial at least
+ the key serial floor (KEY_REVOKED); no DEV flag in a production build (DEV_KEY); root signature
+ (CERT_SIG).
 7. Image signature with the certified key over `"TSN1-IMG" || digest` (IMG_SIG).
 8. At install only: every byte after the unprotected area to the end of the slot is `0xFF` (TAIL).
 

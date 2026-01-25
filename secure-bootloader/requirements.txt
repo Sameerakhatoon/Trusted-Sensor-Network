@@ -3,7 +3,7 @@
 # (tsnsign signs every test image), scripts/py-test.sh, scripts/renode-test.sh,
 # scripts/release-check.sh and every CI job that runs Python. The versions are
 # the set tested on the development machine (docs/toolchain.md).
-#   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+# python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 # tsnsign and the CI checks (ci-symbols.sh, size, FIH, SBOM)
 cryptography==50.0.2

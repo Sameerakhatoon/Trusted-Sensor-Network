@@ -92,9 +92,9 @@ through CMake `FetchContent` at a pinned commit, set in `firmware/CMakeLists.txt
 
 - `TSN_BM_COMMIT = v0.9.3` (tag `v0.9.3`).
 - `TSN_BM_GIT` defaults to `file://$HOME/embedded/stm32-bare-metal`, the sibling
-  checkout on the development machine. It can be overridden by the `TSN_BM_GIT`
-  environment variable (CI sets it to a workspace checkout) or by
-  `-DTSN_BM_GIT=...` at configure time; the pinned commit does not change.
+ checkout on the development machine. It can be overridden by the `TSN_BM_GIT`
+ environment variable (CI sets it to a workspace checkout) or by
+ `-DTSN_BM_GIT=...` at configure time; the pinned commit does not change.
 
 Repo 1 has later tags (`v0.9.4` and on); this repository stays on `v0.9.3`
 until the pin is moved deliberately, because each move has changed the

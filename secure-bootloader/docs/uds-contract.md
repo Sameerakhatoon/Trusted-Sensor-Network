@@ -56,18 +56,18 @@ before any field is read (NRC 0x13). Any SID not listed: NRC 0x11.
 
 Rules:
 - Sessions: 0x31, 0x34, 0x36, 0x37 only in the programming session (NRC 0x7F otherwise, or 0x31
-  for an unknown routine).
+ for an unknown routine).
 - eraseMemory and RequestDownload target exactly a slot: address = slot base, size = slot size
-  for erase; size at most the slot size for download. The golden slot needs SecurityAccess when
-  that option is built in, and a GOLDEN-usage certificate (checked at 0xFF01).
+ for erase; size at most the slot size for download. The golden slot needs SecurityAccess when
+ that option is built in, and a GOLDEN-usage certificate (checked at 0xFF01).
 - eraseMemory refuses (0x22) the active CONFIRMED slot unless the other slot holds a verified
-  CONFIRMED image; then the active slot moves to the other one first.
+ CONFIRMED image; then the active slot moves to the other one first.
 - TransferData: first block counter 0x01, wrapping 0xFF to 0x00; a repeat of the previous counter
-  is acknowledged again without programming; any other counter is 0x73.
+ is acknowledged again without programming; any other counter is 0x73.
 - Before any erase or program the node checks VDD (VREFINT) and refuses with 0x93 below 2.8 V.
 - With `TSN_SECURITY_ACCESS=ON`, routine 0xFF00 and service 0x34 also need level 0x01 unlocked
-  (0x33). The key is the tester's DIAG certificate (112 bytes) followed by an Ed25519 signature by
-  that key over `"TSN1-SA" || UID (12 bytes) || seed (16 bytes)`.
+ (0x33). The key is the tester's DIAG certificate (112 bytes) followed by an Ed25519 signature by
+ that key over `"TSN1-SA" || UID (12 bytes) || seed (16 bytes)`.
 
 ## 4. Data identifiers
 

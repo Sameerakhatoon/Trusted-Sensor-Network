@@ -51,13 +51,13 @@ Release history is in [CHANGELOG.md](CHANGELOG.md).
 ## Contracts for the other repos
 
 - [docs/image-format.md](docs/image-format.md): the TSN1 format, the verification algorithm, the
-  linker contract, the boot state and CONFIG records, the boot share.
+ linker contract, the boot state and CONFIG records, the boot share.
 - [docs/uds-contract.md](docs/uds-contract.md): addressing, timing, every service and NRC, the DIDs,
-  the update sequence.
+ the update sequence.
 - `lib/bootstate/bootstate.h`: `bs_init`, `bs_read`, `bs_mark_empty`, `bs_mark_pending` (the trial
-  request), `bs_confirm_current`, `bs_get_config`, `bs_node_index`, `bs_set_node_number`.
+ request), `bs_confirm_current`, `bs_get_config`, `bs_node_index`, `bs_set_node_number`.
 - `tools/tsnsign`: `tsnsign verify` is the reference for the gateway's own check; `fmt.py` can be
-  imported.
+ imported.
 
 Consume `lib/` from CMake with `add_subdirectory(<this repo>/lib)` and link `tsn::bootstate` or
 `tsn::image`; pin a tag (`v0.1.0` or later).
@@ -104,13 +104,13 @@ PYTHONPATH=tools/tsnsign python3 -m tsnsign sign --key keys/dev/dev-image-k1.pem
 ## Safety warnings
 
 - **RDP Level 2 is irreversible** (RM0090 s3.7.3): the chip can never be debugged again and its
-  option bytes are frozen. It is applied only to a dedicated burn board at milestone M12.
-  See [docs/dev-policy-rdp.md](docs/dev-policy-rdp.md).
+ option bytes are frozen. It is applied only to a dedicated burn board at milestone M12.
+ See [docs/dev-policy-rdp.md](docs/dev-policy-rdp.md).
 - **OTP cannot be erased.** The development board never writes OTP except the ledger-tracked test
-  block 15 in HIL-17. Dev builds contain no OTP write code at all.
+ block 15 in HIL-17. Dev builds contain no OTP write code at all.
 - **WRP blocks mass erase.** Clear write protection before any RDP regression or mass erase.
 - The keys in `keys/dev` are public. Never ship an image signed with them; production builds
-  refuse them.
+ refuse them.
 
 ## Licence
 

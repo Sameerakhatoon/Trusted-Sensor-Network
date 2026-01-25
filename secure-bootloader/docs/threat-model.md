@@ -79,9 +79,9 @@ next boot's verification.
 ## 5. Out of scope
 
 1. Physical glitching, decapsulation, UV and side channels (AT-7). Published work glitches the RDP
-   check on STM32 parts (SEC Consult's SECGlitcher series; a CanSecWest 2024 talk on an RDP2 to RDP1
-   to RDP0 chain; Fraunhofer AISEC on STM32F parts). This project claims neither resistance nor a
-   general RDP2 break on the F4.
+ check on STM32 parts (SEC Consult's SECGlitcher series; a CanSecWest 2024 talk on an RDP2 to RDP1
+ to RDP0 chain; Fraunhofer AISEC on STM32F parts). This project claims neither resistance nor a
+ general RDP2 break on the F4.
 2. Firmware confidentiality (NG-2).
 3. Bus flooding (TH-19).
 4. Bugs in the immutable stage itself, beyond the testing in the verification plan.
@@ -98,8 +98,8 @@ next boot's verification.
 1. No TrustZone or SAU: TF-M targets Armv8-M (M23, M33, M55) and is not an option on this part.
 2. No PCROP on the F405/407 (RM0090 s3.7.5: F42x and F43x only); AN4701 does not apply.
 3. WRP and RDP can be changed by any code from flash at RDP0 or RDP1, because the option keys are
-   public (OPTKEY1 0x08192A3B, OPTKEY2 0x4C5D6E7F, RM0090 s3.9.4). Only RDP2 freezes them.
+ public (OPTKEY1 0x08192A3B, OPTKEY2 0x4C5D6E7F, RM0090 s3.9.4). Only RDP2 freezes them.
 4. No ECC on the main flash array: marginal bits after an interrupted program are not reported.
 5. No isolated key storage: any device key in flash or OTP is readable by the application.
 6. `DBGMCU_IDCODE` can read as zero without a debugger (check ES0182); the hardware ID uses the
-   flash size register instead.
+ flash size register instead.

@@ -19,27 +19,27 @@ option(TSN_FUZZ "Host: build libFuzzer targets (clang)" OFF)
 set(TSN_BS_RECORDS_PER_SECTOR "255" CACHE STRING "Records per metadata sector (EM-05 uses 4)")
 
 if(NOT TSN_PROFILE MATCHES "^(dev|prod)$")
-  message(FATAL_ERROR "TSN_PROFILE must be dev or prod")
+ message(FATAL_ERROR "TSN_PROFILE must be dev or prod")
 endif()
 
 include(cmake/warnings.cmake)
 
 if(CMAKE_CROSSCOMPILING)
-  # CI-08 reproducible builds: the GNU build ID that repo 1's linker script
-  # keeps in flash is a hash over the whole ELF, debug information included,
-  # so the source and build directories must not appear in it. Without the
-  # maps, two clean builds in different directories differed in exactly the
-  # 20 build-ID bytes after the vector table.
-  add_compile_options(-ffile-prefix-map=${CMAKE_SOURCE_DIR}=. -ffile-prefix-map=${CMAKE_BINARY_DIR}=build)
+ # CI-08 reproducible builds: the GNU build ID that repo 1's linker script
+ # keeps in flash is a hash over the whole ELF, debug information included,
+ # so the source and build directories must not appear in it. Without the
+ # maps, two clean builds in different directories differed in exactly the
+ # 20 build-ID bytes after the vector table.
+ add_compile_options(-ffile-prefix-map=${CMAKE_SOURCE_DIR}=. -ffile-prefix-map=${CMAKE_BINARY_DIR}=build)
 endif()
 
 add_subdirectory(lib)
 add_subdirectory(boot)
 
 if(CMAKE_CROSSCOMPILING)
-  enable_language(ASM)
-  add_subdirectory(firmware)
+ enable_language(ASM)
+ add_subdirectory(firmware)
 else()
-  enable_testing()
-  add_subdirectory(test)
+ enable_testing()
+ add_subdirectory(test)
 endif()

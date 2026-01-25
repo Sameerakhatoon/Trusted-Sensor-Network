@@ -16,4 +16,4 @@ with SHA256SUMS; our own numbers replace the published ones at M3h (HIL-04).
 1. Build production without the UART transport (`TSN_UART_TRANSPORT=OFF`).
 2. `-Os` and `--gc-sections` to drop X25519 and BLAKE2b objects.
 3. Last resort: grow into S2 and move the metadata, which changes the shared layout and must be
-   raised with every repo first.
+ raised with every repo first.
