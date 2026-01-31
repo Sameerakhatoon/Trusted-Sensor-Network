@@ -1,0 +1,18 @@
+# file slot reason app_floor golden_floor key_serial_floor mask production
+valid_a.tsn A 0 0 0 0 0 0
+valid_b.tsn B 0 0 0 0 0 0
+valid_golden.tsn golden 0 0 0 0 0 0
+valid_r1_chain.tsn A 0 0 0 0 0 0
+a_in_slot_b.tsn B 3 0 0 0 0 0
+counter_low.tsn A 9 6 0 0 0 0
+counter_equal.tsn A 0 5 0 0 0 0
+dev_in_prod.tsn A 16 0 0 0 0 1
+root0_revoked.tsn A 13 0 0 0 1 0
+key_serial_floor.tsn A 15 0 0 2 0 0
+payload_bitflip.tsn A 11 0 0 0 0 0
+signature_bitflip.tsn A 18 0 0 0 0 0
+bad_magic.tsn A 1 0 0 0 0 0
+tail_garbage.tsn A 19 0 0 0 0 0
+golden_app_only_key.tsn golden 14 0 0 0 0 0
+msp_in_boot_share.tsn A 10 0 0 0 0 0
+diag_key_on_app.tsn A 14 0 0 0 0 0

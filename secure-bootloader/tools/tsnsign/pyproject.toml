@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tsnsign"
+version = "0.1.0"
+description = "Signing tool for TSN1 images of the trusted sensor network secure bootloader"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.11"
+dependencies = ["cryptography>=41", "click>=8", "pyelftools>=0.29"]
+
+[project.optional-dependencies]
+pkcs11 = ["PyKCS11>=1.5"]
+test = ["pytest", "hypothesis"]
+
+[project.scripts]
+tsnsign = "tsnsign.cli:run"
+
+[tool.setuptools]
+packages = ["tsnsign"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+ignore_missing_imports = true

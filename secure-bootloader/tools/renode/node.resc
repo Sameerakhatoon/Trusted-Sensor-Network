@@ -1,0 +1,17 @@
+:name: secure-bootloader node
+:description: STM32F407 Discovery running the bootloader with signed test images (manual runs and debugging)
+
+$root?=@/home/sameera/embedded/secure-bootloader
+$fw?=$root/build/fw-dev/firmware
+$bm?=$root/build/fw-dev/_deps/stm32_bare_metal-src
+
+mach create "node"
+machine LoadPlatformDescription $bm/tests/renode/bm-overlay.repl
+sysbus Unregister sysbus.rom1
+machine LoadPlatformDescriptionFromString "sysmem: Python.PythonPeripheral @ sysbus 0x1FFF7800 { size: 0x240; initable: true; filename: \"/home/sameera/embedded/secure-bootloader/tools/renode/sysmem.py\" }"
+machine LoadPlatformDescriptionFromString "adc1: Python.PythonPeripheral @ sysbus 0x40012000 { size: 0x400; initable: true; filename: \"/home/sameera/embedded/secure-bootloader/tools/renode/adc_stub.py\" }"
+include $bm/tests/renode/models/bm_models.resc
+sysbus LoadELF $fw/bootloader.elf
+cpu VectorTableOffset 0x08000000
+sysbus LoadBinary $fw/app_v1_A.tsn 0x08020000
+sysbus LoadBinary $fw/golden.tsn 0x080E0000

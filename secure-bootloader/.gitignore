@@ -1,0 +1,29 @@
+build/
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+*.egg-info/
+/test/fuzz/corpus-*/
+/test/fuzz/crash-*
+/test/fuzz/*.log
+/tools/tsnsign/dist/
+signing-log.jsonl
+fuzz-*.log
+robot_output.xml
+log.html
+report.html
+/logs/
+results-*.xml
+# Private keys and passphrases never enter the repository (CI-13); the dev
+# hierarchy in keys/dev/ is the one deliberate exception (keys/README.md).
+*_priv*
+*-priv*
+*.priv
+*.key
+*.pass
+*.pem
+!/keys/dev/*.pem
+/ceremony-out/

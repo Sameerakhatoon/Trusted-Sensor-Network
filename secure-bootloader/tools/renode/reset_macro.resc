@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Machine reset for the node, combining repo 1's two reset models
+# (bm_models.resc): the boot alias (with BOOT0 low the core fetches MSP and
+# the reset vector from flash, so VTOR points at flash before the CPU
+# reloads) and the RCC_CSR reset-flag hand-over. Repo 1 defines the same
+# macro, but a macro defined in a nested include did not register for this
+# machine ("macro node.reset is not registered"), so it is defined here, at
+# the top level of the test's setup. The second line tells this repo's
+# option-byte model (optbytes.py) that a reset happened.
+macro reset
+"""
+    cpu VectorTableOffset 0x08000000
+    python "import sys; sys.bm_csr = getattr(sys, 'bm_next', 0x24000000); sys.bm_next = 0x24000000"
+    python "import sys; sys.tsn_resets = getattr(sys, 'tsn_resets', 0) + 1"
+"""

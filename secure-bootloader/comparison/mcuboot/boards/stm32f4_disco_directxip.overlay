@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+// Comparison partition layout for direct-XIP (equal slots). Addresses are
+// offsets into flash0 (base 0x08000000) and match the sector boundaries of
+// the STM32F407 (S0..S3 16/16/16/16 KB, S4 64 KB, S5..S11 128 KB each).
+// This is the comparison layout only; the product map is in platform/.
+//
+//   boot  (MCUboot)  S0..S3   0x00000  64 KB
+//   gap              S4       0x10000  64 KB  (unused here)
+//   slot0 (primary)  S5..S7   0x20000  384 KB
+//   S8 unused        S8       0x80000  128 KB
+//   slot1 (secondary) S9..S11 0xA0000  384 KB
+
+// The stm32f4_disco board defines no flash partitions, so this overlay adds
+// them; MCUboot keeps its own app.overlay (code partition = boot_partition).
+
+&flash0 {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		boot_partition: partition@0 {
+			label = "mcuboot";
+			reg = <0x00000000 0x00010000>;
+			read-only;
+		};
+
+		slot0_partition: partition@20000 {
+			label = "image-0";
+			reg = <0x00020000 0x00060000>;
+		};
+
+		slot1_partition: partition@a0000 {
+			label = "image-1";
+			reg = <0x000a0000 0x00060000>;
+		};
+	};
+};

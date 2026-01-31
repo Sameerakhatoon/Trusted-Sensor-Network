@@ -1,0 +1,13 @@
+line-length = 110
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[lint.per-file-ignores]
+"test/py/*" = ["E402"]
+# Renode Python peripherals: Renode injects `request` into the module namespace.
+"tools/renode/sysmem.py" = ["F821"]
+"tools/renode/adc_stub.py" = ["F821"]
+# Loaded by Renode's IronPython (Python 2.7): no f-strings.
+"tools/renode/fi02_hook.py" = ["UP"]
