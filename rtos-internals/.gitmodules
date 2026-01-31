@@ -1,0 +1,9 @@
+[submodule "third_party/FreeRTOS-Kernel"]
+	path = third_party/FreeRTOS-Kernel
+	url = https://github.com/FreeRTOS/FreeRTOS-Kernel.git
+[submodule "third_party/unity"]
+	path = third_party/unity
+	url = https://github.com/ThrowTheSwitch/Unity.git
+[submodule "third_party/fff"]
+	path = third_party/fff
+	url = https://github.com/meekrosoft/fff.git
