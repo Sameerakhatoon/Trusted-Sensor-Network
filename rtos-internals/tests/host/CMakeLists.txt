@@ -36,6 +36,4 @@ host_test(test_queue test_queue.c)       # T-HOST-07
 host_test(test_evt test_evt.c)           # T-HOST-08
 host_test(test_stack test_stack.c)       # T-HOST-22
 
-if(EXISTS ${CMAKE_SOURCE_DIR}/app/CMakeLists.txt)
-  add_subdirectory(app)
-endif()
+add_subdirectory(app)
