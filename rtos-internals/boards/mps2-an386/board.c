@@ -110,6 +110,31 @@ void board_periodic_stop(void)
     NVIC_ICER(0) = 1u << IRQ_TIMER0;
 }
 
+#define IRQ_SOFT 20
+static void (*volatile soft_fn)(void);
+
+static void soft_isr(void)
+{
+    void (*f)(void) = soft_fn;
+    soft_fn = 0;
+    if (f != 0) {
+        f();
+    }
+}
+
+void board_irq_run(void (*fn)(void))
+{
+    soft_fn = fn;
+    irq_table[IRQ_SOFT] = soft_isr;
+    board_irq_setup(IRQ_SOFT, 0x60u);
+    board_irq_pend(IRQ_SOFT);
+    __asm volatile("dsb\n isb" ::: "memory");
+    while (soft_fn != 0) { /* taken at once unless interrupts are masked */
+    }
+}
+
+void board_marker(bool on) { FPGA_LED = (FPGA_LED & 1u) | (on ? 2u : 0u); }
+
 void board_irq_dispatch(void)
 {
     uint32_t ipsr;

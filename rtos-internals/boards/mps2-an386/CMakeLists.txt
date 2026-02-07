@@ -10,7 +10,7 @@ find_program(QEMU_ARM qemu-system-arm REQUIRED)
 
 # an386_test(<name> SOURCES ... [DEFINES ...] [TIMEOUT s])
 # Builds the kernel with the test's TK_* defines and registers a ctest that
-# runs the image in QEMU with -icount shift=0 for determinism (spec 7.2).
+# runs the image in QEMU with -icount shift=0,sleep=off for determinism (spec 7.2).
 function(an386_test name)
   cmake_parse_arguments(T "" "TIMEOUT" "SOURCES;DEFINES" ${ARGN})
   if(NOT T_TIMEOUT)
@@ -24,7 +24,7 @@ function(an386_test name)
   set_target_properties(${name} PROPERTIES SUFFIX ".elf" LINK_DEPENDS ${AN386_LD})
   add_test(NAME ${name}
            COMMAND ${QEMU_ARM} -M mps2-an386 -display none -monitor none -serial stdio
-                   -semihosting-config enable=on,target=native -icount shift=0
+                   -semihosting-config enable=on,target=native -icount shift=0,sleep=off
                    -kernel $<TARGET_FILE:${name}>)
   set_tests_properties(${name} PROPERTIES TIMEOUT ${T_TIMEOUT} LABELS "qemu"
                        PASS_REGULAR_EXPRESSION "RESULT PASS"

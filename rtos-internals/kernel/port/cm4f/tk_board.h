@@ -22,5 +22,7 @@ extern volatile uint32_t *volatile tk_cyc_src;
 /* Exposed for tests and the stats dump. */
 uint8_t tk_port_exception_prio(uint32_t exc);
 uint32_t tk_port_crit_nesting(void);
+extern volatile uint32_t tk_port_last_mmfsr;
+extern volatile uint32_t tk_port_tl_wake_icsr;
 
 #endif

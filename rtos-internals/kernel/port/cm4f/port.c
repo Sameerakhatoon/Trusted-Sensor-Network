@@ -59,6 +59,7 @@
 static volatile uint32_t no_counter;
 volatile uint32_t *volatile tk_cyc_src = &no_counter;
 
+volatile uint32_t tk_port_tl_wake_icsr;
 static uint32_t crit_nesting;
 static uint32_t tick_cycles; /* SysTick cycles per tick */
 static uint32_t cyc_hi, cyc_last;
@@ -253,10 +254,16 @@ void tk_port_tickless_sleep(uint32_t ticks)
         __asm volatile("cpsie i\n isb" ::: "memory");
         return; /* a task became ready or a tick is due: do not sleep */
     }
-    SYST_CSR &= ~SYST_ENABLE;
+    /* Reading CSR clears COUNTFLAG (ARMv7-M B3.3.3), so read it exactly once
+     * and stop the counter with a plain write. The first version stopped it
+     * with SYST_CSR &= ~ENABLE and tested COUNTFLAG afterwards; the flag was
+     * always gone, every expiry looked like an early wake, and on QEMU the
+     * tick ran 25 times slow because SysTick was stopped most of the time. */
+    uint32_t csr = SYST_CSR;
+    SYST_CSR = csr & ~(SYST_ENABLE | SYST_COUNTFLAG);
     uint32_t cur = SYST_CVR;
-    if (cur == 0u || (SYST_CSR & SYST_COUNTFLAG) != 0u) {
-        SYST_CSR |= SYST_ENABLE; /* at a boundary: let the tick run normally */
+    if (cur == 0u || (csr & SYST_COUNTFLAG) != 0u || (SCB_ICSR & ICSR_PENDSTSET) != 0u) {
+        SYST_CSR = csr | SYST_ENABLE; /* at a boundary: let the tick run normally */
         __asm volatile("cpsie i\n isb" ::: "memory");
         return;
     }
@@ -268,10 +275,12 @@ void tk_port_tickless_sleep(uint32_t ticks)
     tk_board_trace_sleep(true);
     __asm volatile("dsb\n wfi\n isb" ::: "memory");
     tk_board_trace_sleep(false);
+    tk_port_tl_wake_icsr = SCB_ICSR; /* which exception ended the sleep */
 
-    SYST_CSR &= ~SYST_ENABLE;
+    csr = SYST_CSR;
+    SYST_CSR = csr & ~(SYST_ENABLE | SYST_COUNTFLAG);
     tk_tl_wake_t w;
-    if ((SYST_CSR & SYST_COUNTFLAG) != 0u) {
+    if ((csr & SYST_COUNTFLAG) != 0u || (SCB_ICSR & ICSR_PENDSTSET) != 0u) {
         w.ticks = p.ticks; /* the reload expired: the planned wake */
         w.to_next = tick_cycles;
         SCB_ICSR = ICSR_PENDSTCLR; /* accounted here, not by the ISR */
@@ -311,11 +320,15 @@ void tk_port_stack_guard(const tk_tcb_t *next)
 #endif
 }
 
+/* Last MemManage status seen, for tests and the fault report. */
+volatile uint32_t tk_port_last_mmfsr;
+
 /* C part of MemManage_Handler for a fault in Thread mode. */
 void tk_port_memfault_task(uint32_t exc_return)
 {
     (void)exc_return;
     uint32_t cfsr = SCB_CFSR;
+    tk_port_last_mmfsr = cfsr & 0xFFu;
     uint32_t addr = (cfsr & CFSR_MMARVALID) != 0u ? SCB_MMFAR : 0u;
     SCB_CFSR = cfsr & 0xFFu; /* clear MMFSR (write one to clear) */
     /* Discard a lazy FP save reserved in the dead task's frame; it may point

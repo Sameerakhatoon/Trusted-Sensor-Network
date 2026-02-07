@@ -28,4 +28,13 @@ void board_periodic_stop(void);
 /* LEDs or GPIO for demos: bit i drives LED i. */
 void board_leds(uint32_t mask);
 
+/* Run fn once in interrupt context in the kernel-aware band, as soon as
+ * possible (a pended spare IRQ on Cortex-M; the next tick trap on RISC-V).
+ * Returns after fn has run. */
+void board_irq_run(void (*fn)(void));
+/* Install a handler for a spare external interrupt (Cortex-M boards). */
+void board_irq_set_handler(int irq, void (*fn)(void));
+/* The experiment marker pin (PE13 on the Discovery, TA-TRC-03). */
+void board_marker(bool on);
+
 #endif
