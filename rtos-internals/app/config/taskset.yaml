@@ -1,0 +1,60 @@
+# taskset.yaml - the single source of truth for the product task set
+# (spec 6.14, ADR-002). tools/rta/rta.py assigns deadline-monotonic
+# priorities, runs response-time analysis for each mode and generates
+# app/generated/task_config.h and docs/timing/rta-report.md.
+#
+# c_us values are BUDGETS (estimates) until the hardware stress run replaces
+# them with measured WCET (TA-RTA-01, T-HIL-09): measured_c_us, when present,
+# overrides c_us. Emulator timings never go here.
+
+tick_hz: 1000
+margin: 1.2                 # every C is multiplied by this (FW-ARC-02)
+freertos_prio_top_app: 11   # DM order maps onto 11 (highest) downwards
+freertos_prio_timer: 12
+stop_threshold_ms: 30       # FW-PWR-02: tickless Stop only for longer idle (estimate)
+
+isr:
+  - {name: can_rx, tmin_us: 94, c_us: 3, prio: 5}
+  - {name: exti_acc, tmin_us: 20000, c_us: 4, prio: 6}
+  - {name: dma_spi_rx, tmin_us: 20000, c_us: 4, prio: 6}
+  - {name: i2c_dma, tmin_us: 100000, c_us: 6, prio: 7}
+  - {name: can_tx, tmin_us: 1000, c_us: 2, prio: 8}
+  - {name: usart_dma, tmin_us: 10000, c_us: 3, prio: 10}
+  - {name: systick, tmin_us: 1000, c_us: 4, prio: 15}
+
+modes: [normal, download]
+
+# Blocking: the flash word-program stall (16 us typical, 100 us max per
+# word, DS8626 table "flash memory programming") applies to every task in
+# download mode; mutex blocking from the I2C bus manager applies to env.
+download_blocking_us: 100
+
+tasks:
+  - {name: supervisor, trigger: periodic, t_ms: 250, d_ms: 5, c_us: 50, b_us: 100,
+     pin_top: true, stack_words: 256, trace_id: 1, wdg: {window_ms: 750}}
+  - {name: isotp_rx, trigger: sporadic, t_ms: 1, d_ms: 1, c_us: 40, b_us: 100,
+     modes: [download], stack_words: 384, trace_id: 2, wdg: {exempt_when_idle: true}}
+  - {name: acc_task, trigger: sporadic, t_ms: 20, d_ms: 10, c_us: 300, b_us: 100,
+     fp: true, stack_words: 512, trace_id: 3, wdg: {window_ms: 60}}
+  - {name: can_tx, trigger: periodic, t_ms: 10, d_ms: 10, c_us: 50, b_us: 100,
+     stack_words: 320, trace_id: 4, wdg: {window_ms: 30}}
+  - {name: uds_server, trigger: sporadic, t_ms: 10, d_ms: 50, c_us: 500, b_us: 100,
+     stack_words: 768, trace_id: 5, wdg: {exempt_when_idle: true}}
+  - {name: env_task, trigger: periodic, t_ms: 100, d_ms: 50, c_us: 200, b_us: 300,
+     stack_words: 384, trace_id: 6, wdg: {window_ms: 300}}
+  - {name: upd_agent, trigger: sporadic, t_ms: 20, d_ms: 5000, c_us: 10000, b_us: 100,
+     modes: [download], stack_words: 768, trace_id: 7, wdg: {exempt_when_idle: true}}
+  - {name: health_task, trigger: periodic, t_ms: 1000, d_ms: 1000, c_us: 200, b_us: 100,
+     stack_words: 384, trace_id: 7, wdg: {window_ms: 3000}}
+  - {name: logger_task, trigger: periodic, t_ms: 1000, d_ms: 1000, c_us: 1000, b_us: 100,
+     stack_words: 384, trace_id: 7, wdg: {window_ms: 3000}}
+
+# Kernel interference: the timer daemon runs ISO-TP and UDS timeouts.
+timer_daemon: {t_ms: 10, c_us: 20}
+
+# TA-RTA-05: a published-style set that fails the Liu and Layland bound but
+# is schedulable by RTA (the lab's "set B").
+example_set_b:
+  - {name: a, t_ms: 10, d_ms: 10, c_us: 2000}
+  - {name: b, t_ms: 30, d_ms: 30, c_us: 6000}
+  - {name: c, t_ms: 40, d_ms: 40, c_us: 18000}
