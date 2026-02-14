@@ -1,0 +1,33 @@
+# events.yaml - the event-log token table (FW-LOG-01). Format strings live
+# here and in the host decoder only; the node stores 16-byte records.
+# Regenerate app/generated/events.h with: python3 tools/logdec/gen_events.py
+# Levels: 0 debug, 1 info, 2 warn, 3 error, 4 fatal.
+version: 1
+events:
+  - {id: 0x0001, name: BOOT, level: 1, fmt: "boot, reset cause {arg0}, version {arg1:08x}"}
+  - {id: 0x0002, name: LOG_DROPPED, level: 2, fmt: "{arg0} log records dropped"}
+  - {id: 0x0003, name: TICK_LATE, level: 2, fmt: "tick late by {arg0} periods"}
+  - {id: 0x0010, name: SESSION, level: 1, fmt: "UDS session {arg0} -> {arg1}"}
+  - {id: 0x0011, name: DOWNLOAD_START, level: 1, fmt: "download to slot {arg0}, {arg1} bytes"}
+  - {id: 0x0012, name: ERASE_SECTOR, level: 1, fmt: "erased sector at {arg0:08x} in {arg1} ms"}
+  - {id: 0x0013, name: DOWNLOAD_END, level: 1, fmt: "download complete, {arg0} blocks, {arg1} repeats"}
+  - {id: 0x0014, name: CHECK_RESULT, level: 1, fmt: "image check status {arg0}, version {arg1:08x}"}
+  - {id: 0x0015, name: TRIAL_REQUESTED, level: 1, fmt: "trial requested for slot {arg0}"}
+  - {id: 0x0016, name: UPDATE_ABORT, level: 3, fmt: "update aborted in state {arg0}"}
+  - {id: 0x0017, name: IMAGE_CONFIRMED, level: 1, fmt: "image confirmed, version {arg0:08x}"}
+  - {id: 0x0018, name: HEALTH_FAIL, level: 3, fmt: "health check failed, reasons {arg0:02x}"}
+  - {id: 0x0020, name: WDG_STARVED, level: 4, fmt: "task {arg0} starved, last check-in {arg1} ms"}
+  - {id: 0x0021, name: OVERRUN, level: 2, fmt: "task {arg0} overran its budget, {arg1} cycles"}
+  - {id: 0x0022, name: DEADLINE_MISS, level: 3, fmt: "task {arg0} missed its deadline, response {arg1} ms"}
+  - {id: 0x0023, name: DEADLINE_ESCALATION, level: 4, fmt: "task {arg0}: three misses in a row"}
+  - {id: 0x0024, name: STACK_OVERFLOW, level: 4, fmt: "stack overflow in task {arg0}"}
+  - {id: 0x0030, name: CAN_BUSOFF, level: 3, fmt: "CAN bus-off, TEC {arg0}, REC {arg1}"}
+  - {id: 0x0031, name: ISOTP_ABORT, level: 2, fmt: "ISO-TP abort, event {arg0}"}
+  - {id: 0x0040, name: ACC_OVERRUN, level: 2, fmt: "accelerometer FIFO overrun ({arg0} total)"}
+  - {id: 0x0041, name: ACC_STALL, level: 3, fmt: "accelerometer watermark missing"}
+  - {id: 0x0042, name: ENV_ERROR, level: 2, fmt: "BME280 error {arg0}, consecutive {arg1}"}
+  - {id: 0x0043, name: SENSOR_PART, level: 1, fmt: "sensor part: accelerometer {arg0:02x}, environment {arg1:02x}"}
+  - {id: 0x0050, name: STOP_ENTER, level: 0, fmt: "Stop for {arg0} ms"}
+  - {id: 0x0060, name: FAULT_RECORD, level: 4, fmt: "fault record class {arg0}, pc {arg1:08x}"}
+  - {id: 0x0061, name: ASSERT, level: 4, fmt: "assert at line {arg0}, pc {arg1:08x}"}
+  - {id: 0x0070, name: INJECT, level: 2, fmt: "fault injection op {arg0} on task {arg1}"}
