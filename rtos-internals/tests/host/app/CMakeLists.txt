@@ -35,3 +35,7 @@ add_test(NAME logdec_roundtrip
          COMMAND ${RI_PY} ${CMAKE_SOURCE_DIR}/tools/logdec/logdec.py evlog_stream.bin)
 set_tests_properties(logdec_roundtrip PROPERTIES FIXTURES_REQUIRED evlog_stream LABELS "host"
   PASS_REGULAR_EXPRESSION "1.500 INFO  task 0 BOOT: boot, reset cause 2, version 01020300.*2.750 ERROR task 3 DEADLINE_MISS: task 3 missed its deadline, response 12 ms.*4.000 ERROR task 4 CAN_BUSOFF.*1 damaged frames skipped")
+host_test(test_uds_security test_uds_security.c app_fakes)
+target_sources(test_uds_security PRIVATE ${APP}/services/uds.c)
+target_include_directories(test_uds_security PRIVATE ${APP}/services ${APP}/generated)
+target_compile_definitions(test_uds_security PRIVATE UDS_ENABLE_SECURITY=1)

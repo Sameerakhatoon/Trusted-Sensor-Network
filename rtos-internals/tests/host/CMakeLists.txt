@@ -35,5 +35,6 @@ host_test(test_mutex test_mutex.c)       # T-HOST-05, T-HOST-06
 host_test(test_queue test_queue.c)       # T-HOST-07
 host_test(test_evt test_evt.c)           # T-HOST-08
 host_test(test_stack test_stack.c)       # T-HOST-22
+host_test(test_stats test_stats.c)       # TK-MEAS-01, 02, 04
 
 add_subdirectory(app)

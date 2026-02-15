@@ -334,6 +334,9 @@ void tk_port_memfault_task(uint32_t exc_return)
     /* Discard a lazy FP save reserved in the dead task's frame; it may point
      * into the guard region and would fault again on the next FP use. */
     FPU_FPCCR &= ~FPCCR_LSPACT;
+    /* The dead task may have died inside a critical section; its nesting
+     * count dies with it (the restore path clears BASEPRI). */
+    crit_nesting = 0u;
     tk_tcb_t *t = tk_current;
     tk_print(tk_port_putc, "tk: memmanage in %s cfsr=%08x addr=%08x%s\n", t->name, cfsr, addr,
              (cfsr & CFSR_MSTKERR) != 0u ? " (stacking)" : "");

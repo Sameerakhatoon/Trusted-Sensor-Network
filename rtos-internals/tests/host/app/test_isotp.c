@@ -194,9 +194,48 @@ static void test_stmin_decoding(void)
     TEST_ASSERT_EQUAL_UINT8(127, isotp_stmin_ms(0x80));
 }
 
+/* Malformed and out-of-place frames are ignored without changing state. */
+static void test_malformed_frames(void)
+{
+    uint8_t f[8] = {0x10, 20, 0, 1, 2, 3, 4, 5};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, f, 0, 0));       /* DLC 0 */
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, f, 7, 0));       /* short FF */
+    uint8_t sf[8] = {0x05, 1, 2, 0xCC, 0xCC, 0xCC, 0xCC, 0xCC};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, sf, 3, 0));      /* SF longer than DLC */
+    uint8_t fc[2] = {0x30, 0};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, fc, 2, 0));      /* short FC */
+    uint8_t fc_idle[8] = {0x30, 0, 0, 0, 0, 0, 0, 0};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, fc_idle, 8, 0)); /* FC while idle */
+    uint8_t other[8] = {0x40, 0, 0, 0, 0, 0, 0, 0};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, other, 8, 0));   /* reserved type */
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, f, 8, 0));       /* a real FF */
+    uint8_t cf_short[2] = {0x21, 9};
+    TEST_ASSERT_EQUAL(ISOTP_EV_NONE, isotp_on_frame(&L, cf_short, 2, 1)); /* CF shorter than due */
+    TEST_ASSERT_TRUE(isotp_rx_busy(&L));
+    TEST_ASSERT_EQUAL_UINT32(0, isotp_next_due(&L, 5000));               /* N_Cr overdue */
+    uint8_t big[ISOTP_BUF_SIZE + 1];
+    TEST_ASSERT_EQUAL_INT(-1, isotp_send(&L, big, 0, 0));
+    TEST_ASSERT_EQUAL_INT(-1, isotp_send(&L, big, ISOTP_BUF_SIZE + 1u, 0));
+}
+
+static void test_next_due_while_sending(void)
+{
+    uint8_t m[40] = {0};
+    TEST_ASSERT_EQUAL_UINT32(UINT32_MAX, isotp_next_due(&L, 0));
+    (void)isotp_send(&L, m, 40, 0);
+    TEST_ASSERT_EQUAL_UINT32(1000, isotp_next_due(&L, 0)); /* N_Bs */
+    TEST_ASSERT_EQUAL_UINT32(0, isotp_next_due(&L, 2000));
+    uint8_t fc[8] = {0x30, 0, 20, 0, 0, 0, 0, 0};
+    (void)isotp_on_frame(&L, fc, 8, 10);
+    TEST_ASSERT_EQUAL_UINT32(20, isotp_next_due(&L, 10));  /* the next CF after STmin */
+    TEST_ASSERT_EQUAL_UINT32(0, isotp_next_due(&L, 40));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_malformed_frames);
+    RUN_TEST(test_next_due_while_sending);
     RUN_TEST(test_single_frame_rx);
     RUN_TEST(test_bad_single_frames_ignored);
     RUN_TEST(test_multi_frame_rx_with_flow_control);

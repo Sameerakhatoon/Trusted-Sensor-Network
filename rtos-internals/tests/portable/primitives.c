@@ -84,8 +84,9 @@ static void run_step(const char *name, uint32_t who, uint32_t waits, const char 
         (void)tk_sem_take(&done, TK_FOREVER);
     }
     bool ok = expect == NULL || streq(logbuf, expect);
-    T_PRINT("%s: %s (got \"%s\"%s%s)\n", ok ? "ok  " : "FAIL", name, logbuf,
-            expect != NULL ? ", want \"" : "", expect != NULL ? expect : "");
+    T_PRINT("%s: %s (got \"%s\"%s%s%s)\n", ok ? "ok  " : "FAIL", name, logbuf,
+            expect != NULL ? ", want \"" : "", expect != NULL ? expect : "",
+            expect != NULL ? "\"" : "");
     if (expect != NULL) {
         T_CHECK(ok);
     }

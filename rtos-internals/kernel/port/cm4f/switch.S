@@ -108,6 +108,9 @@ tk_port_start_asm:
     mov     r0, #0
     msr     control, r0              @ privileged, MSP in Thread mode until the SVC returns
     isb
+    mov     r0, #TK_BASEPRI_MAX_VAL  @ keep SysTick and PendSV masked until the SVC
+    msr     basepri, r0              @ handler has a valid PSP (it clears BASEPRI);
+    isb                              @ SVCall at priority 0 is not masked
     cpsie   i
     cpsie   f
     dsb

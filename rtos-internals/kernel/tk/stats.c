@@ -129,6 +129,9 @@ void tk_print(tk_putc_t out, const char *fmt, ...)
             longs++;
             f++;
         }
+        if (*f == '\0') {
+            break; /* a lone % at the end prints nothing */
+        }
         switch (*f) {
         case 's': {
             const char *s = va_arg(ap, const char *);

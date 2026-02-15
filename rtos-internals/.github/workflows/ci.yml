@@ -1,0 +1,53 @@
+# CI pipeline (spec 7.8). Runs once the repository is pushed. Hardware
+# tests never run here: they are marked "pending hardware" and skipped.
+name: ci
+on: [push, pull_request]
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build cppcheck clang-format gcovr
+      - run: pip install pyyaml cantools pytest
+      - name: generated-file drift (T-SA-06) and RTA gate (T-SA-05)
+        run: tools/ci/check_generated.sh python3
+      - name: host tests with ASan and UBSan (T-HOST, T-FI-10)
+        run: tools/ci/build.sh host
+      - name: coverage gate (T-SA-04)
+        run: tools/ci/coverage.sh
+      - name: lint (T-SA-01)
+        run: tools/ci/lint.sh
+
+  qemu:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc
+      - name: tk on QEMU mps2-an386 (T-QEMU-01 to 11)
+        run: tools/ci/build.sh qemu-an386
+      - name: tk on QEMU virt RISC-V (T-RV-01 to 06)
+        run: tools/ci/build.sh qemu-rv32
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: {submodules: recursive}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build gcc-arm-none-eabi
+      - name: board images, map budget (T-SA-03), Renode suites
+        run: |
+          wget -q https://github.com/renode/renode/releases/download/v1.17.0/renode-1.17.0.linux-portable.tar.gz
+          mkdir renode && tar xf renode-*.tar.gz -C renode --strip-components=1
+          export PATH=$PWD/renode:$PATH
+          tools/ci/build.sh stm32f407
+
+  hil:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pytest python-can pyserial
+      - name: hardware tests are collected and skipped (pending hardware)
+        run: python3 -m pytest -q tests/hil -rs

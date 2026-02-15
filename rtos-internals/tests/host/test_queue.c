@@ -163,9 +163,44 @@ static void test_item_size_limit(void)
     TT_EXPECT_ASSERT(tk_queue_init(&q, big, TK_QUEUE_MAX_ITEM + 1u, 1));
 }
 
+/* Front-blocked sender, send timeout, an ISR receive that completes a
+ * blocked sender, and receive-side ring wrap with send_front. */
+static void test_more_blocking_paths(void)
+{
+    tk_tcb_t *s = tt_task(0, "tx", 6);
+    tk_tcb_t *r = tt_task(1, "rx", 3);
+    sim_start();
+    item_t v[5] = {mk(1), mk(2), mk(3), mk(4), mk(5)}, out;
+    for (int i = 0; i < 3; i++) {
+        (void)tk_queue_send(&q, &v[i], TK_NO_WAIT);
+    }
+    TEST_ASSERT_EQUAL_INT(TK_ERR_FULL, tk_queue_send_front(&q, &v[3], TK_NO_WAIT));
+    TEST_ASSERT_EQUAL_INT(TK_PENDING, tk_queue_send_front(&q, &v[3], TK_FOREVER));
+    TT_AS(r);
+    bool woken = false;
+    sim_isr_enter(true);
+    TEST_ASSERT_EQUAL_INT(TK_OK, tk_queue_recv_from_isr(&q, &out, &woken));
+    TEST_ASSERT_TRUE(woken);
+    tk_yield_from_isr(woken);
+    sim_isr_exit();
+    TT_AS(s);
+    TEST_ASSERT_EQUAL_UINT32(1, out.a);
+    TEST_ASSERT_EQUAL_INT(TK_PENDING, tk_queue_send(&q, &v[4], 2)); /* full again: wait */
+    sim_tick(2);
+    TT_AS(s);
+    TEST_ASSERT_EQUAL_INT(TK_TIMEOUT, s->wait_result);
+    TEST_ASSERT_TRUE(tk_list_empty(&q.senders));
+    const uint32_t want[3] = {4, 2, 3}; /* the front-sent item comes first */
+    for (int i = 0; i < 3; i++) {
+        TEST_ASSERT_EQUAL_INT(TK_OK, tk_queue_recv(&q, &out, TK_NO_WAIT));
+        TEST_ASSERT_EQUAL_UINT32(want[i], out.a);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_more_blocking_paths);
     RUN_TEST(test_fifo_and_front);
     RUN_TEST(test_ring_wraps);
     RUN_TEST(test_direct_copy_to_receiver);
