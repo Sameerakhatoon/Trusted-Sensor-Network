@@ -1,0 +1,60 @@
+/*
+ * node_hal.h - the node's hardware access that repo 1 does not provide yet.
+ *
+ * INTERIM: repo 1 (stm32-bare-metal) has the clock, GPIO, UART,
+ * flash, CRC, MPU and crash records, but its CAN (M5), SPI and I2C (M4),
+ * IWDG and RTC (M7) drivers are not written yet. These register-level shims
+ * follow RM0090 and are replaced by repo 1's drivers when they land; the
+ * rest of the firmware sees only this header. Listed in
+ * docs/emulator-vs-hardware.md and in the repo 3 report.
+ */
+#ifndef NODE_HAL_H
+#define NODE_HAL_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "can_frames.h"
+
+/* ---- pins, trace and LEDs (spec 4.2) ------------------------------------ */
+void hal_pins_init(void);
+void hal_trace_task(uint8_t id);   /* PE8..PE10 in one BSRR write */
+void hal_trace_isr(bool on);       /* PE11 with nesting */
+void hal_trace_tick(void);         /* PE12 pulse */
+void hal_trace_sleep(bool asleep); /* PE12 low while asleep */
+void hal_marker(bool on);          /* PE13 */
+enum { LED_HEARTBEAT = 1, LED_UPDATE = 2, LED_FAULT = 4, LED_TRIAL = 8 };
+void hal_leds(uint32_t set, uint32_t clear);
+
+/* ---- core ----------------------------------------------------------------- */
+void hal_dwt_init(void);
+uint32_t hal_cycles32(void);
+uint8_t hal_reset_cause(void);     /* reset_cause_t, latched and cleared at boot */
+void hal_unique_id(uint8_t out[12]);
+void hal_reset(uint8_t kind) __attribute__((noreturn)); /* 0x01 hard, 0x60 bootloader */
+bool hal_nvic_priorities_ok(void); /* FW-OS-02 boot check against the IRQ map */
+
+/* ---- IWDG (FW-WDG-04): prescaler 64, reload 4095 ------------------------- */
+void hal_iwdg_start(void);
+void hal_iwdg_kick(void);
+
+/* ---- bxCAN1 on PD0/PD1, 500 kbit/s (BTR 0x001A0005, shared contract) ----- */
+typedef void (*hal_can_rx_fn)(const can_frame_t *f, bool *woken);
+int hal_can_init(uint8_t node_index, hal_can_rx_fn rx);
+int hal_can_send(const can_frame_t *f); /* 0, or -1 when every mailbox is busy */
+bool hal_can_tx_pending(void);
+uint32_t hal_can_busoff_count(void);
+
+/* ---- sensor buses, polled (interim until repo 1's DMA drivers) ------------ */
+int hal_acc_init(uint8_t *who_am_i);           /* LIS3DSH 0x3F or LIS302DL 0x3B */
+int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg */
+int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7]);
+int hal_env_read(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h);
+
+/* ---- RTC wakeup and Stop for tickless idle (FW-PWR-03) -------------------- */
+void hal_rtc_init(void);
+/* Sleep in Stop for up to ms, waking on the RTC or any interrupt; returns
+ * the milliseconds actually slept, measured on the RTC. */
+uint32_t hal_stop_sleep(uint32_t ms);
+
+#endif

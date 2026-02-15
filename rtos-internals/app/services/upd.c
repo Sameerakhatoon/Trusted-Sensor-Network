@@ -144,7 +144,9 @@ int upd_transfer_data(upd_ctx_t *u, uint8_t bsc, const uint8_t *data, uint16_t l
         return NRC(UDS_NRC_TRANSFER_DATA_SUSPENDED);
     }
     uint32_t addr = u->slot_base + u->received;
-    uint8_t back[UPD_BLOCK_DATA];
+    /* static: a 2 KB stack buffer would nearly fill the caller's stack (found
+     * by -Wframe-larger-than=256 in the firmware build) */
+    static uint8_t back[UPD_BLOCK_DATA];
     if (u->flash->program(u->flash->ctx, addr, data, len) != 0 ||
         u->flash->read(u->flash->ctx, addr, back, len) != 0 || memcmp(back, data, len) != 0) {
         upd_abort(u); /* FW-UPD-06: program or compare failure invalidates the slot */

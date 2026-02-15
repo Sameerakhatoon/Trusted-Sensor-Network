@@ -15,3 +15,13 @@ if(RENODE_TEST)
                    ${CMAKE_SOURCE_DIR}/tests/renode/tk_demos.robot)
   set_tests_properties(renode_tk_demos PROPERTIES TIMEOUT 600 LABELS "renode")
 endif()
+
+# T-RENODE-01 and following: the product image (app/) in Renode with repo 1's
+# overlay platform, driven from pytest.
+if(RENODE_TEST AND TARGET node_slotA)
+  find_program(RI_PY3 python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
+  add_test(NAME renode_node
+           COMMAND ${RI_PY3} -m pytest -q ${CMAKE_SOURCE_DIR}/tests/renode/test_node_renode.py
+           WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(renode_node PROPERTIES TIMEOUT 900 LABELS "renode")
+endif()

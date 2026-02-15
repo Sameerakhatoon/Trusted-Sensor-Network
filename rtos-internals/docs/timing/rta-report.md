@@ -23,7 +23,7 @@ Iteration for env_task (ms): 1.085 -> 1.109 -> 1.109
 
 ## Mode: download
 
-Utilisation with margin: 73.6 percent; Liu and Layland bound for 9 tasks: 72.1 percent.
+Utilisation with margin: 12.0 percent; Liu and Layland bound for 8 tasks: 72.4 percent.
 
 | Task | Prio | T (ms) | D (ms) | C budget (ms) | B (ms) | R (ms) | R <= D |
 |---|---|---|---|---|---|---|---|
@@ -32,10 +32,9 @@ Utilisation with margin: 73.6 percent; Liu and Layland bound for 9 tasks: 72.1 p
 | acc_task | 9 | 20.000 | 10.000 | 0.300 | 0.100 | 0.636 | yes |
 | can_tx | 8 | 10.000 | 10.000 | 0.050 | 0.100 | 0.699 | yes |
 | env_task | 7 | 100.000 | 50.000 | 0.200 | 0.300 | 1.208 | yes |
-| uds_server | 6 | 10.000 | 50.000 | 0.500 | 0.100 | 1.623 | yes |
-| health_task | 5 | 1000.000 | 1000.000 | 0.200 | 0.100 | 1.869 | yes |
-| logger_task | 4 | 1000.000 | 1000.000 | 1.000 | 0.100 | 3.222 | yes |
-| upd_agent | 3 | 20.000 | 5000.000 | 10.000 | 0.100 | 17.106 | yes |
+| uds_server | 6 | 290.000 | 50.000 | 10.500 | 0.100 | 14.832 | yes |
+| health_task | 5 | 1000.000 | 1000.000 | 0.200 | 0.100 | 15.138 | yes |
+| logger_task | 4 | 1000.000 | 1000.000 | 1.000 | 0.100 | 16.431 | yes |
 
 Iteration for env_task (ms): 1.133 -> 1.208 -> 1.208
 

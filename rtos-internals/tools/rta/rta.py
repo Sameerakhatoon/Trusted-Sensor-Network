@@ -70,6 +70,9 @@ def analyse(cfg, mode):
         t["t_us"] = t["t_ms"] * 1000
         t["d_us"] = t["d_ms"] * 1000
         t["c_us"] = t.get("measured_c_us", t["c_us"])
+        if mode == "download" and "download_c_us" in t:
+            t["c_us"] = t.get("measured_download_c_us", t["download_c_us"])
+            t["t_us"] = t.get("download_t_ms", t["t_ms"]) * 1000
     td = cfg["timer_daemon"]
     daemon = {"name": "timer_daemon", "t_us": td["t_ms"] * 1000, "c_us": td["c_us"], "j_us": 0}
     isrs = cfg["isr"]
