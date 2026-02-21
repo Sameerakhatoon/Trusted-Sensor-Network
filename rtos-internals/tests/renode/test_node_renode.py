@@ -22,11 +22,13 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ELF = os.path.join(ROOT, "build", "stm32f407", "app", "node_slotA.elf")
 R1 = os.path.join(ROOT, "third_party", "stm32-bare-metal")  # repo 1 overlay: CCM, BKPSRAM, DWT
 sys.path.insert(0, os.path.join(ROOT, "tools", "candefs"))
+sys.path.insert(0, os.path.join(ROOT, "tools", "logdec"))
 import node_defs as nd  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("renode") is None or not os.path.exists(ELF),
                                 reason="renode or the stm32f407 build is missing")
 
+LAST_UART = b""
 HOOK = r'''
 can = self.Machine["sysbus.can1"]
 def on_sent(frame):
@@ -120,7 +122,21 @@ def next_req():
     st["i"] += 1
     if st["i"] < len(reqs):
         q = reqs[st["i"]]
-        send(0x7E0, [len(q)] + q)
+        if len(q) <= 7:
+            send(0x7E0, [len(q)] + q)
+        else:
+            st["tx"] = q[6:]
+            st["sn"] = 1
+            send(0x7E0, [0x10 | (len(q) >> 8), len(q) & 255] + q[:6])
+def send_cfs(bs):
+    n = 0
+    while st.get("tx"):
+        send(0x7E0, [0x20 | st["sn"]] + st["tx"][:7])
+        st["tx"] = st["tx"][7:]
+        st["sn"] = (st["sn"] + 1) & 15
+        n += 1
+        if bs and n >= bs:
+            return
 def done(resp):
     f = open("{out}", "a")
     f.write("".join("%02X" % b for b in resp) + "\n")
@@ -135,6 +151,9 @@ def on_sent(frame):
     if frame.Id != 0x7E8:
         return
     t = d[0] >> 4
+    if t == 3:
+        send_cfs(d[1])
+        return
     if t == 0:
         done(d[1:1 + (d[0] & 15)])
     elif t == 1:
@@ -156,7 +175,8 @@ def run_tester(requests, seconds=4):
     tester = os.path.join(d, "tester.py")
     with open(tester, "w") as fh:
         fh.write(TESTER.format(reqs=reqs, out=out))
-    run_node(seconds, extra=f'python "execfile(\'{tester}\')"')
+    global LAST_UART
+    _, LAST_UART, _ = run_node(seconds, extra=f'python "execfile(\'{tester}\')"')
     return [bytes.fromhex(l) for l in open(out).read().split()] if os.path.exists(out) else []
 
 
@@ -174,3 +194,22 @@ def test_uds_sessions_dids_and_nrcs():
     assert rs[5] == bytes([0x7F, 0x31, 0x7F])                         # erase only in programming
     assert rs[6][:3] == bytes([0x62, 0xF1, 0x89]) and len(rs[6]) == 3 + 8 + 2 + 24
     assert rs[7][:2] == bytes([0x50, 0x01])
+
+
+def test_update_refused_without_boot_state():
+    """M9e guard on the board image: Renode's flash holds no boot-state
+    record (repo 2's bootloader never ran), so lib/bootstate refuses to mark
+    slot B empty and the erase routine answers NRC 0x22 instead of touching
+    the slot; RequestDownload is then refused too. The signed download and
+    trial boot through repo 2's bootloader is T-RENODE-03, pending repo 2's
+    provisioned image."""
+    rs = run_tester([[0x10, 0x02], [0x31, 0x01, 0xFF, 0x00],
+                     [0x34, 0x00, 0x44, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00],
+                     [0x22, 0xFD, 0x22]], seconds=3)
+    assert rs[0][:2] == bytes([0x50, 0x02])
+    assert rs[1] == bytes([0x7F, 0x31, 0x22])
+    assert rs[2] == bytes([0x7F, 0x34, 0x22])
+    import logdec
+    body = LAST_UART.split(bytes([13, 10]), 1)[1]  # after the banner line
+    lines, _ = logdec.decode_stream(body, logdec.load_events())
+    assert any("BOOTSTATE_ERROR: boot-state call 2" in l for l in lines)

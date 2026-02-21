@@ -81,8 +81,12 @@ int upd_erase_start(upd_ctx_t *u)
     if (u->state != UPD_PROG_SESSION && u->state != UPD_ERASED) {
         return NRC(UDS_NRC_REQUEST_SEQUENCE_ERROR);
     }
-    if (u->boot->mark_empty(u->boot->ctx, u->slot) != 0) {
-        return NRC(UDS_NRC_GENERAL_PROGRAMMING_FAILURE);
+    int rc = u->boot->mark_empty(u->boot->ctx, u->slot);
+    if (rc != 0) {
+        /* -2: the boot state refuses (no valid record, e.g. a node never
+         * provisioned by the bootloader): conditions, not a flash failure */
+        return rc == -2 ? NRC(UDS_NRC_CONDITIONS_NOT_CORRECT)
+                        : NRC(UDS_NRC_GENERAL_PROGRAMMING_FAILURE);
     }
     u->erase_next = 0;
     set_state(u, UPD_ERASING); /* NODE_STATUS UPDATE_ERASE, supervisor window */

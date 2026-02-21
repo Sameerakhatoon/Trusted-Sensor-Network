@@ -633,6 +633,13 @@ void node_tasks_create(void)
     g_mon[id].budget_cycles = (b) * (configCPU_CLOCK_HZ / 1000000u);
     TASKSET_TABLE(WDG)
 #undef WDG
+    /* Only tasks that close their jobs with job_end() are budget-checked;
+     * the others never reset their cycle count (found in Renode: the
+     * supervisor reported a 1.6 M cycle "overrun" after 10 ms). */
+    g_mon[TASK_SUPERVISOR].budget_cycles = 0;
+    g_mon[TASK_ISOTP_RX].budget_cycles = 0;
+    g_mon[TASK_HEALTH_TASK].budget_cycles = 0;
+    g_mon[TASK_LOGGER_TASK].budget_cycles = 0;
 
     txq = xQueueCreateStatic(16, sizeof(can_frame_t), (uint8_t *)txq_buf, &txq_s);
     rxq = xQueueCreateStatic(24, sizeof(can_frame_t), (uint8_t *)rxq_buf, &rxq_s);

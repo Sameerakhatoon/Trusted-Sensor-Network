@@ -69,7 +69,19 @@ static const bs_flash_if_t bs_flash = {f_erase, bs_program_words, bs_read_cb, NU
 
 int boot_glue_init(uint8_t *node_number, uint8_t *active_slot, bool *trial)
 {
-    if (bs_init(&bs_flash) != BS_OK) {
+    /* Repo 1's flash driver refuses writes until told what it must never
+     * touch: the bootloader (S0, S1) and the slot we execute from. The
+     * running slot is known from VTOR before the boot state is read. */
+    uint32_t vtor = *(volatile uint32_t *)0xE000ED08u;
+    uint32_t run_base = vtor >= UPD_SLOT_B_BASE ? UPD_SLOT_B_BASE : UPD_SLOT_A_BASE;
+    static const bm_flash_range_t boot_ro = {0x08000000u, 0x08008000u};
+    bm_flash_range_t ro[2] = {boot_ro, {run_base, run_base + UPD_SLOT_SIZE}};
+    if (bm_flash_init(ro, 2) != BM_OK || bm_flash_set_psize(BM_FLASH_PSIZE_X32) != BM_OK) {
+        g_node.degraded |= 4u; /* no flash writes: log storage and updates degraded */
+    }
+    bs_err_t e = bs_init(&bs_flash);
+    if (e != BS_OK) {
+        node_log(0x0019, 3, 1, (uint32_t)e); /* BOOTSTATE_ERROR: bs_init */
         *node_number = 1;
         return -1;
     }
@@ -141,7 +153,11 @@ static int b_read(void *ctx, upd_boot_info_t *out)
 static int b_empty(void *ctx, uint8_t slot)
 {
     (void)ctx;
-    return bs_mark_empty(slot) == BS_OK ? 0 : -1;
+    bs_err_t e = bs_mark_empty(slot);
+    if (e != BS_OK) {
+        node_log(0x0019, 3, 2, (uint32_t)e); /* BOOTSTATE_ERROR: bs_mark_empty */
+    }
+    return e == BS_OK ? 0 : (e == BS_ERR_STATE ? -2 : -1);
 }
 
 static int b_pending(void *ctx, uint8_t slot, const uint8_t d[32], uint32_t v)

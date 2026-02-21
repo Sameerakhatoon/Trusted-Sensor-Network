@@ -65,7 +65,7 @@ typedef struct {
 
 typedef struct {
     int (*read)(void *ctx, upd_boot_info_t *out);
-    int (*mark_empty)(void *ctx, uint8_t slot);
+    int (*mark_empty)(void *ctx, uint8_t slot); /* -2: refused by the state rules */
     int (*mark_pending)(void *ctx, uint8_t slot, const uint8_t digest[32], uint32_t version);
     void *ctx;
 } upd_boot_if_t;

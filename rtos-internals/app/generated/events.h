@@ -17,6 +17,7 @@ typedef enum {
     EV_CHECK_RESULT = 0x0014, /* level 1: image check status {arg0}, version {arg1:08x} */
     EV_TRIAL_REQUESTED = 0x0015, /* level 1: trial requested for slot {arg0} */
     EV_UPDATE_ABORT = 0x0016, /* level 3: update aborted in state {arg0} */
+    EV_BOOTSTATE_ERROR = 0x0019, /* level 3: boot-state call {arg0} returned {arg1} */
     EV_IMAGE_CONFIRMED = 0x0017, /* level 1: image confirmed, version {arg0:08x} */
     EV_HEALTH_FAIL = 0x0018, /* level 3: health check failed, reasons {arg0:02x} */
     EV_WDG_STARVED = 0x0020, /* level 4: task {arg0} starved, last check-in {arg1} ms */
@@ -46,6 +47,7 @@ typedef enum {
 #define EV_CHECK_RESULT_LEVEL 1u
 #define EV_TRIAL_REQUESTED_LEVEL 1u
 #define EV_UPDATE_ABORT_LEVEL 3u
+#define EV_BOOTSTATE_ERROR_LEVEL 3u
 #define EV_IMAGE_CONFIRMED_LEVEL 1u
 #define EV_HEALTH_FAIL_LEVEL 3u
 #define EV_WDG_STARVED_LEVEL 4u
