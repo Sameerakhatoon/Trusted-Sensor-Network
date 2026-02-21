@@ -39,25 +39,42 @@ target_compile_definitions(node_app PRIVATE $<$<CONFIG:Debug>:NODE_DEBUG>)
 target_link_libraries(node_app PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc
                                       tsn_bootstate tsn_image tsn_crypto)
 
+# Debug variant: RID 0xF0F0 fault injection and the IWDG frozen under a
+# debugger (TA-REL-01, FW-WDG-05). Same sources, NODE_DEBUG defined.
+get_target_property(_node_src node_app SOURCES)
+add_library(node_app_dbg STATIC ${_node_src})
+target_include_directories(node_app_dbg PUBLIC ${APP} ${APP}/hal ${APP}/os ${APP}/services
+                                               ${APP}/generated)
+target_compile_options(node_app_dbg PRIVATE -Wall -Wextra -Werror -Wframe-larger-than=256
+                                            -fno-math-errno)
+target_compile_definitions(node_app_dbg PRIVATE NODE_DEBUG)
+target_link_libraries(node_app_dbg PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc
+                                          tsn_bootstate tsn_image tsn_crypto)
+
 function(node_image slot origin)
+  cmake_parse_arguments(I "" "LIB;SUFFIX" "" ${ARGN})
+  if(NOT I_LIB)
+    set(I_LIB node_app)
+  endif()
   set(FLASH_ORIGIN ${origin})
   set(FLASH_LENGTH 0x60000)
   set(IMAGE_HEADER_SIZE 0x200)
   set(STACK_SIZE 0x800)
   set(HEAP_SIZE 0)
   set(SRAM2_LENGTH 14K)
-  set(ld ${CMAKE_CURRENT_BINARY_DIR}/node_slot${slot}.ld)
+  set(ld ${CMAKE_CURRENT_BINARY_DIR}/node_slot${slot}${I_SUFFIX}.ld)
   configure_file(${CMAKE_SOURCE_DIR}/third_party/stm32-bare-metal/bsp/linker/stm32f407.ld.in ${ld} @ONLY)
-  add_executable(node_slot${slot} $<TARGET_OBJECTS:bm_startup>)
-  target_link_libraries(node_slot${slot} PRIVATE -Wl,--whole-archive node_app -Wl,--no-whole-archive
-                        node_app freertos bm_bsp bm_uart bm_flash bm_crc bm_regs
+  add_executable(node_slot${slot}${I_SUFFIX} $<TARGET_OBJECTS:bm_startup>)
+  target_link_libraries(node_slot${slot}${I_SUFFIX} PRIVATE -Wl,--whole-archive ${I_LIB} -Wl,--no-whole-archive
+                        ${I_LIB} freertos bm_bsp bm_uart bm_flash bm_crc bm_regs
                         tsn_bootstate tsn_image tsn_crypto m gcc)
-  target_link_options(node_slot${slot} PRIVATE -T${ld} -Wl,-Map=node_slot${slot}.map
+  target_link_options(node_slot${slot}${I_SUFFIX} PRIVATE -T${ld} -Wl,-Map=node_slot${slot}${I_SUFFIX}.map
                       -Wl,--print-memory-usage -Wl,--build-id=sha1)
-  set_target_properties(node_slot${slot} PROPERTIES SUFFIX ".elf" LINK_DEPENDS ${ld})
-  add_custom_command(TARGET node_slot${slot} POST_BUILD
-                     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:node_slot${slot}> node_slot${slot}.bin)
+  set_target_properties(node_slot${slot}${I_SUFFIX} PROPERTIES SUFFIX ".elf" LINK_DEPENDS ${ld})
+  add_custom_command(TARGET node_slot${slot}${I_SUFFIX} POST_BUILD
+                     COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:node_slot${slot}${I_SUFFIX}> node_slot${slot}${I_SUFFIX}.bin)
 endfunction()
 
 node_image(A 0x08020000)
 node_image(B 0x08080000)
+node_image(A 0x08020000 LIB node_app_dbg SUFFIX _dbg)

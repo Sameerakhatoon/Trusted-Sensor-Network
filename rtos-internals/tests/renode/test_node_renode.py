@@ -23,12 +23,14 @@ ELF = os.path.join(ROOT, "build", "stm32f407", "app", "node_slotA.elf")
 R1 = os.path.join(ROOT, "third_party", "stm32-bare-metal")  # repo 1 overlay: CCM, BKPSRAM, DWT
 sys.path.insert(0, os.path.join(ROOT, "tools", "candefs"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "logdec"))
+import logdec  # noqa: E402
 import node_defs as nd  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("renode") is None or not os.path.exists(ELF),
                                 reason="renode or the stm32f407 build is missing")
 
 LAST_UART = b""
+LAST_LOG = ""
 HOOK = r'''
 can = self.Machine["sysbus.can1"]
 def on_sent(frame):
@@ -39,7 +41,7 @@ can.FrameSent += on_sent
 '''
 
 
-def run_node(seconds, extra=""):
+def run_node(seconds, extra="", elf=None):
     d = tempfile.mkdtemp(prefix="ri-renode-")
     frames, uart = os.path.join(d, "frames.txt"), os.path.join(d, "uart.bin")
     hook = os.path.join(d, "hook.py")
@@ -50,7 +52,7 @@ def run_node(seconds, extra=""):
         fh.write(f'''mach create "node"
 machine LoadPlatformDescription @{R1}/tests/renode/bm-overlay.repl
 include @{R1}/tests/renode/models/bm_models.resc
-sysbus LoadELF @{ELF}
+sysbus LoadELF @{elf or ELF}
 cpu VectorTableOffset 0x08020200
 sysbus.usart2 CreateFileBackend @{uart} true
 python "execfile('{hook}')"
@@ -168,15 +170,15 @@ can.FrameSent += on_sent
 '''
 
 
-def run_tester(requests, seconds=4):
+def run_tester(requests, seconds=4, elf=None):
     d = tempfile.mkdtemp(prefix="ri-uds-")
     out = os.path.join(d, "responses.txt")
     reqs = ", ".join("[" + ", ".join(str(b) for b in r) + "]" for r in requests)
     tester = os.path.join(d, "tester.py")
     with open(tester, "w") as fh:
         fh.write(TESTER.format(reqs=reqs, out=out))
-    global LAST_UART
-    _, LAST_UART, _ = run_node(seconds, extra=f'python "execfile(\'{tester}\')"')
+    global LAST_UART, LAST_LOG
+    _, LAST_UART, LAST_LOG = run_node(seconds, extra=f'python "execfile(\'{tester}\')"', elf=elf)
     return [bytes.fromhex(l) for l in open(out).read().split()] if os.path.exists(out) else []
 
 
@@ -213,3 +215,23 @@ def test_update_refused_without_boot_state():
     body = LAST_UART.split(bytes([13, 10]), 1)[1]  # after the banner line
     lines, _ = logdec.decode_stream(body, logdec.load_events())
     assert any("BOOTSTATE_ERROR: boot-state call 2" in l for l in lines)
+
+
+ELF_DBG = os.path.join(ROOT, "build", "stm32f407", "app", "node_slotA_dbg.elf")
+
+
+@pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
+def test_renode_04_starved_task_breadcrumb_and_iwdg():
+    """T-RENODE-04: RID 0xF0F0 op 2 stops env_task (task id 5) checking in.
+    The supervisor finds the 300 ms window missed, logs WDG_STARVED with the
+    task and its last check-in (the breadcrumb), stops kicking, NODE_STATUS
+    goes to FAULT, and the IWDG model resets the machine (the reset cause
+    after reboot needs repo 2's bootloader to restart the slot: T-FI-03)."""
+    rs = run_tester([[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, 0x02, 0x05, 0, 0, 0, 0]],
+                    seconds=24, elf=ELF_DBG)
+    assert rs[1] == bytes([0x71, 0x01, 0xF0, 0xF0, 0x00]), rs
+    lines, _ = logdec.decode_stream(LAST_UART.split(bytes([13, 10]), 1)[1], logdec.load_events())
+    starved = [l for l in lines if "WDG_STARVED" in l]
+    assert starved and "task 5 starved" in starved[0], lines
+    assert "INJECT" in "".join(lines)
+    assert "iwdg" in LAST_LOG.lower() or "reset" in LAST_LOG.lower()
