@@ -100,3 +100,77 @@ def test_node_status_running(boot):
           if int(c, 16) == 0x201]
     assert st
     assert st[-1]["signals"]["node_state"] == "RUNNING"
+
+
+# ---- T-RENODE-02: UDS over ISO-TP against the node's CAN model ------------
+# A reactive tester running in Renode's Python: it starts on the first
+# NODE_STATUS, sends each request as a single frame on 0x7E0, answers a first
+# frame from 0x7E8 with flow control (BS 0, STmin 0), reassembles the response
+# and writes it to a file, then sends the next request.
+TESTER = r'''
+import System
+from Antmicro.Renode.Core.CAN import CANMessageFrame
+can = self.Machine["sysbus.can1"]
+reqs = [{reqs}]
+st = {{"i": -1, "buf": [], "need": 0}}
+def send(cid, data):
+    d = list(data) + [0xCC] * (8 - len(data))
+    can.OnFrameReceived(CANMessageFrame(cid, System.Array[System.Byte](d)))
+def next_req():
+    st["i"] += 1
+    if st["i"] < len(reqs):
+        q = reqs[st["i"]]
+        send(0x7E0, [len(q)] + q)
+def done(resp):
+    f = open("{out}", "a")
+    f.write("".join("%02X" % b for b in resp) + "\n")
+    f.close()
+    if len(resp) == 3 and resp[0] == 0x7F and resp[2] == 0x78:
+        return
+    next_req()
+def on_sent(frame):
+    d = list(frame.Data)
+    if frame.Id == 0x201 and st["i"] < 0:
+        next_req()
+    if frame.Id != 0x7E8:
+        return
+    t = d[0] >> 4
+    if t == 0:
+        done(d[1:1 + (d[0] & 15)])
+    elif t == 1:
+        st["need"] = ((d[0] & 15) << 8) | d[1]
+        st["buf"] = d[2:8]
+        send(0x7E0, [0x30, 0, 0])
+    elif t == 2:
+        st["buf"] += d[1:8]
+        if len(st["buf"]) >= st["need"]:
+            done(st["buf"][:st["need"]])
+can.FrameSent += on_sent
+'''
+
+
+def run_tester(requests, seconds=4):
+    d = tempfile.mkdtemp(prefix="ri-uds-")
+    out = os.path.join(d, "responses.txt")
+    reqs = ", ".join("[" + ", ".join(str(b) for b in r) + "]" for r in requests)
+    tester = os.path.join(d, "tester.py")
+    with open(tester, "w") as fh:
+        fh.write(TESTER.format(reqs=reqs, out=out))
+    run_node(seconds, extra=f'python "execfile(\'{tester}\')"')
+    return [bytes.fromhex(l) for l in open(out).read().split()] if os.path.exists(out) else []
+
+
+def test_uds_sessions_dids_and_nrcs():
+    rs = run_tester([[0x10, 0x03], [0x22, 0xF1, 0x86], [0x3E, 0x00], [0x22, 0xFD, 0x20],
+                     [0x22, 0x12, 0x34], [0x31, 0x01, 0xFF, 0x00], [0x22, 0xF1, 0x89, 0xFD, 0x25],
+                     [0x10, 0x01]])
+    assert len(rs) == 8, rs
+    assert rs[0] == bytes([0x50, 0x03, 0x00, 0x32, 0x01, 0xF4])
+    assert rs[1] == bytes([0x62, 0xF1, 0x86, 0x03])
+    assert rs[2] == bytes([0x7E, 0x00])
+    assert rs[3][:3] == bytes([0x62, 0xFD, 0x20]) and rs[3][3] == 1  # multi-frame, layout 1
+    assert rs[3][4] == 8 and len(rs[3]) == 5 + 16 * 8                 # eight tasks
+    assert rs[4] == bytes([0x7F, 0x22, 0x31])
+    assert rs[5] == bytes([0x7F, 0x31, 0x7F])                         # erase only in programming
+    assert rs[6][:3] == bytes([0x62, 0xF1, 0x89]) and len(rs[6]) == 3 + 8 + 2 + 24
+    assert rs[7][:2] == bytes([0x50, 0x01])
