@@ -48,7 +48,12 @@ def load():
             s.setdefault("offset", 0)
             s.setdefault("unit", "")
             s["start"] = s["byte"] * 8 + s["bit"]
-            s["na"] = (1 << (s["bits"] - 1)) - 1 if s["signed"] else (1 << s["bits"]) - 1
+            # all ones means not available only for fields of 8 bits or more:
+            # a 1-bit flag or a small enum uses every value (contract v1.1)
+            if s["bits"] < 8:
+                s["na"] = None
+            else:
+                s["na"] = (1 << (s["bits"] - 1)) - 1 if s["signed"] else (1 << s["bits"]) - 1
         fr.setdefault("status_bits", {})
         check_layout(fr)
     return c
@@ -68,7 +73,7 @@ def check_layout(fr):
 def pack(fr, node, counter, status, values, crc_cfg):
     data = bytearray(8)
     for s in fr["signals"]:
-        v = values.get(s["name"], s["na"])
+        v = values.get(s["name"], s["na"] if s["na"] is not None else 0)
         raw = v & ((1 << s["bits"]) - 1)
         for i in range(s["bits"]):
             if raw >> i & 1:
@@ -141,7 +146,8 @@ def gen_c(c, gold):
             if "type" not in s:
                 w(f"#define {n}_BIT {s['bit']}u")
                 w(f"#define {n}_BITS {s['bits']}u")
-            w(f"#define {n}_NA 0x{s['na']:X}u")
+            if s["na"] is not None:
+                w(f"#define {n}_NA 0x{s['na']:X}u")
     w("")
     for en, vals in c["enums"].items():
         w(f"typedef enum {{")
@@ -291,7 +297,7 @@ def pack(name, node=None, counter=0, status=0, **values):
         if s["name"] in values and values[s["name"]] is not None:
             raw = int(round((values[s["name"]] - s["offset"]) / s["scale"]))
         else:
-            raw = s["na"]
+            raw = s["na"] if s["na"] is not None else 0
         raw &= (1 << s["bits"]) - 1
         for i in range(s["bits"]):
             if raw >> i & 1:
@@ -319,7 +325,7 @@ def unpack(can_id, data):
         for i in range(s["bits"]):
             bit = s["start"] + i
             raw |= (data[bit // 8] >> (bit % 8) & 1) << i
-        if raw == s["na"]:
+        if s["na"] is not None and raw == s["na"]:
             out["signals"][s["name"]] = None
             continue
         if s["signed"] and raw >> (s["bits"] - 1):
@@ -406,7 +412,7 @@ def gen_md(c):
         for s in fr["signals"]:
             typ = s.get("type", "bits") + (f" enum {s['enum']}" if "enum" in s else "")
             L.append(f"| {s['byte']}.{s['bit']} | {s['name']} | {s['bits']} | {typ} | {s['scale']} | "
-                     f"{s['unit']} | 0x{s['na']:X} |")
+                     f"{s['unit']} | {'' if s['na'] is None else '0x%X' % s['na']} |")
         for bit, nm in sorted(fr["status_bits"].items()):
             L.append(f"| 6.{bit} | {nm} | 1 | status flag | | | |")
         L += ["| 6.0 | e2e_counter | 4 | uint | | | |", "| 7.0 | e2e_crc | 8 | uint | | | |", ""]

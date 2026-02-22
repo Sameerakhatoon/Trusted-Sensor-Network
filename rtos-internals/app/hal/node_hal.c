@@ -525,14 +525,14 @@ int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7])
     return i2c_write(bme_addr, 0xF2, 0x01); /* humidity x1 */
 }
 
-int hal_env_read(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h)
+int hal_env_start(void)
+{
+    return i2c_write(bme_addr, 0xF4, 0x25); /* T x1, P x1, forced mode */
+}
+
+int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h)
 {
     uint8_t d[8];
-    if (i2c_write(bme_addr, 0xF4, 0x25) != 0) { /* T x1, P x1, forced mode */
-        return -1;
-    }
-    for (volatile uint32_t i = 0; i < 200000u; i++) { /* about 10 ms of conversion */
-    }
     if (i2c_read(bme_addr, 0xF7, d, 8) != 0) {
         return -1;
     }

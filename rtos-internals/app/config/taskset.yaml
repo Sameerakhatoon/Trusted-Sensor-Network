@@ -33,7 +33,7 @@ tasks:
   - {name: supervisor, trigger: periodic, t_ms: 250, d_ms: 5, c_us: 50, b_us: 100,
      pin_top: true, stack_words: 256, trace_id: 1, wdg: {window_ms: 750}}
   - {name: isotp_rx, trigger: sporadic, t_ms: 1, d_ms: 1, c_us: 40, b_us: 100,
-     modes: [download], stack_words: 384, trace_id: 2, wdg: {exempt_when_idle: true}}
+     modes: [download], stack_words: 384, trace_id: 2, wdg: {window_ms: 1000, exempt_when_idle: true}}
   - {name: acc_task, trigger: sporadic, t_ms: 20, d_ms: 10, c_us: 300, b_us: 100,
      fp: true, stack_words: 512, trace_id: 3, wdg: {window_ms: 60}}
   - {name: can_tx, trigger: periodic, t_ms: 10, d_ms: 10, c_us: 50, b_us: 100,
@@ -41,9 +41,9 @@ tasks:
   # uds_server also runs the update agent: 2 KB program and read-back per TransferData,
   # and a 2 KB block needs 293 consecutive frames at STmin 1 ms, so at most one per 290 ms
   - {name: uds_server, trigger: sporadic, t_ms: 10, d_ms: 50, c_us: 500, download_c_us: 10500, download_t_ms: 290, b_us: 100,
-     stack_words: 768, trace_id: 5, wdg: {exempt_when_idle: true}}
+     stack_words: 768, trace_id: 5, wdg: {window_ms: 1000, exempt_when_idle: true}}
   - {name: env_task, trigger: periodic, t_ms: 100, d_ms: 50, c_us: 200, b_us: 300,
-     stack_words: 384, trace_id: 6, wdg: {window_ms: 300}}
+     fp: true, stack_words: 384, trace_id: 6, wdg: {window_ms: 300}}
   - {name: health_task, trigger: periodic, t_ms: 1000, d_ms: 1000, c_us: 200, b_us: 100,
      stack_words: 384, trace_id: 7, wdg: {window_ms: 3000}}
   - {name: logger_task, trigger: periodic, t_ms: 1000, d_ms: 1000, c_us: 1000, b_us: 100,

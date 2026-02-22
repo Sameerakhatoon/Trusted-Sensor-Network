@@ -235,3 +235,39 @@ def test_renode_04_starved_task_breadcrumb_and_iwdg():
     assert starved and "task 5 starved" in starved[0], lines
     assert "INJECT" in "".join(lines)
     assert "iwdg" in LAST_LOG.lower() or "reset" in LAST_LOG.lower()
+
+
+def _events_after(requests, seconds):
+    run_tester(requests, seconds=seconds, elf=ELF_DBG)
+    body = LAST_UART.split(bytes([13, 10]), 1)[1]
+    return logdec.decode_stream(body, logdec.load_events())[0]
+
+
+@pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
+def test_fi_01_overrun_then_miss_then_escalation():
+    """T-FI-01 detection logic (M12e): RID 0xF0F0 op 1 inflates acc_task
+    (task id 2, T 20 ms, D 10 ms) by 12 ms per job. The overrun monitor in
+    the switch-out hook logs OVERRUN before the deadline monitor logs
+    DEADLINE_MISS for the same task (TA-REL-04), and three misses in a row
+    end in a fault record of class 8, deadline-miss escalation (TA-REL-06).
+    Renode's DWT counts instructions, so the cycle numbers are estimates."""
+    ev = _events_after([[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, 0x01, 0x02, 0, 0, 0x2E, 0xE0]], 4)
+    over = next(i for i, l in enumerate(ev) if "OVERRUN: task 2" in l)
+    miss = next(i for i, l in enumerate(ev) if "DEADLINE_MISS: task 2" in l)
+    assert over <= miss, ev
+    assert any("FAULT_RECORD: fault record class 8" in l for l in ev), ev
+
+
+@pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
+def test_fi_02_interference_miss_in_lower_task():
+    """T-FI-02 detection logic (M12e): inflating the supervisor (task id 0,
+    top priority, every 250 ms) by 30 ms per job makes the lower acc_task
+    (task id 2, D 10 ms) and can_tx (task id 3, D 10 ms) miss through
+    interference, with no overrun of their own: the case RTA predicts. Two
+    misses per supervisor job stay below the escalation of three in a row,
+    so the node keeps running and the logger reports."""
+    ev = _events_after([[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, 0x01, 0x00, 0, 0, 0x75, 0x30]], 4)
+    assert any("DEADLINE_MISS: task 2" in l for l in ev), ev
+    assert any("DEADLINE_MISS: task 3" in l for l in ev), ev
+    assert not any("OVERRUN: task 2" in l or "OVERRUN: task 3" in l for l in ev), ev
+    assert not any("FAULT_RECORD" in l for l in ev), ev

@@ -65,8 +65,11 @@ void node_log(uint16_t id, uint8_t level, uint32_t a0, uint32_t a1)
 static void checkin(task_id_t id) { wdg_checkin(&g_wdg, (uint8_t)id, node_ms()); }
 
 /* Job bracket for the deadline monitor (TA-REL-03, TA-REL-06). */
+void trace_account_running(void);
+
 static void job_end(task_id_t id, TickType_t release, uint32_t d_ms)
 {
+    trace_account_running();
     uint32_t now = node_ms();
     mon_result_t r = mon_job_end(&g_mon[id], (uint32_t)release, d_ms, now);
     if (r != MON_OK) {
@@ -243,6 +246,7 @@ static void uds_task(void *arg)
                                  sizeof uds_rsp, node_ms());
             respond(len);
             bool done = uds.pending_sid == 0u;
+            bool long_op = !done; /* erase: a declared maintenance window, not a job */
             while (!done) { /* NRC 0x78 before each long step (FW-UDS-06) */
                 checkin(TASK_UDS_SERVER);
                 len = uds_continue(&uds, uds_rsp, sizeof uds_rsp, &done, node_ms());
@@ -253,7 +257,11 @@ static void uds_task(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(20)); /* FW-UDS-04: response fully sent */
                 hal_reset(reset);
             }
-            job_end(TASK_UDS_SERVER, release, TASK_UDS_SERVER_DEADLINE_MS);
+            if (!long_op) {
+                job_end(TASK_UDS_SERVER, release, TASK_UDS_SERVER_DEADLINE_MS);
+            } else {
+                mon_job_start(&g_mon[TASK_UDS_SERVER]);
+            }
         }
         checkin(TASK_UDS_SERVER);
     }
@@ -493,7 +501,12 @@ static void env_task(void *arg)
     for (;;) {
         TickType_t release = last;
         int32_t at, ap, ah, tf;
-        if ((g_node.degraded & 2u) == 0u && hal_env_read(&at, &ap, &ah) == 0) {
+        int env_rc = (g_node.degraded & 2u) == 0u ? hal_env_start() : -1;
+        if (env_rc == 0) {
+            vTaskDelay(pdMS_TO_TICKS(10)); /* forced conversion, x1 oversampling */
+            env_rc = hal_env_fetch(&at, &ap, &ah);
+        }
+        if (env_rc == 0) {
             errors = 0;
             float t = (float)bme280_temp(&cal, at, &tf) / 100.0f;
             float p = (float)bme280_press(&cal, ap, tf) / 256.0f;
@@ -526,6 +539,7 @@ static void supervisor_task(void *arg)
     (void)arg;
     TickType_t last = xTaskGetTickCount();
     for (;;) {
+        injected_work(TASK_SUPERVISOR); /* T-FI-02 */
         uint32_t now = node_ms();
         checkin(TASK_SUPERVISOR); /* watched too: a dead supervisor is the IWDG's job */
         bool trial_late = g_node.trial && !g_node.confirmed && now > HEALTH_WINDOW_MS;
@@ -702,6 +716,15 @@ void node_fatal(uint8_t fault_class, uint32_t pc_or_line)
     }
     crash_ext_encode(&x, crash_ext);
     evlog_put(&g_log, EV_FAULT_RECORD, EVL_FATAL, x.cur_trace, fault_class, pc_or_line);
+    /* Flush what the logger has not sent yet with the polled panic writer:
+     * the records also survive in .noinit, but the console then shows why
+     * the node reset even when nothing reads the ring after the reboot. */
+    evlog_rec_t r;
+    uint8_t p[16], fr[24];
+    while (evlog_get(&g_log, &r, NULL)) {
+        evlog_pack(&r, p);
+        bm_uart_panic_write(fr, evlog_frame(p, sizeof p, fr));
+    }
     evlog_seal(&g_log);
     hal_reset(UDS_RESET_HARD);
 }

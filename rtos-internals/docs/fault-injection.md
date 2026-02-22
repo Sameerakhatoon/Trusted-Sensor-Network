@@ -5,9 +5,9 @@ hardware (`tests/hil/test_la_power_fi.py` lists them).
 
 | ID | Injection | Expected detection | Host or emulation today | Board procedure |
 |---|---|---|---|---|
-| T-FI-01 | inflate acc_task by 12 ms per job | OVERRUN then DEADLINE_MISS, counters in TIMING_STATS | monitors: T-HOST-20 | debug build; `31 01 F0F0 01 03 00002EE0` in the extended session; capture T-LA-07 |
-| T-FI-02 | inflate the supervisor or isotp_rx so a lower task misses | miss in the lower task, as RTA predicts | RTA miss detection: T-HOST-10 | `31 01 F0F0 01 01 <us>`; watch TIMING_STATS byte 3 |
-| T-FI-03 | stop env_task checking in | breadcrumb names env_task, IWDG reset, cause IWDG, NODE_FAULT after reboot | supervisor: T-HOST-17 | `31 01 F0F0 02 06 00000000`; reset within the IWDG timeout (5.6 to 15.4 s) |
+| T-FI-01 | inflate acc_task by 12 ms per job | OVERRUN then DEADLINE_MISS, counters in TIMING_STATS | monitors: T-HOST-20 | debug build; `31 01 F0F0 01 02 00002EE0` (operand 2: the task index of acc_task in taskset.yaml order) in the extended session; capture T-LA-07 |
+| T-FI-02 | inflate the supervisor or isotp_rx so a lower task misses | miss in the lower task, as RTA predicts | RTA miss detection: T-HOST-10 | `31 01 F0F0 01 00 <us>` (supervisor); watch TIMING_STATS byte 3 |
+| T-FI-03 | stop env_task checking in | breadcrumb names env_task, IWDG reset, cause IWDG, NODE_FAULT after reboot | supervisor: T-HOST-17 | `31 01 F0F0 02 05 00000000` (env_task); reset within the IWDG timeout (5.6 to 15.4 s) |
 | T-FI-04 | spin forever in a priority-6 ISR | IWDG reset without a breadcrumb | n/a | debug build hook on EXTI0 |
 | T-FI-05 | recursion overflow in a task | stack overflow hook (method 2) or MPU guard, crash record | tk: T-QEMU-07, T-QEMU-08 | debug build task with unbounded recursion |
 | T-FI-06 | null write and jump to an invalid address | repo 1's crash record plus the RTOS extension; addr2line resolves the PC | crash extension: T-HOST-21, crashdec: pytest | read DID 0xFD23, run `tools/crash/crashdec.py --elf` |

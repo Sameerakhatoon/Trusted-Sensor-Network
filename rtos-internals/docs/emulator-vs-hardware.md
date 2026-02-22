@@ -48,3 +48,41 @@ the board.
 With `sleep=on`, guest time advances in host real time while the CPU is in
 WFI. Any timing taken across a WFI in QEMU depends on the host's load. Use
 `sleep=off` for anything that compares times.
+
+### E4: Renode needs repo 1's overlay for the product image
+
+The stock `stm32f4_discovery-kit.repl` has no CCM RAM: the product's stacks
+and kernel objects live there, and the first store faulted ("WriteDoubleWord
+to non existing peripheral at 0x1000FFDC"). Repo 1's
+`tests/renode/bm-overlay.repl` adds CCM, backup SRAM and the DWT; the
+product tests use it unchanged.
+
+### E5: Renode does not restart a slot after a reset
+
+The tests load the slot A ELF and set the vector table offset to 0x08020200
+by hand, as repo 2's bootloader would. After an IWDG or software reset the
+CPU fetches from address 0, where no bootloader is loaded, so a test can
+check what happens up to the reset (T-RENODE-04, T-FI-01) but not the
+reboot. With repo 2's bootloader image loaded at 0x08000000 the reboot path
+becomes testable (T-RENODE-03, T-RENODE-05).
+
+### E6: the boot-state store is empty in emulation
+
+Renode's flash starts erased, so lib/bootstate has no valid record and
+correctly refuses `bs_mark_empty`: the update path answers NRC 0x22. On the
+board the bootloader writes the first record; in emulation that needs repo
+2's bootloader or a provisioning step.
+
+### E7: Renode's DWT counts instructions
+
+The overlay's CYCCNT advances by executed instructions, not cycles with
+wait states. The fault-injection busy loops and the overrun budgets work,
+but every cycle count from Renode is an estimate.
+
+### E8: interim drivers (ADR-012)
+
+CAN, SPI, I2C, IWDG and RTC are register-level shims in `app/hal/node_hal.c`
+until repo 1's drivers exist. In Renode the accelerometer and BME280 are not
+attached, so both sensors report absent and the frames carry
+not-available values; that path is the one the board takes when a sensor is
+unplugged (T-HIL-08).

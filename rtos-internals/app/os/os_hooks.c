@@ -94,6 +94,23 @@ void trace_switched_out(uint32_t n)
     }
 }
 
+/* Account the slice that is running now (called at a job's end, before the
+ * deadline check, so an overrun is reported no later than the miss of the
+ * same job, TA-REL-04). */
+void trace_account_running(void)
+{
+    taskENTER_CRITICAL();
+    uint32_t now = hal_cycles32();
+    uint32_t ran = now - in_stamp;
+    in_stamp = now;
+    uint32_t n = uxTaskGetTaskNumber(xTaskGetCurrentTaskHandle());
+    uint32_t id = n >> 8;
+    if (id < TASKSET_COUNT && g_mon[id].budget_cycles != 0u && mon_switched_out(&g_mon[id], ran)) {
+        evlog_put(&g_log, EV_OVERRUN, EVL_WARN, (uint8_t)(n & 0xFFu), id, g_mon[id].job_cycles);
+    }
+    taskEXIT_CRITICAL();
+}
+
 void trace_tick(void)
 {
     hal_trace_tick();
@@ -138,7 +155,9 @@ void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
         g_node.pwr_wake_other++;
     }
     g_node.pwr_ms[2] += slept;
-    hal_iwdg_kick(); /* FW-WDG-06: the IWDG counted through Stop */
+    if (!g_wdg.starved) {
+        hal_iwdg_kick(); /* FW-WDG-06: only while the supervisor's verdict is healthy */
+    }
     uint32_t ticks = slept * configTICK_RATE_HZ / 1000u;
     if (ticks >= idle_ticks) {
         ticks = idle_ticks - 1u; /* the restarted SysTick supplies the last one */

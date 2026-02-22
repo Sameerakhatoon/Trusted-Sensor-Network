@@ -48,6 +48,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install pytest python-can pyserial
+      - run: pip install pytest python-can pyserial pyyaml
       - name: hardware tests are collected and skipped (pending hardware)
         run: python3 -m pytest -q tests/hil -rs

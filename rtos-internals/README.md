@@ -37,14 +37,27 @@ tools/ci/build.sh stm32f407   # board images, Renode tests
 
 ## Status
 
+Stage 1 of the emulator-first plan: built for the STM32F407, verified on the
+host, QEMU and Renode; hardware verification pending.
+
 | Milestone | Emulator (Me) | Board (Mh) |
 |---|---|---|
 | M0 skeleton and CI | done | nothing to do |
-| M1 context switch | in progress | pending hardware |
-| M2 lazy FPU, BASEPRI | | pending hardware |
-| M3 primitives, inheritance | host tests done | pending hardware |
-| M4 stack protection, tickless | host tests done | pending hardware |
-| M5 RISC-V port | | nothing to do |
-| M6 to M13 product firmware | | pending hardware |
+| M1 context switch | done: T-QEMU-01, 03, T-HOST-01, 02, tk_blinky in Renode | pending hardware |
+| M2 lazy FPU, BASEPRI | done: T-QEMU-02, 05, 06 | pending hardware |
+| M3 primitives, inheritance | done: T-HOST-03 to 08, T-QEMU-04, 09 | pending hardware |
+| M4 stack protection, tickless | done: T-QEMU-07, 08, 10, T-HOST-09, 22 | pending hardware |
+| M5 RISC-V port | done: T-RV-01 to 06 | nothing to do |
+| M6 product skeleton | done: T-RENODE-01, T-SA-03, T-SA-06, FW-OS-02 check | pending hardware |
+| M7 sampling and telemetry | done: T-HOST-14 to 16, contract and DBC (v0.1.0); sensors interim polled | pending hardware |
+| M8 ISO-TP and UDS | done: T-HOST-11, 12, T-RENODE-02, T-FI-10 (1,000,000 cases) | pending hardware |
+| M9 update agent | host: T-HOST-13, 19; Renode: refusal without boot state; T-RENODE-03 pending repo 2's provisioned bootloader | pending hardware |
+| M10 supervision, log, faults | done: T-HOST-17, 18, 21, T-RENODE-04; T-RENODE-05 pending repo 1's fault hook | pending hardware |
+| M11 low power | logic: T-HOST-23; Stop with the RTC written, not exercised in Renode | pending hardware |
+| M12 timing analysis | model and gate (T-SA-05) on estimated budgets; T-FI-01, 02 detection in Renode | pending hardware |
+| M13 integration | whole-system emulation pending repo 4 and a vcan kernel | pending hardware |
+
+35 hardware tests are written and skipped as pending hardware (`tests/hil`).
+Coverage of the kernel core and protocol services: 96 percent of lines.
 
 Licence: Apache-2.0. Third-party code: see `THIRD_PARTY.md`.

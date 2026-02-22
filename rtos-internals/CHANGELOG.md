@@ -6,6 +6,34 @@ emulation, hardware verification pending".
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+- Cortex-M4F port of tk (PendSV with lazy FPU stacking, SVC start, BASEPRI,
+  MPU guard, tickless SysTick) and the QEMU mps2-an386 suites T-QEMU-01 to 11.
+- RISC-V RV32IMAC port on QEMU virt, T-RV-01 to 06, the portable primitives
+  suite unchanged on both machines.
+- tk demos on the Discovery (blinky, primitives, inversion), run in Renode.
+- Product firmware on FreeRTOS V11.1.0 for slot A and slot B, consuming repo 1
+  and repo 2: telemetry, ISO-TP, UDS, update agent,
+  supervision, event log, crash extension, tickless Stop, sensor maths.
+- Task-set model and response-time analysis with estimated budgets, CAN
+  schedulability analysis, trace and crash tools.
+- Renode tests T-RENODE-01, 02, 04 and the T-FI-01, 02 detection logic; the
+  update refusal without a boot state.
+- 35 hardware tests written and skipped as pending hardware; capture plans,
+  power and timing report skeletons.
+
+### Fixed
+- SysTick COUNTFLAG read once in tickless sleep; BASEPRI held until the first
+  task's PSP is valid; critical-section count reset when MemManage kills a task.
+
+## [0.1.0]
+
+### Added
+- The node CAN contract (version 1): IDs, layouts, E2E, DBC, Python module,
+  UDS application contract.
+
 ### Added
 - CMake skeleton with presets for `host`, `qemu-an386`, `qemu-rv32` and
   `stm32f407`; FreeRTOS-Kernel V11.1.0, Unity v2.6.0 and fff v1.1 pinned.

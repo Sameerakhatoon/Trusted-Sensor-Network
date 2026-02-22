@@ -49,7 +49,8 @@ uint32_t hal_can_busoff_count(void);
 int hal_acc_init(uint8_t *who_am_i);           /* LIS3DSH 0x3F or LIS302DL 0x3B */
 int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg */
 int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7]);
-int hal_env_read(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h);
+int hal_env_start(void); /* start a forced conversion (about 10 ms at x1) */
+int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h);
 
 /* ---- RTC wakeup and Stop for tickless idle (FW-PWR-03) -------------------- */
 void hal_rtc_init(void);
