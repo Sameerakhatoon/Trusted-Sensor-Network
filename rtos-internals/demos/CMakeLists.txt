@@ -25,3 +25,9 @@ if(RENODE_TEST AND TARGET node_slotA)
            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(renode_node PROPERTIES TIMEOUT 900 LABELS "renode")
 endif()
+if(RENODE_TEST AND TARGET node_slotA)
+  add_test(NAME renode_node_vcan
+           COMMAND ${RI_PY3} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_vcan.py
+           WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(renode_node_vcan PROPERTIES TIMEOUT 600 LABELS "renode;vcan" RUN_SERIAL TRUE)
+endif()
