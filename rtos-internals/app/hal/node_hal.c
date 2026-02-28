@@ -9,7 +9,10 @@
 
 #include <stddef.h>
 
+#include "bm_can.h"
+#include "irq_prio.h"
 #include "bm_wdg.h"
+#include <string.h>
 #include "can_ids.h"
 
 #define R32(a) (*(volatile uint32_t *)(a))
@@ -171,7 +174,7 @@ bool hal_nvic_priorities_ok(void)
     }
     static const struct {
         uint8_t irq, prio;
-    } map[] = {{20, 5u << 4}, {22, 5u << 4}, {3, 11u << 4}};
+    } map[] = {{20, BM_PRIO_CAN1_RX << 4}, {22, BM_PRIO_CAN1_SCE << 4}, {3, 11u << 4}};
     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
         if ((NVIC_IPR(map[i].irq) & 0xF0u) != map[i].prio) {
             return false;
@@ -198,125 +201,58 @@ void hal_iwdg_start(void)
 
 void hal_iwdg_kick(void) { bm_iwdg_refresh(); }
 
-/* ---- bxCAN ------------------------------------------------------------- */
-
-#define CAN1 0x40006400u
-#define CAN_MCR R32(CAN1 + 0x000u)
-#define CAN_MSR R32(CAN1 + 0x004u)
-#define CAN_TSR R32(CAN1 + 0x008u)
-#define CAN_RF0R R32(CAN1 + 0x00Cu)
-#define CAN_IER R32(CAN1 + 0x014u)
-#define CAN_ESR R32(CAN1 + 0x018u)
-#define CAN_BTR R32(CAN1 + 0x01Cu)
-#define CAN_TIR(i) R32(CAN1 + 0x180u + 0x10u * (i))
-#define CAN_TDTR(i) R32(CAN1 + 0x184u + 0x10u * (i))
-#define CAN_TDLR(i) R32(CAN1 + 0x188u + 0x10u * (i))
-#define CAN_TDHR(i) R32(CAN1 + 0x18Cu + 0x10u * (i))
-#define CAN_RI0R R32(CAN1 + 0x1B0u)
-#define CAN_RDT0R R32(CAN1 + 0x1B4u)
-#define CAN_RDL0R R32(CAN1 + 0x1B8u)
-#define CAN_RDH0R R32(CAN1 + 0x1BCu)
-#define CAN_FMR R32(CAN1 + 0x200u)
-#define CAN_FM1R R32(CAN1 + 0x204u)
-#define CAN_FS1R R32(CAN1 + 0x20Cu)
-#define CAN_FFA1R R32(CAN1 + 0x214u)
-#define CAN_FA1R R32(CAN1 + 0x21Cu)
-#define CAN_FR(b, r) R32(CAN1 + 0x240u + 8u * (b) + 4u * (r))
+/* ---- bxCAN through repo 1 (500 kbit/s, TXFP chronological, ABOM) ---------
+ * Repo 1 owns the CAN1 interrupt handlers and a 64-frame receive ring. It
+ * has no receive hook yet, so isotp_rx drains the ring with hal_can_drain()
+ * every few milliseconds (requested from repo 1; see the report). */
 
 static hal_can_rx_fn can_rx;
-static volatile uint32_t busoffs;
 
 int hal_can_init(uint8_t node_index, hal_can_rx_fn rx)
 {
     can_rx = rx;
-    RCC_APB1ENR |= 1u << 25;
-    __asm volatile("dsb");
-    pin_mode(GPIOD, 0, 2u, 9u); /* CAN1_RX AF9 */
-    pin_mode(GPIOD, 1, 2u, 9u); /* CAN1_TX AF9 */
-    CAN_MCR = (CAN_MCR & ~(1u << 1)) | 1u; /* leave sleep, request init */
-    for (uint32_t i = 0; (CAN_MSR & 1u) == 0u; i++) {
-        if (i > 100000u) {
-            return -1;
+    /* FW-CAN-07: only the heartbeat, the functional ID and our request ID */
+    const bm_can_filter_t f[3] = {
+        {.id = CAN_ID_GW_HEARTBEAT, .mask = 0x7FFu, .ide = false, .fifo = 0},
+        {.id = UDS_ID_FUNCTIONAL, .mask = 0x7FFu, .ide = false, .fifo = 0},
+        {.id = UDS_ID_PHYS_REQ_BASE + node_index, .mask = 0x7FFu, .ide = false, .fifo = 0},
+    };
+    bm_can_set_auto_bus_off(true); /* FW-CAN-06: hardware recovery from bus-off */
+    return bm_can_init(CAN_BITRATE, BM_CAN_MODE_NORMAL, f, 3) == BM_OK ? 0 : -1;
+}
+
+uint32_t hal_can_drain(void)
+{
+    bm_can_frame_t bf;
+    uint8_t fmi;
+    uint32_t n = 0;
+    while (bm_can_receive(&bf, &fmi)) {
+        if (bf.ide || bf.rtr || can_rx == NULL) {
+            continue;
         }
+        can_frame_t f = {.id = (uint16_t)bf.id, .dlc = bf.dlc};
+        memcpy(f.data, bf.data, sizeof f.data);
+        bool woken = false;
+        can_rx(&f, &woken);
+        n++;
     }
-    /* TXFP: chronological order so ISO-TP frames sharing an ID cannot
-     * reorder (shared contract); ABOM: automatic bus-off recovery. */
-    CAN_MCR |= (1u << 2) | (1u << 6);
-    CAN_BTR = 0x001A0005u; /* 42 MHz / 6 = 7 MHz, 1 + 11 + 2 tq: 500 kbit/s, 85.7 % */
-    /* Filters (FW-CAN-07): bank 0 in 16-bit list mode, four IDs, FIFO 0. */
-    CAN_FMR |= 1u;
-    CAN_FA1R &= ~1u;
-    CAN_FS1R &= ~1u;
-    CAN_FM1R |= 1u;
-    CAN_FFA1R &= ~1u;
-    uint32_t phys = UDS_ID_PHYS_REQ_BASE + node_index;
-    CAN_FR(0, 0) = ((uint32_t)UDS_ID_FUNCTIONAL << 21) | ((uint32_t)CAN_ID_GW_HEARTBEAT << 5);
-    CAN_FR(0, 1) = (phys << 21) | (phys << 5);
-    CAN_FA1R |= 1u;
-    CAN_FMR &= ~1u;
-    CAN_IER = (1u << 1) | (1u << 10) | (1u << 15); /* FMPIE0, BOFIE, ERRIE */
-    NVIC_IPR(20) = 5u << 4; /* CAN1_RX0: kernel-aware band, most urgent (6.13 table) */
-    NVIC_IPR(22) = 5u << 4; /* CAN1_SCE */
-    NVIC_ISER(0) = (1u << 20) | (1u << 22);
-    CAN_MCR &= ~1u; /* leave init */
-    for (uint32_t i = 0; (CAN_MSR & 1u) != 0u; i++) {
-        if (i > 100000u) {
-            return -1; /* no bus: the node runs on, sends nothing */
-        }
-    }
-    return 0;
+    return n;
 }
 
 int hal_can_send(const can_frame_t *f)
 {
-    uint32_t tsr = CAN_TSR;
-    for (uint32_t i = 0; i < 3u; i++) {
-        if ((tsr & (1u << (26 + i))) != 0u) { /* TMEi: mailbox empty */
-            CAN_TDTR(i) = f->dlc & 0xFu;
-            CAN_TDLR(i) = (uint32_t)f->data[0] | ((uint32_t)f->data[1] << 8) |
-                          ((uint32_t)f->data[2] << 16) | ((uint32_t)f->data[3] << 24);
-            CAN_TDHR(i) = (uint32_t)f->data[4] | ((uint32_t)f->data[5] << 8) |
-                          ((uint32_t)f->data[6] << 16) | ((uint32_t)f->data[7] << 24);
-            CAN_TIR(i) = ((uint32_t)f->id << 21) | 1u; /* standard ID, TXRQ */
-            return 0;
-        }
-    }
-    return -1;
+    bm_can_frame_t bf = {.id = f->id, .ide = false, .rtr = false, .dlc = f->dlc};
+    memcpy(bf.data, f->data, sizeof bf.data);
+    return bm_can_send(&bf) == BM_OK ? 0 : -1; /* queued in order, never blocks */
 }
 
-bool hal_can_tx_pending(void) { return (CAN_TSR & (7u << 26)) != (7u << 26); }
-uint32_t hal_can_busoff_count(void) { return busoffs; }
+bool hal_can_tx_pending(void) { return bm_can_tx_pending() != 0u; }
 
-/* CAN1_RX0: copy frames out of the 3-deep FIFO and nothing more (FW-ISOTP-06). */
-void CAN1_RX0_IRQHandler(void)
+uint32_t hal_can_busoff_count(void)
 {
-    hal_trace_isr(true);
-    bool woken = false;
-    while ((CAN_RF0R & 3u) != 0u) {
-        can_frame_t f;
-        uint32_t ri = CAN_RI0R, lo = CAN_RDL0R, hi = CAN_RDH0R;
-        f.id = (uint16_t)(ri >> 21);
-        f.dlc = (uint8_t)(CAN_RDT0R & 0xFu);
-        for (int k = 0; k < 4; k++) {
-            f.data[k] = (uint8_t)(lo >> (8 * k));
-            f.data[4 + k] = (uint8_t)(hi >> (8 * k));
-        }
-        CAN_RF0R = 1u << 5; /* RFOM0: release */
-        if ((ri & 4u) == 0u && can_rx != NULL) {
-            can_rx(&f, &woken);
-        }
-    }
-    hal_trace_isr(false);
-    extern void node_yield_from_isr(bool woken);
-    node_yield_from_isr(woken);
-}
-
-void CAN1_SCE_IRQHandler(void)
-{
-    if ((CAN_ESR & (1u << 2)) != 0u) { /* BOFF; ABOM recovers by itself */
-        busoffs++;
-    }
-    CAN_MSR = 1u << 2; /* ERRI */
+    bm_can_stats_t st;
+    bm_can_get_stats(&st);
+    return st.to_bus_off;
 }
 
 /* ---- sensors over polled SPI1 and I2C1 ----------------------------------- */

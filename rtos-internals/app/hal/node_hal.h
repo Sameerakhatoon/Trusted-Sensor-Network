@@ -41,7 +41,9 @@ void hal_iwdg_kick(void);
 /* ---- bxCAN1 on PD0/PD1, 500 kbit/s (BTR 0x001A0005, shared contract) ----- */
 typedef void (*hal_can_rx_fn)(const can_frame_t *f, bool *woken);
 int hal_can_init(uint8_t node_index, hal_can_rx_fn rx);
-int hal_can_send(const can_frame_t *f); /* 0, or -1 when every mailbox is busy */
+int hal_can_send(const can_frame_t *f); /* 0, or -1 when the queue is full */
+/* Hand every received frame to the rx callback (task context). */
+uint32_t hal_can_drain(void);
 bool hal_can_tx_pending(void);
 uint32_t hal_can_busoff_count(void);
 

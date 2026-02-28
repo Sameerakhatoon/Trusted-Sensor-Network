@@ -123,14 +123,13 @@ static int inject(uint8_t op, uint8_t task, uint32_t arg)
 
 /* ---- CAN transmit path ----------------------------------------------------- */
 
-static StaticQueue_t txq_s CCM;
-static can_frame_t txq_buf[16];
-static QueueHandle_t txq;
+
+static uint32_t tx_dropped;
 
 static void can_out(const can_frame_t *f)
 {
     if (hal_can_send(f) != 0) {
-        (void)xQueueSend(txq, f, 0); /* can_tx drains it; dropped if full */
+        tx_dropped++; /* repo 1's ordered queue is full: count, never reorder */
     }
 }
 
@@ -171,8 +170,12 @@ static void isotp_rx_task(void *arg)
         uint32_t due = isotp_next_due(&link, node_ms());
         bool idle = due == UINT32_MAX;
         wdg_set_idle(&g_wdg, TASK_ISOTP_RX, idle, node_ms());
+        /* Repo 1's CAN driver has no receive hook yet: poll its ring every
+         * 2 ms (at most STmin 1 ms frames queue meanwhile, the ring holds 64). */
+        uint32_t wait = due < 2u ? due : 2u;
+        (void)hal_can_drain();
         can_frame_t f;
-        if (xQueueReceive(rxq, &f, idle ? portMAX_DELAY : pdMS_TO_TICKS(due)) == pdTRUE) {
+        if (xQueueReceive(rxq, &f, pdMS_TO_TICKS(wait)) == pdTRUE) {
             if (f.id == CAN_ID_GW_HEARTBEAT) {
                 gw_heartbeat_t hb;
                 if (can_unpack_gw_heartbeat(&f, &hb)) {
@@ -393,12 +396,6 @@ static void can_tx_task(void *arg)
         TickType_t release = last;
         injected_work(TASK_CAN_TX);
         can_frame_t f;
-        while (xQueueReceive(txq, &f, 0) == pdTRUE) {
-            if (hal_can_send(&f) != 0) {
-                (void)xQueueSendToFront(txq, &f, 0);
-                break;
-            }
-        }
         uint8_t n = g_node.node;
         if (k % 10u == 0u) {
             can_pack_acc_summary(&f, n, &g_node.acc);
@@ -655,7 +652,6 @@ void node_tasks_create(void)
     g_mon[TASK_HEALTH_TASK].budget_cycles = 0;
     g_mon[TASK_LOGGER_TASK].budget_cycles = 0;
 
-    txq = xQueueCreateStatic(16, sizeof(can_frame_t), (uint8_t *)txq_buf, &txq_s);
     rxq = xQueueCreateStatic(24, sizeof(can_frame_t), (uint8_t *)rxq_buf, &rxq_s);
     isotp_init(&link, (uint16_t)(UDS_ID_PHYS_RESP_BASE + g_node.node - 1u), isotp_send_frame, NULL);
     upd_init(&upd, &g_flash_if, &g_boot_if, &g_verify_if, node_ms);
