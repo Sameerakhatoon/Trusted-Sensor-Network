@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 
+#include "bm_wdg.h"
 #include "can_ids.h"
 
 #define R32(a) (*(volatile uint32_t *)(a))
@@ -179,21 +180,23 @@ bool hal_nvic_priorities_ok(void)
     return true;
 }
 
-/* ---- IWDG: 64 x 4096 / LSI = 5.6 s at 47 kHz, 15.4 s at 17 kHz -------- */
+/* ---- IWDG through repo 1 (FW-WDG-04) ---------------------------------------
+ * The timeout is chosen at the fastest LSI, 47 kHz (DS8626): 5.5 s there,
+ * about 15 s at the slowest 17 kHz. bm_iwdg_calc picks prescaler and reload. */
 
 void hal_iwdg_start(void)
 {
 #ifdef NODE_DEBUG
-    R32(0xE0042008u) |= 1u << 12; /* DBGMCU_APB1_FZ.DBG_IWDG_STOP (FW-WDG-05) */
+    bm_wdg_debug_freeze(true); /* DBG_IWDG_STOP: frozen under a debugger (FW-WDG-05) */
 #endif
-    R32(0x40003000u) = 0xCCCCu; /* start */
-    R32(0x40003000u) = 0x5555u; /* unlock PR and RLR */
-    R32(0x40003004u) = 4u;      /* /64 */
-    R32(0x40003008u) = 4095u;
-    R32(0x40003000u) = 0xAAAAu;
+    bm_iwdg_set_lsi_hz(47000u);
+    if (bm_iwdg_start(5500u) != BM_OK) {
+        /* keep going: the supervisor still runs, and the reset cause after a
+         * hang will show it */
+    }
 }
 
-void hal_iwdg_kick(void) { R32(0x40003000u) = 0xAAAAu; }
+void hal_iwdg_kick(void) { bm_iwdg_refresh(); }
 
 /* ---- bxCAN ------------------------------------------------------------- */
 
