@@ -122,6 +122,11 @@ static void test_env_ema_and_range(void)
     TEST_ASSERT_FALSE(env_filter_push(&g, 90.0f, 50.0f, 100000.0f));
     env_filter_t h = {0};
     TEST_ASSERT_FALSE(env_filter_push(&h, 20.0f, 50.0f, 20000.0f));
+    /* found in Renode: a zero-pressure first reading must not prime the
+     * average, or the value lags for seconds after the sensor settles */
+    TEST_ASSERT_FALSE(h.primed);
+    TEST_ASSERT_TRUE(env_filter_push(&h, 20.0f, 50.0f, 101325.0f));
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, 101325.0f, h.p_pa);
 }
 
 /* ---- T-HOST-21 ------------------------------------------------------------ */

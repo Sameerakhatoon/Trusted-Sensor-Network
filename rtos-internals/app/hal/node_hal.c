@@ -10,6 +10,9 @@
 #include <stddef.h>
 
 #include "bm_acc.h"
+#include "bm_i2c.h"
+#include "bm_sys.h"
+#include "bme280.h"
 #include "bm_can.h"
 #include "irq_prio.h"
 #include "bm_wdg.h"
@@ -293,138 +296,72 @@ int hal_acc_read(int16_t *x, int16_t *y, int16_t *z)
     return 0;
 }
 
-#define I2C1 0x40005400u
-#define I2C_CR1 R32(I2C1 + 0x00u)
-#define I2C_CR2 R32(I2C1 + 0x04u)
-#define I2C_DR R32(I2C1 + 0x10u)
-#define I2C_SR1 R32(I2C1 + 0x14u)
-#define I2C_SR2 R32(I2C1 + 0x18u)
-#define I2C_CCR R32(I2C1 + 0x1Cu)
-#define I2C_TRISE R32(I2C1 + 0x20u)
+/* BME280 on I2C1 (PB6, PB9, AF4) through repo 1's I2C driver, with its
+ * bus recovery, and bme280_init for the chip ID check and configuration
+ * (FW-ENV-01, FW-ENV-02). The forced conversion is split into start and
+ * fetch so env_task sleeps during the 10 ms instead of busy-waiting. */
+static uint8_t bme_addr = 0x76u;
+static bme280_t bme;
 
-static uint8_t bme_addr;
-
-static int i2c_wait(uint32_t mask)
+static bm_err_t bme_wr(void *ctx, uint8_t reg, uint8_t v)
 {
-    for (uint32_t i = 0; (I2C_SR1 & mask) == 0u; i++) {
-        if ((I2C_SR1 & (1u << 10)) != 0u || i > 20000u) { /* AF (NACK) or timeout */
-            I2C_SR1 &= ~(1u << 10);
-            I2C_CR1 |= 1u << 9; /* STOP */
-            return -1;
-        }
-    }
-    return 0;
+    const uint8_t w[2] = {reg, v};
+    bm_i2c_xfer_t x = {.addr7 = *(uint8_t *)ctx, .wr = w, .wr_len = 2};
+    return bm_i2c_xfer(&x);
 }
 
-static int i2c_read(uint8_t addr, uint8_t reg, uint8_t *buf, uint32_t n)
+static bm_err_t bme_rd(void *ctx, uint8_t reg, uint8_t *out, size_t n)
 {
-    I2C_CR1 |= 1u << 8; /* START */
-    if (i2c_wait(1u) != 0) {
-        return -1;
-    }
-    I2C_DR = (uint32_t)addr << 1;
-    if (i2c_wait(2u) != 0) {
-        return -1;
-    }
-    (void)I2C_SR2;
-    I2C_DR = reg;
-    if (i2c_wait(1u << 2) != 0) { /* BTF */
-        return -1;
-    }
-    I2C_CR1 |= (1u << 8) | (1u << 10); /* repeated START, ACK */
-    if (i2c_wait(1u) != 0) {
-        return -1;
-    }
-    I2C_DR = ((uint32_t)addr << 1) | 1u;
-    if (i2c_wait(2u) != 0) {
-        return -1;
-    }
-    if (n == 1u) {
-        I2C_CR1 &= ~(1u << 10);
-    }
-    (void)I2C_SR2;
-    for (uint32_t i = 0; i < n; i++) {
-        if (i + 1u == n) {
-            I2C_CR1 = (I2C_CR1 & ~(1u << 10)) | (1u << 9); /* NACK the last byte, STOP */
-        }
-        if (i2c_wait(1u << 6) != 0) { /* RXNE */
-            return -1;
-        }
-        buf[i] = (uint8_t)I2C_DR;
-    }
-    return 0;
+    bm_i2c_xfer_t x = {.addr7 = *(uint8_t *)ctx, .wr = &reg, .wr_len = 1, .rd = out, .rd_len = n};
+    return bm_i2c_xfer(&x);
 }
 
-static int i2c_write(uint8_t addr, uint8_t reg, uint8_t v)
-{
-    I2C_CR1 |= 1u << 8;
-    if (i2c_wait(1u) != 0) {
-        return -1;
-    }
-    I2C_DR = (uint32_t)addr << 1;
-    if (i2c_wait(2u) != 0) {
-        return -1;
-    }
-    (void)I2C_SR2;
-    I2C_DR = reg;
-    if (i2c_wait(1u << 7) != 0) {
-        return -1;
-    }
-    I2C_DR = v;
-    if (i2c_wait(1u << 2) != 0) {
-        return -1;
-    }
-    I2C_CR1 |= 1u << 9;
-    return 0;
-}
+static const bme280_bus_t bme_bus = {bme_wr, bme_rd, bm_delay_us, &bme_addr};
 
 int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7])
 {
-    RCC_APB1ENR |= 1u << 21;
-    __asm volatile("dsb");
-    pin_mode(GPIOB, 6, 2u, 4u);
-    pin_mode(GPIOB, 9, 2u, 4u);
-    OTYPER(GPIOB) |= (1u << 6) | (1u << 9); /* open drain */
-    PUPDR(GPIOB) = (PUPDR(GPIOB) & ~((3u << 12) | (3u << 18))) | (1u << 12) | (1u << 18);
-    I2C_CR1 = 1u << 15; /* SWRST */
-    I2C_CR1 = 0u;
-    I2C_CR2 = 42u;   /* APB1 42 MHz */
-    I2C_CCR = 210u;  /* 100 kHz standard mode */
-    I2C_TRISE = 43u; /* 1000 ns rise */
-    I2C_CR1 = 1u;    /* PE */
+    static const bm_i2c_board_t board = {BM_PORT_B, 6, BM_PORT_B, 9, 4};
     *chip_id = 0;
-    for (uint8_t a = 0x76; a <= 0x77; a++) {
-        if (i2c_read(a, 0xD0, chip_id, 1) == 0) {
-            bme_addr = a;
+    bm_i2c_set_board(&board);
+    if (bm_i2c_init(BM_I2C_FAST_400K) != BM_OK) {
+        return -1;
+    }
+    bm_err_t e = BM_ERR_STATE;
+    for (bme_addr = 0x76u; bme_addr <= 0x77u; bme_addr++) {
+        e = bme280_init(&bme, &bme_bus, bme_addr);
+        if (e == BM_OK || bme.variant == BMP280_DETECTED) {
             break;
         }
     }
-    if (bme_addr == 0u || *chip_id != 0x60u) {
-        return -1; /* absent, or 0x58: a BMP280 sold as a BME280 (FW-ENV-01) */
+    (void)bme_rd(&bme_addr, 0xD0, chip_id, 1);
+    if (e != BM_OK) {
+        return -1; /* absent, or 0x58: a BMP280 sold as a BME280 */
     }
-    if (i2c_read(bme_addr, 0x88, calib_a, 26) != 0 || i2c_read(bme_addr, 0xE1, calib_b, 7) != 0) {
+    if (bme_rd(&bme_addr, 0x88, calib_a, 26) != BM_OK || bme_rd(&bme_addr, 0xE1, calib_b, 7) != BM_OK) {
         return -1;
     }
-    (void)i2c_write(bme_addr, 0xF5, 0x00); /* IIR off: filtering is done in firmware */
-    return i2c_write(bme_addr, 0xF2, 0x01); /* humidity x1 */
+    (void)bme_wr(&bme_addr, 0xF5, 0x00); /* IIR off: filtering is done in firmware */
+    return bme_wr(&bme_addr, 0xF2, 0x01) == BM_OK ? 0 : -1;
 }
 
 int hal_env_start(void)
 {
-    return i2c_write(bme_addr, 0xF4, 0x25); /* T x1, P x1, forced mode */
+    return bme_wr(&bme_addr, 0xF4, 0x25) == BM_OK ? 0 : -1; /* T x1, P x1, forced */
 }
 
 int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h)
 {
     uint8_t d[8];
-    if (i2c_read(bme_addr, 0xF7, d, 8) != 0) {
+    if (bme_rd(&bme_addr, 0xF7, d, 8) != BM_OK) {
+        if (bm_i2c_recover() != BM_OK) { /* nine clocks and a STOP (FW-ENV-06) */
+            return -2;
+        }
         return -1;
     }
-    *adc_p = (int32_t)(((uint32_t)d[0] << 12) | ((uint32_t)d[1] << 4) | (d[2] >> 4));
-    *adc_t = (int32_t)(((uint32_t)d[3] << 12) | ((uint32_t)d[4] << 4) | (d[5] >> 4));
-    *adc_h = (int32_t)(((uint32_t)d[6] << 8) | d[7]);
-    return 0;
+    return bme280_parse_raw(d, adc_p, adc_t, adc_h) == BM_OK ? 0 : -1;
 }
+
+void hal_i2c_set_lock(void (*lock)(void), void (*unlock)(void)) { bm_i2c_set_lock_hooks(lock, unlock); }
 
 /* ---- RTC wakeup and Stop ------------------------------------------------- */
 

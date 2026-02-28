@@ -86,3 +86,21 @@ until repo 1's drivers exist. In Renode the accelerometer and BME280 are not
 attached, so both sensors report absent and the frames carry
 not-available values; that path is the one the board takes when a sensor is
 unplugged (T-HIL-08).
+
+### E9: Renode's BME280 model and pressure
+
+With repo 1's I2C driver and Renode's BME280 model, temperature and humidity
+come back as set (25.00 C, 60.2 %RH), but pressure does not: setting the
+model's Pressure property to 101.325 gives about 51.6 kPa, and 1013.25 gives
+about 1012 kPa. The mismatch is not a unit factor, so the model's inverse of
+the compensation and the datasheet formulas disagree. The firmware's
+compensation matches Bosch's worked example (T-HOST-16); the Renode test
+checks pressure for plausibility only, and T-HIL-01 checks it on the board.
+
+### E10: BASEPRI before the scheduler (a real bug, found in Renode)
+
+Any FreeRTOS call before vTaskStartScheduler leaves BASEPRI at 0x50, because
+the port starts uxCriticalNesting at a non-zero value. The node created the
+I2C mutex before probing the BME280, which masked repo 1's interrupt-driven
+I2C at priority 5: chip ID 0 and 40 s of timeouts. Sensors are now probed
+before the first kernel call. This would have failed the same way on silicon.

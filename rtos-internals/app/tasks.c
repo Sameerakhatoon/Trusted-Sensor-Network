@@ -509,6 +509,10 @@ static void env_task(void *arg)
             float p = (float)bme280_press(&cal, ap, tf) / 256.0f;
             float h = (float)bme280_hum(&cal, ah, tf) / 1024.0f;
             bool ok = env_filter_push(&ef, t, h, p);
+            if (!ok) { /* out of the FW-ENV-05 range: log what was seen */
+                node_log(EV_ENV_ERROR, EVL_WARN, (uint32_t)(int32_t)(ef.t_c * 100.0f),
+                         ((uint32_t)(ef.rh * 100.0f) << 20) | ((uint32_t)ef.p_pa & 0xFFFFFu));
+            }
             g_node.env.temp_cdeg = ok ? (int16_t)(ef.t_c * 100.0f) : 0x7FFF;
             g_node.env.rh_cpct = ok ? (uint16_t)(ef.rh * 100.0f) : 0xFFFF;
             g_node.env.press_2pa = ok ? (uint16_t)(ef.p_pa / 2.0f) : 0xFFFF;
@@ -678,9 +682,32 @@ void node_tasks_create(void)
 #undef MK
 }
 
+/* FW-ARC-06: one inheritance mutex owns the shared I2C1 bus (BME280 and the
+ * CS43L22). Before the scheduler runs, the hooks do nothing. */
+static StaticSemaphore_t i2c_mutex_s CCM;
+static SemaphoreHandle_t i2c_mutex;
+
+static void i2c_lock(void)
+{
+    if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+        (void)xSemaphoreTake(i2c_mutex, portMAX_DELAY);
+    }
+}
+
+static void i2c_unlock(void)
+{
+    if (xTaskGetSchedulerState() == taskSCHEDULER_RUNNING) {
+        (void)xSemaphoreGive(i2c_mutex);
+    }
+}
+
 /* Called before the scheduler with the sensor probes (FW-ACC-01, FW-ENV-01). */
 void node_sensors_init(void)
 {
+    /* Probe before the first FreeRTOS call: any kernel call before the
+     * scheduler starts leaves BASEPRI at 0x50 (uxCriticalNesting starts
+     * non-zero), which masks repo 1's interrupt-driven I2C at priority 5.
+     * Found in Renode: chip ID 0 and 40 s of timeouts. */
     uint8_t a[26], b[7];
     int arc = hal_acc_init(&g_node.acc_part);
     if (arc != 0) {
@@ -693,6 +720,8 @@ void node_sensors_init(void)
         bme280_parse_calib(a, b, &cal);
     }
     node_log(EV_SENSOR_PART, EVL_INFO, g_node.acc_part, g_node.env_part);
+    i2c_mutex = xSemaphoreCreateMutexStatic(&i2c_mutex_s);
+    hal_i2c_set_lock(i2c_lock, i2c_unlock);
 }
 
 /* ---- fatal path: crash record with the RTOS extension (FW-FLT-02, 03) ------- */

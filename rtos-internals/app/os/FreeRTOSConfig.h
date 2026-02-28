@@ -81,6 +81,7 @@ uint64_t node_cycles(void);
 #define INCLUDE_eTaskGetState 1
 #define INCLUDE_xTimerPendFunctionCall 1
 #define INCLUDE_xTaskGetIdleTaskHandle 1
+#define INCLUDE_xTaskGetSchedulerState 1
 
 /* ---- port handler names: repo 1's vector table uses the CMSIS names ---------- */
 #define vPortSVCHandler SVC_Handler

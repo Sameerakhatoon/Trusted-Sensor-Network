@@ -30,6 +30,10 @@ pytestmark = pytest.mark.skipif(shutil.which("renode") is None or not os.path.ex
                                 reason="renode or the stm32f407 build is missing")
 
 LAST_UART = b""
+# Renode's BME280 model starts at zero pressure, which FW-ENV-05 rejects;
+# set bench-like conditions as repo 1's M4 suite does.
+ENV_MODEL = "\n".join(["sysbus.i2c1.bme280 Temperature 25", "sysbus.i2c1.bme280 Humidity 60",
+                       "sysbus.i2c1.bme280 Pressure 101.325"])  # the model takes kPa
 LAST_LOG = ""
 HOOK = r'''
 can = self.Machine["sysbus.can1"]
@@ -70,7 +74,7 @@ quit
 
 @pytest.fixture(scope="module")
 def boot():
-    return run_node(3)
+    return run_node(3, extra=ENV_MODEL)
 
 
 def test_banner_on_console(boot):
@@ -285,3 +289,21 @@ def test_fi_02_interference_miss_in_lower_task():
     assert any("DEADLINE_MISS: task 3" in l for l in ev), ev
     assert not any("OVERRUN: task 2" in l or "OVERRUN: task 3" in l for l in ev), ev
     assert not any("FAULT_RECORD" in l for l in ev), ev
+
+
+def test_env_with_repo1_bme280_model(boot):
+    """FW-ENV-01 to 05 on Renode's BME280 model through repo 1's I2C driver:
+    ENV is not degraded and carries plausible values (the model's defaults;
+    exact values are set and checked by repo 1's own M4 suite)."""
+    frames, uart, log = boot
+    env = [nd.unpack(int(c, 16), bytes.fromhex(d)) for c, d in (l.split() for l in frames)
+           if int(c, 16) == 0x181]
+    assert env and not env[-1]["status_bits"]["env_degraded"]
+    sig = env[-1]["signals"]
+    assert sig["temperature"] is not None and abs(sig["temperature"] - 25.0) < 1.0
+    assert sig["humidity"] is not None and abs(sig["humidity"] - 60.0) < 3.0
+    # Pressure: only plausibility. Renode's BME280 model does not invert the
+    # datasheet compensation consistently (101.325 kPa reads about 51.6 kPa,
+    # 1013.25 reads about 1012 kPa); the compensation itself matches Bosch's
+    # worked example (T-HOST-16). docs/emulator-vs-hardware.md E9.
+    assert sig["pressure"] is not None and 30000 <= sig["pressure"] <= 110000

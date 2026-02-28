@@ -135,8 +135,18 @@ uint32_t bme280_hum(const bme280_calib_t *c, int32_t adc_h, int32_t t_fine)
     return (uint32_t)(v >> 12);
 }
 
+static bool env_in_range(float t_c, float rh, float p_pa)
+{
+    return t_c >= -40.0f && t_c <= 85.0f && rh >= 0.0f && rh <= 100.0f && p_pa >= 30000.0f &&
+           p_pa <= 110000.0f;
+}
+
 bool env_filter_push(env_filter_t *f, float t_c, float rh, float p_pa)
 {
+    if (!f->primed && !env_in_range(t_c, rh, p_pa)) {
+        f->valid = false; /* never prime the average from an implausible sample */
+        return false;
+    }
     if (!f->primed) {
         f->t_c = t_c;
         f->rh = rh;
@@ -147,7 +157,6 @@ bool env_filter_push(env_filter_t *f, float t_c, float rh, float p_pa)
         f->rh += 0.2f * (rh - f->rh);
         f->p_pa += 0.2f * (p_pa - f->p_pa);
     }
-    f->valid = f->t_c >= -40.0f && f->t_c <= 85.0f && f->rh >= 0.0f && f->rh <= 100.0f &&
-               f->p_pa >= 30000.0f && f->p_pa <= 110000.0f;
+    f->valid = env_in_range(f->t_c, f->rh, f->p_pa);
     return f->valid;
 }

@@ -53,6 +53,8 @@ int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg */
 int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7]);
 int hal_env_start(void); /* start a forced conversion (about 10 ms at x1) */
 int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h);
+/* The shared I2C1 bus is guarded by the caller's mutex (FW-ARC-06). */
+void hal_i2c_set_lock(void (*lock)(void), void (*unlock)(void));
 
 /* ---- RTC wakeup and Stop for tickless idle (FW-PWR-03) -------------------- */
 void hal_rtc_init(void);
