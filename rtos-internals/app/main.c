@@ -17,6 +17,7 @@
 
 int boot_glue_init(uint8_t *node_number, uint8_t *active_slot, bool *trial);
 void node_sensors_init(void);
+void node_log_init(void);
 
 #define SCB_AIRCR (*(volatile uint32_t *)0xE000ED0Cu)
 
@@ -24,6 +25,7 @@ int main(void)
 {
     /* 2. reset cause, latched before anything else can reset the flags */
     g_node.reset_cause = hal_reset_cause();
+    node_log_init(); /* 5. recover the event ring before anything logs */
     /* 3. watchdog from here on (FW-WDG-04) */
     hal_iwdg_start();
     /* 4. clocks to 168 MHz, FPU (CPACR set by repo 1), all priority bits

@@ -630,9 +630,11 @@ static uint32_t evlog_crc(const void *p, size_t n)
     return ~c;
 }
 
+/* Attach the event ring first thing, so start-up events are kept. */
+void node_log_init(void) { (void)evlog_attach(&g_log, evlog_crc, node_ms); }
+
 void node_tasks_create(void)
 {
-    (void)evlog_attach(&g_log, evlog_crc, node_ms);
     memmove(&reset_history[2], &reset_history[0], 14);
     reset_history[0] = g_node.reset_cause;
     reset_history[1] = 0xFF;
@@ -680,8 +682,10 @@ void node_tasks_create(void)
 void node_sensors_init(void)
 {
     uint8_t a[26], b[7];
-    if (hal_acc_init(&g_node.acc_part) != 0) {
+    int arc = hal_acc_init(&g_node.acc_part);
+    if (arc != 0) {
         g_node.degraded |= 1u;
+        node_log(EV_ACC_STALL, EVL_ERROR, (uint32_t)arc, g_node.acc_part);
     }
     if (hal_env_init(&g_node.env_part, a, b) != 0) {
         g_node.degraded |= 2u;

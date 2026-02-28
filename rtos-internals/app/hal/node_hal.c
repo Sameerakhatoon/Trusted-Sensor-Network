@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 
+#include "bm_acc.h"
 #include "bm_can.h"
 #include "irq_prio.h"
 #include "bm_wdg.h"
@@ -257,95 +258,39 @@ uint32_t hal_can_busoff_count(void)
 
 /* ---- sensors over polled SPI1 and I2C1 ----------------------------------- */
 
-#define SPI1 0x40013000u
-#define SPI_CR1 R32(SPI1 + 0x00u)
-#define SPI_SR R32(SPI1 + 0x08u)
-#define SPI_DR R32(SPI1 + 0x0Cu)
-
-static uint8_t acc_part;
-
-static int spi_xfer(uint8_t out, uint8_t *in)
-{
-    for (uint32_t i = 0; (SPI_SR & 2u) == 0u; i++) {
-        if (i > 10000u) {
-            return -1;
-        }
-    }
-    SPI_DR = out;
-    for (uint32_t i = 0; (SPI_SR & 1u) == 0u; i++) {
-        if (i > 10000u) {
-            return -1;
-        }
-    }
-    *in = (uint8_t)SPI_DR;
-    return 0;
-}
-
-static int acc_rw(uint8_t reg, uint8_t *buf, uint32_t n, bool read)
-{
-    uint8_t dummy;
-    BSRR(GPIOE) = 1u << (3 + 16); /* CS low */
-    uint8_t cmd = reg | (read ? 0x80u : 0u) | (n > 1u && acc_part == 0x3Bu ? 0x40u : 0u);
-    int rc = spi_xfer(cmd, &dummy);
-    for (uint32_t i = 0; rc == 0 && i < n; i++) {
-        rc = spi_xfer(read ? 0u : buf[i], read ? &buf[i] : &dummy);
-    }
-    BSRR(GPIOE) = 1u << 3;
-    return rc;
-}
+/* Accelerometer through repo 1's bm_acc service on SPI1 and PE3: WHO_AM_I
+ * picks the LIS3DSH (0x3F) or LIS302DL (0x3B) backend (FW-ACC-01). The
+ * reads are still polled from acc_task; repo 1's data-ready path (EXTI0
+ * starting an SPI DMA burst) replaces them when acc_task moves to it. */
+static const acc_ops_t *acc_ops;
 
 int hal_acc_init(uint8_t *who)
 {
-    RCC_APB2ENR |= 1u << 12;
-    __asm volatile("dsb");
-    pin_mode(GPIOA, 5, 2u, 5u);
-    pin_mode(GPIOA, 6, 2u, 5u);
-    pin_mode(GPIOA, 7, 2u, 5u);
-    pin_mode(GPIOE, 3, 1u, 0u);
-    BSRR(GPIOE) = 1u << 3;
-    SPI_CR1 = (1u << 9) | (1u << 8) | (3u << 3) | (1u << 2) | 3u | (1u << 6); /* /16, mode 3 */
     *who = 0;
-    if (acc_rw(0x0F, who, 1, true) != 0) {
+    bm_err_t e = bm_acc_board_init();
+    if (e != BM_OK) {
+        return (int)e - 100; /* repo 1's error code, offset for the log */
+    }
+    acc_ops = bm_acc_probe(who);
+    /* Repo 1 offers 100 Hz, +-2 g only (its BM-ACC-03); FW-ACC-02 asks for
+     * 400 Hz with an 8-sample FIFO watermark, requested from repo 1. */
+    if (acc_ops == NULL || acc_ops->init(100u, 2u) != BM_OK) {
+        acc_ops = NULL;
         return -1;
     }
-    acc_part = *who;
-    uint8_t v;
-    if (*who == 0x3Fu) { /* LIS3DSH: 400 Hz, XYZ on; auto-increment */
-        v = 0x77;
-        (void)acc_rw(0x20, &v, 1, false);
-        v = 0x10;
-        return acc_rw(0x25, &v, 1, false);
-    }
-    if (*who == 0x3Bu) { /* LIS302DL: 400 Hz, power on, XYZ */
-        v = 0xC7;
-        return acc_rw(0x20, &v, 1, false);
-    }
-    return -1;
+    return 0;
 }
 
 int hal_acc_read(int16_t *x, int16_t *y, int16_t *z)
 {
-    uint8_t b[6];
-    if (acc_part == 0x3Fu) {
-        if (acc_rw(0x28, b, 6, true) != 0) {
-            return -1;
-        }
-        /* +-2 g: 0.06 mg per digit */
-        *x = (int16_t)(((int16_t)(b[0] | (b[1] << 8)) * 6) / 100);
-        *y = (int16_t)(((int16_t)(b[2] | (b[3] << 8)) * 6) / 100);
-        *z = (int16_t)(((int16_t)(b[4] | (b[5] << 8)) * 6) / 100);
-        return 0;
+    int16_t mg[3];
+    if (acc_ops == NULL || acc_ops->read_xyz_mg(mg) != BM_OK) {
+        return -1;
     }
-    if (acc_part == 0x3Bu) {
-        if (acc_rw(0x29, b, 5, true) != 0) {
-            return -1;
-        }
-        *x = (int16_t)((int8_t)b[0] * 18); /* 18 mg per digit */
-        *y = (int16_t)((int8_t)b[2] * 18);
-        *z = (int16_t)((int8_t)b[4] * 18);
-        return 0;
-    }
-    return -1;
+    *x = mg[0];
+    *y = mg[1];
+    *z = mg[2];
+    return 0;
 }
 
 #define I2C1 0x40005400u

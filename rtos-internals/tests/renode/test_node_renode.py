@@ -50,7 +50,8 @@ def run_node(seconds, extra="", elf=None):
     script = os.path.join(d, "run.resc")
     with open(script, "w") as fh:
         fh.write(f'''mach create "node"
-machine LoadPlatformDescription @{R1}/tests/renode/bm-overlay.repl
+include @{R1}/tests/renode/models/bm_types.resc
+machine LoadPlatformDescription @{R1}/tests/renode/bm-node.repl
 include @{R1}/tests/renode/models/bm_models.resc
 sysbus LoadELF @{elf or ELF}
 cpu VectorTableOffset 0x08020200
@@ -104,6 +105,19 @@ def test_node_status_running(boot):
           if int(c, 16) == 0x201]
     assert st
     assert st[-1]["signals"]["node_state"] == "RUNNING"
+
+
+def test_accelerometer_present_with_repo1_model(boot):
+    """FW-ACC-01 on repo 1's Renode LIS3DSH model: the accelerometer is found
+    (degraded_acc clear) and ACC_SUMMARY carries real values, not the
+    not-available code."""
+    frames, uart, log = boot
+    st = [nd.unpack(int(c, 16), bytes.fromhex(d)) for c, d in (l.split() for l in frames)
+          if int(c, 16) == 0x201]
+    assert st[-1]["signals"]["degraded_acc"] == 0
+    acc = [nd.unpack(int(c, 16), bytes.fromhex(d)) for c, d in (l.split() for l in frames)
+           if int(c, 16) == 0x101]
+    assert acc[-1]["signals"]["az"] is not None
 
 
 # ---- T-RENODE-02: UDS over ISO-TP against the node's CAN model ------------

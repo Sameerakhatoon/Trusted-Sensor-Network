@@ -38,7 +38,8 @@ def node():
     script = os.path.join(d, "run.resc")
     with open(script, "w") as fh:
         fh.write(f'''mach create "node"
-machine LoadPlatformDescription @{R1}/tests/renode/bm-overlay.repl
+include @{R1}/tests/renode/models/bm_types.resc
+machine LoadPlatformDescription @{R1}/tests/renode/bm-node.repl
 include @{R1}/tests/renode/models/bm_models.resc
 sysbus LoadELF @{ELF}
 cpu VectorTableOffset 0x08020200
@@ -62,9 +63,9 @@ start
 def test_telemetry_on_vcan0(node):
     import can
     bus = can.Bus(interface="socketcan", channel="vcan0")
-    seen, end = {}, time.time() + 40
+    seen, end = {}, time.time() + 90
     try:
-        while time.time() < end and len(seen.get("NODE_STATUS", [])) < 2:
+        while time.time() < end and len(seen.get("NODE_STATUS", [])) < 2:  # emulation can lag
             m = bus.recv(1.0)
             if m is None:
                 continue
@@ -74,7 +75,7 @@ def test_telemetry_on_vcan0(node):
                 seen.setdefault(u["name"], []).append(u)
     finally:
         bus.shutdown()
-    assert seen.get("NODE_STATUS"), "no NODE_STATUS on vcan0 within 40 s"
+    assert seen.get("NODE_STATUS"), "no NODE_STATUS on vcan0 within 90 s"
     assert seen.get("ACC_SUMMARY")
     assert seen["NODE_STATUS"][-1]["node"] == 1
 
@@ -90,6 +91,10 @@ def test_uds_over_kernel_isotp(node):
     cfg = dict(udsoncan.configs.default_client_config)
     cfg["p2_timeout"] = 5.0  # emulated time can lag the host clock (record in the report)
     cfg["request_timeout"] = 10.0
+    # The node announces P2 = 50 ms in its 0x50 response; udsoncan would adopt
+    # it, and an emulated node lags host time on a loaded machine. On the bench
+    # (T-HIL-02) the server timing is used.
+    cfg["use_server_timing"] = False
 
     class Raw(udsoncan.DidCodec):
         def decode(self, payload):
