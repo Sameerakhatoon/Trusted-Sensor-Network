@@ -10,11 +10,15 @@ emulation, hardware verification pending".
 - T-RENODE-03: signed download, trial boot, health confirm and commit through
   repo 2's dev bootloader in Renode (repo 2's bring-up option A); signed
   slot images (tsnsign, dev image key) and tools/ci/repo2_boot.sh.
-- T-RENODE-05: RTOS context in repo 1's crash records through its fault hook.
+- T-RENODE-05: RTOS context in repo 1's crash records through its fault hook,
+  for a fault and (repo 1) for a failed BM_ASSERT.
 - UDS over the Renode SocketCAN bridge on vcan0 (test_node_vcan.py).
 
 ### Changed
-- Repo 1 pinned; IWDG, CAN, accelerometer, BME280 and I2C run on
+- The fault hook classifies assert (ASSERT, thread or handler by VECTACTIVE)
+  and WWDG early wake-up records, and the crash extension is static: on those
+  paths the hook runs on the interrupted, possibly nearly full, task stack.
+- Repo 1 pinned (fault hook on the assert and WWDG paths),; IWDG, CAN, accelerometer, BME280 and I2C run on
   repo 1's drivers. Repo 2 pinned; the application links repo 2's
   root key table (tsn::root_keys) instead of a weak all-zero table.
 

@@ -180,10 +180,13 @@ void node_crash_ext_fill(uint8_t fault_class, bool handler_mode);
 
 void node_fault_hook(bm_crash_record_v1 *rec, const uint32_t *frame, uint32_t exc_number)
 {
+    /* Runs on the fault stack for a fault, but on the interrupted stack for
+     * a failed BM_ASSERT (frame NULL, exc_number 0 in thread mode) and the
+     * WWDG early wake-up (exc_number 16): the current task's stack may be
+     * nearly full, so no locals beyond a few words and no deep calls. */
     (void)frame;
     TaskHandle_t cur = xTaskGetCurrentTaskHandle();
     uint32_t n = cur != NULL ? uxTaskGetTaskNumber(cur) : 0u;
-    bool handler = exc_number != 3u && exc_number != 4u && exc_number != 5u && exc_number != 6u;
     memset(rec->context, 0, sizeof rec->context);
     if (cur != NULL) {
         const char *name = pcTaskGetName(cur);
@@ -195,10 +198,21 @@ void node_fault_hook(bm_crash_record_v1 *rec, const uint32_t *frame, uint32_t ex
     rec->context[13] = (char)((n >> 8) & 0xFFu); /* task index (taskset.yaml order) */
     rec->context[14] = (char)exc_number;         /* VECTACTIVE */
     rec->context[15] = 'R';
-    uint8_t cls = exc_number == 4u ? FAULT_CLASS_MEMMANAGE
-                : exc_number == 5u ? FAULT_CLASS_BUSFAULT
-                : exc_number == 6u ? FAULT_CLASS_USAGEFAULT
-                                   : FAULT_CLASS_HARDFAULT;
+    uint8_t cls;
+    bool handler;
+    if (rec->reason == BM_CRASH_ASSERT) {
+        cls = FAULT_CLASS_ASSERT;
+        handler = exc_number != 0u; /* an assert inside an ISR */
+    } else if (rec->reason == BM_CRASH_WDG_EARLY) {
+        cls = FAULT_CLASS_WDG_STARVATION;
+        handler = false; /* the WWDG ISR itself; the interrupted context is in frame */
+    } else {
+        cls = exc_number == 4u ? FAULT_CLASS_MEMMANAGE
+            : exc_number == 5u ? FAULT_CLASS_BUSFAULT
+            : exc_number == 6u ? FAULT_CLASS_USAGEFAULT
+                               : FAULT_CLASS_HARDFAULT;
+        handler = exc_number < 3u || exc_number > 6u;
+    }
     node_crash_ext_fill(cls, handler); /* the 128-byte extension, .noinit */
 }
 

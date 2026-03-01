@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "FreeRTOS.h"
+#include "bm_assert.h"
 #include "bm_uart.h"
 #include "can_frames.h"
 #include "events.h"
@@ -111,6 +112,9 @@ static int inject(uint8_t op, uint8_t task, uint32_t arg)
     } else if (op == 4u) {
         node_log(EV_INJECT, EVL_WARN, op, task);
         __asm volatile("udf #0"); /* T-RENODE-05 / T-FI-06: a fault in task context */
+    } else if (op == 5u) {
+        node_log(EV_INJECT, EVL_WARN, op, task);
+        BM_ASSERT(arg == 0xA55E7u); /* T-RENODE-05: a failed assert in task context */
     } else {
         return -1;
     }
@@ -735,7 +739,9 @@ static uint8_t crash_ext[CRASH_EXT_SIZE] __attribute__((section(".noinit")));
  * from a fault handler, because no kernel list is walked. */
 void node_crash_ext_fill(uint8_t fault_class, bool handler_mode)
 {
-    crash_ext_t x;
+    /* static: the fault hook may run on a nearly full task stack (assert and
+     * WWDG paths); only one crash path runs at a time. */
+    static crash_ext_t x;
     memset(&x, 0, sizeof x);
     x.fault_class = fault_class;
     x.handler_mode = handler_mode;

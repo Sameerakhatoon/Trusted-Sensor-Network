@@ -318,6 +318,28 @@ f.close()
 '''
 
 
+def _crash_context(op):
+    """Run RID 0xF0F0 with the given op in uds_server, then return backup
+    SRAM and the offset of the hook's context (the task name)."""
+    d = tempfile.mkdtemp(prefix="ri-fault-")
+    dump = os.path.join(d, "bkpsram.bin")
+    script = os.path.join(d, "dump.py")
+    with open(script, "w") as fh:
+        fh.write(DUMP.format(out=dump))
+    out = os.path.join(d, "responses.txt")
+    tester = os.path.join(d, "tester.py")
+    with open(tester, "w") as fh:
+        fh.write(TESTER.format(reqs="[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, %d, 0x04, 0, 0, 0, 0]" % op,
+                               out=out))
+    run_node(3, extra="python \"execfile('%s')\"" % tester, elf=ELF_DBG,
+             post="python \"execfile('%s')\"" % script)
+    mem = open(dump, "rb").read()
+    return mem, mem.find(b"uds_server")
+
+
+CTX_OFF = 136  # offsetof(bm_crash_record_v1, context)
+
+
 @pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
 def test_renode_05_fault_record_with_rtos_context():
     """T-RENODE-05 / FW-FLT-01, FW-FLT-02: RID 0xF0F0 op 4 executes UDF in
@@ -325,24 +347,27 @@ def test_renode_05_fault_record_with_rtos_context():
     SRAM and calls the node's registered fault hook, which writes the task
     name, trace ID, task index and VECTACTIVE into the record's 16-byte
     context. The test reads backup SRAM after the run (end-to-end check of
-    repo 1's hook, v0.9.1)."""
-    d = tempfile.mkdtemp(prefix="ri-fault-")
-    dump = os.path.join(d, "bkpsram.bin")
-    script = os.path.join(d, "dump.py")
-    with open(script, "w") as fh:
-        fh.write(DUMP.format(out=dump))
-    tester_dir = tempfile.mkdtemp(prefix="ri-uds-")
-    out = os.path.join(tester_dir, "responses.txt")
-    tester = os.path.join(tester_dir, "tester.py")
-    with open(tester, "w") as fh:
-        fh.write(TESTER.format(reqs="[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, 0x04, 0x04, 0, 0, 0, 0]", out=out))
-    run_node(3, extra="python \"execfile('%s')\"" % tester, elf=ELF_DBG,
-             post="python \"execfile('%s')\"" % script)
-    mem = open(dump, "rb").read()
-    i = mem.find(b"uds_server")
+    repo 1's hook)."""
+    mem, i = _crash_context(4)
     assert i >= 0, "no RTOS context in backup SRAM"
     ctx = mem[i:i + 16]
     assert ctx[13] == 4            # task index of uds_server
     assert ctx[14] == 3            # VECTACTIVE: HardFault (UsageFault escalated) or 6
     assert ctx[15] == ord("R")
     assert 0x100 <= i < 0x500       # inside repo 1's crash record area
+
+
+@pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
+def test_renode_05_assert_record_with_rtos_context():
+    """T-RENODE-05, assert path (repo 1): RID 0xF0F0 op 5 fails a
+    BM_ASSERT in uds_server. The hook runs in thread mode on the task's own
+    stack with frame NULL; the record's reason is ASSERT, its assert fields
+    locate the line, and the context names the task with VECTACTIVE 0."""
+    mem, i = _crash_context(5)
+    assert i >= 0, "no RTOS context in backup SRAM"
+    ctx = mem[i:i + 16]
+    assert ctx[13] == 4 and ctx[14] == 0 and ctx[15] == ord("R")
+    rec = mem[i - CTX_OFF:]
+    assert int.from_bytes(rec[24:26], "little") == 7          # BM_CRASH_ASSERT
+    assert int.from_bytes(rec[132:136], "little") > 0          # assert_line
+    assert int.from_bytes(rec[124:128], "little") >> 24 == 0x08  # assert_pc in flash
