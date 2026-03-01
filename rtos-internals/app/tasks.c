@@ -108,6 +108,9 @@ static int inject(uint8_t op, uint8_t task, uint32_t arg)
     } else if (op == 3u) {
         memset((void *)inject_us, 0, sizeof inject_us);
         inject_starve = 0xFF;
+    } else if (op == 4u) {
+        node_log(EV_INJECT, EVL_WARN, op, task);
+        __asm volatile("udf #0"); /* T-RENODE-05 / T-FI-06: a fault in task context */
     } else {
         return -1;
     }
@@ -727,6 +730,23 @@ void node_sensors_init(void)
 /* ---- fatal path: crash record with the RTOS extension (FW-FLT-02, 03) ------- */
 
 static uint8_t crash_ext[CRASH_EXT_SIZE] __attribute__((section(".noinit")));
+
+/* Fill the RTOS extension from the static task table only (FW-FLT-02): safe
+ * from a fault handler, because no kernel list is walked. */
+void node_crash_ext_fill(uint8_t fault_class, bool handler_mode)
+{
+    crash_ext_t x;
+    memset(&x, 0, sizeof x);
+    x.fault_class = fault_class;
+    x.handler_mode = handler_mode;
+    x.cur_trace = node_current_trace();
+    for (uint32_t i = 0; i < TASKSET_COUNT && i < CRASH_EXT_MAX_TASKS; i++) {
+        if (slots[i].h != NULL) {
+            x.tasks[x.ntasks++] = (crash_task_t){(uint8_t)i, 0, 0, 0};
+        }
+    }
+    crash_ext_encode(&x, crash_ext);
+}
 
 void node_fatal(uint8_t fault_class, uint32_t pc_or_line)
 {

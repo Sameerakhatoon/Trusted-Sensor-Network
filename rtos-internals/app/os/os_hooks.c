@@ -167,3 +167,39 @@ void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
     SYST_CSR |= 1u;
     __asm volatile("cpsie i" ::: "memory");
 }
+
+/* ---- repo 1's fault hook (FW-FLT-01, FW-FLT-02, FW-FLT-06) ----------------
+ * Called by repo 1's fault handlers after the base crash record is committed
+ * to backup SRAM, on the 512-byte emergency stack with the fault active.
+ * RAM reads only: the current task's handle, name and number are plain
+ * getters that touch no kernel list; nothing blocks or schedules. Repo 1
+ * reseals the record's CRC afterwards. */
+#include "bm_diag.h"
+
+void node_crash_ext_fill(uint8_t fault_class, bool handler_mode);
+
+void node_fault_hook(bm_crash_record_v1 *rec, const uint32_t *frame, uint32_t exc_number)
+{
+    (void)frame;
+    TaskHandle_t cur = xTaskGetCurrentTaskHandle();
+    uint32_t n = cur != NULL ? uxTaskGetTaskNumber(cur) : 0u;
+    bool handler = exc_number != 3u && exc_number != 4u && exc_number != 5u && exc_number != 6u;
+    memset(rec->context, 0, sizeof rec->context);
+    if (cur != NULL) {
+        const char *name = pcTaskGetName(cur);
+        for (int i = 0; i < 12 && name[i] != 0; i++) {
+            rec->context[i] = name[i];
+        }
+    }
+    rec->context[12] = (char)(n & 0xFFu);        /* trace ID */
+    rec->context[13] = (char)((n >> 8) & 0xFFu); /* task index (taskset.yaml order) */
+    rec->context[14] = (char)exc_number;         /* VECTACTIVE */
+    rec->context[15] = 'R';
+    uint8_t cls = exc_number == 4u ? FAULT_CLASS_MEMMANAGE
+                : exc_number == 5u ? FAULT_CLASS_BUSFAULT
+                : exc_number == 6u ? FAULT_CLASS_USAGEFAULT
+                                   : FAULT_CLASS_HARDFAULT;
+    node_crash_ext_fill(cls, handler); /* the 128-byte extension, .noinit */
+}
+
+void node_fault_hook_register(void) { bm_diag_set_fault_hook(node_fault_hook); }

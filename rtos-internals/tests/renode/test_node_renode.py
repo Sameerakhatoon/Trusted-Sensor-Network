@@ -45,7 +45,7 @@ can.FrameSent += on_sent
 '''
 
 
-def run_node(seconds, extra="", elf=None):
+def run_node(seconds, extra="", elf=None, post=""):
     d = tempfile.mkdtemp(prefix="ri-renode-")
     frames, uart = os.path.join(d, "frames.txt"), os.path.join(d, "uart.bin")
     hook = os.path.join(d, "hook.py")
@@ -63,6 +63,7 @@ sysbus.usart2 CreateFileBackend @{uart} true
 python "execfile('{hook}')"
 {extra}
 emulation RunFor "{seconds}"
+{post}
 quit
 ''')
     out = subprocess.run(["renode", "--disable-xwt", "--console", "-e", f"include @{script}"],
@@ -307,3 +308,41 @@ def test_env_with_repo1_bme280_model(boot):
     # 1013.25 reads about 1012 kPa); the compensation itself matches Bosch's
     # worked example (T-HOST-16). docs/emulator-vs-hardware.md E9.
     assert sig["pressure"] is not None and 30000 <= sig["pressure"] <= 110000
+
+
+DUMP = r'''
+data = self.Machine.SystemBus.ReadBytes(0x40024000, 0x1000)
+f = open("{out}", "wb")
+f.write(bytearray([b & 0xFF for b in data]))
+f.close()
+'''
+
+
+@pytest.mark.skipif(not os.path.exists(ELF_DBG), reason="debug image not built")
+def test_renode_05_fault_record_with_rtos_context():
+    """T-RENODE-05 / FW-FLT-01, FW-FLT-02: RID 0xF0F0 op 4 executes UDF in
+    uds_server. Repo 1's UsageFault path commits its crash record to backup
+    SRAM and calls the node's registered fault hook, which writes the task
+    name, trace ID, task index and VECTACTIVE into the record's 16-byte
+    context. The test reads backup SRAM after the run (end-to-end check of
+    repo 1's hook, v0.9.1)."""
+    d = tempfile.mkdtemp(prefix="ri-fault-")
+    dump = os.path.join(d, "bkpsram.bin")
+    script = os.path.join(d, "dump.py")
+    with open(script, "w") as fh:
+        fh.write(DUMP.format(out=dump))
+    tester_dir = tempfile.mkdtemp(prefix="ri-uds-")
+    out = os.path.join(tester_dir, "responses.txt")
+    tester = os.path.join(tester_dir, "tester.py")
+    with open(tester, "w") as fh:
+        fh.write(TESTER.format(reqs="[0x10, 0x03], [0x31, 0x01, 0xF0, 0xF0, 0x04, 0x04, 0, 0, 0, 0]", out=out))
+    run_node(3, extra="python \"execfile('%s')\"" % tester, elf=ELF_DBG,
+             post="python \"execfile('%s')\"" % script)
+    mem = open(dump, "rb").read()
+    i = mem.find(b"uds_server")
+    assert i >= 0, "no RTOS context in backup SRAM"
+    ctx = mem[i:i + 16]
+    assert ctx[13] == 4            # task index of uds_server
+    assert ctx[14] == 3            # VECTACTIVE: HardFault (UsageFault escalated) or 6
+    assert ctx[15] == ord("R")
+    assert 0x100 <= i < 0x500       # inside repo 1's crash record area
