@@ -222,9 +222,7 @@ static void test_full_update_and_counter_wrap(void)
     TEST_ASSERT_EQUAL(UPD_READY, U.state);
     TEST_ASSERT_EQUAL_INT(1, fb.pendings);
     TEST_ASSERT_EQUAL_UINT8(1, fb.last_pending);
-    uint8_t d[32];
-    fake_hash(image, blk * nblk, d);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(d, fb.pending_digest, 32);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(fv.info.digest, fb.pending_digest, 32); /* SB-META-04 */
     req(false, 2, 0x11, 0x01);
     EXPECT(0x51, 0x01);
 }

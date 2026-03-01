@@ -222,8 +222,8 @@ def test_update_refused_without_boot_state():
     record (repo 2's bootloader never ran), so lib/bootstate refuses to mark
     slot B empty and the erase routine answers NRC 0x22 instead of touching
     the slot; RequestDownload is then refused too. The signed download and
-    trial boot through repo 2's bootloader is T-RENODE-03, pending repo 2's
-    provisioned image."""
+    trial boot through repo 2's bootloader is T-RENODE-03
+    (test_node_update_renode.py)."""
     rs = run_tester([[0x10, 0x02], [0x31, 0x01, 0xFF, 0x00],
                      [0x34, 0x00, 0x44, 0x08, 0x08, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00],
                      [0x22, 0xFD, 0x22]], seconds=3)

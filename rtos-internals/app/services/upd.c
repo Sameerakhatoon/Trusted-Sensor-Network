@@ -179,7 +179,8 @@ int upd_check(upd_ctx_t *u, uint8_t *status)
         return NRC(UDS_NRC_REQUEST_SEQUENCE_ERROR);
     }
     upd_boot_info_t bi;
-    upd_image_info_t info = {0, 0};
+    upd_image_info_t info;
+    memset(&info, 0, sizeof info);
     uint8_t st = u->verify->check(u->verify->ctx, u->slot_base, u->received, u->digest, &info);
     if (st == UPD_CHECK_OK) {
         if (u->boot->read(u->boot->ctx, &bi) != 0 || !bi.lib_version_ok) {
@@ -197,7 +198,7 @@ int upd_check(upd_ctx_t *u, uint8_t *status)
     set_state(u, UPD_VERIFIED);
     /* FW-UPD-09: only now ask for the trial: repo 2 marks the slot PENDING,
      * and the bootloader trial-boots it on the next reset. */
-    if (u->boot->mark_pending(u->boot->ctx, u->slot, u->digest, info.version) != 0) {
+    if (u->boot->mark_pending(u->boot->ctx, u->slot, info.digest, info.version) != 0) {
         *status = UPD_CHECK_LIBVER;
         upd_abort(u);
         return 1;

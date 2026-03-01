@@ -13,13 +13,16 @@
 #include "fih.h"
 #include "image.h"
 #include "node.h"
+#include "root_keys.h"
 #include "sha256.h"
 #include "upd.h"
 
-/* Root public keys: the bootloader build compiles them from keys/; the
- * application links the same table. Until repo 2 exports it as a library
- * object, a weak all-zero table makes every signature check fail closed. */
-__attribute__((weak)) const uint8_t tsn_root_keys[TSN_ROOT_COUNT][32];
+/* Root public keys: repo 2's tsn::root_keys, the table its bootloader
+ * trusts (dev table in dev builds; tsn_root_profile names it). */
+
+/* Mirrors TSN_BOARD_ID and TSN_BOARD_REV of repo 2's boot/boot_cfg.h. */
+#define NODE_BOARD_ID  0x4071u /* F407 Discovery node */
+#define NODE_BOARD_REV 1u      /* MB997; not readable by software */
 
 /* ---- flash, for the agent and for the boot-state store -------------------- */
 
@@ -91,8 +94,10 @@ int boot_glue_init(uint8_t *node_number, uint8_t *active_slot, bool *trial)
                        : 1u; /* FW-CAN-01 default */
     bs_state_t st;
     if (bs_read(&st) == BS_OK) {
-        *active_slot = st.active_slot <= 1u ? st.active_slot : 0u;
-        *trial = st.trial_slot != 0xFFu;
+        /* The slot we run from, not the store's active slot: during a trial
+         * the store still names the old slot until the next boot commits. */
+        *active_slot = run_base == UPD_SLOT_B_BASE ? 1u : 0u;
+        *trial = st.trial_slot == *active_slot;
     }
     return 0;
 }
@@ -143,7 +148,7 @@ static int b_read(void *ctx, upd_boot_info_t *out)
     if (bs_read(&st) != BS_OK) {
         return -1;
     }
-    out->active_slot = st.active_slot <= 1u ? st.active_slot : 0u;
+    out->active_slot = g_node.active_slot; /* running slot (VTOR), see boot_glue_init */
     out->trial_unconfirmed = st.trial_slot != 0xFFu && !g_node.confirmed;
     out->security_floor = st.sec_floor;
     out->lib_version_ok = true; /* same record format: bs_init accepted the store */
@@ -201,6 +206,12 @@ static uint8_t v_check(void *ctx, uint32_t base, uint32_t size, const uint8_t di
         pol.key_serial_floor = st.key_serial_floor;
         pol.root_revoked_mask = st.root_revoked_mask;
     }
+    /* HW_ID (repo 2 SB-IMG-08): the same board identity the bootloader
+     * checks. Repo 2 keeps it in boot/boot_cfg.h, outside lib/, so it is
+     * mirrored here; the flash size comes from the register (0x1FFF7A22). */
+    pol.board_id = NODE_BOARD_ID;
+    pol.board_rev = NODE_BOARD_REV;
+    pol.flash_kb = *(volatile const uint16_t *)0x1FFF7A22u;
     pol.kick = NULL;
     image_info_t ii;
     uint8_t reason = 0;
@@ -209,11 +220,12 @@ static uint8_t v_check(void *ctx, uint32_t base, uint32_t size, const uint8_t di
                               VERIFY_AT_INSTALL, &pol, &ii, &reason);
     info->version = ii.version;
     info->security_counter = ii.sec_counter;
+    memcpy(info->digest, ii.digest, sizeof info->digest);
     node_log(0x0014, 1, reason, ii.version);
     if (r != FIH_SUCCESS) {
         return UPD_CHECK_SIGNATURE; /* the reason code is in the event log */
     }
-    (void)digest; /* the running hash covers the payload as received */
+    (void)digest; /* the running hash of the bytes received; the record takes ii.digest */
     return UPD_CHECK_OK;
 }
 

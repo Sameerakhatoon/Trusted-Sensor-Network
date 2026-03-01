@@ -134,6 +134,7 @@ void fakes_reset(void)
     fv.result = UPD_CHECK_OK;
     fv.info.version = 0x01010000u;
     fv.info.security_counter = 3;
+    memset(fv.info.digest, 0xD1, sizeof fv.info.digest); /* the image digest, not the transfer hash */
     v_pos = 0;
     upd_init(&U, &ff_if, &fb_if, &fv_if, fake_now);
     UB.upd = &U;

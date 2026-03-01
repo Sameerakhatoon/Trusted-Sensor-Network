@@ -37,7 +37,7 @@ target_compile_options(node_app PRIVATE -Wall -Wextra -Werror -Wframe-larger-tha
                                         -fno-math-errno -fstack-usage)
 target_compile_definitions(node_app PRIVATE $<$<CONFIG:Debug>:NODE_DEBUG>)
 target_link_libraries(node_app PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
-                                      tsn_bootstate tsn_image tsn_crypto)
+                                      tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
 
 # Debug variant: RID 0xF0F0 fault injection and the IWDG frozen under a
 # debugger (TA-REL-01, FW-WDG-05). Same sources, NODE_DEBUG defined.
@@ -49,7 +49,7 @@ target_compile_options(node_app_dbg PRIVATE -Wall -Wextra -Werror -Wframe-larger
                                             -fno-math-errno)
 target_compile_definitions(node_app_dbg PRIVATE NODE_DEBUG)
 target_link_libraries(node_app_dbg PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
-                                          tsn_bootstate tsn_image tsn_crypto)
+                                          tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
 
 function(node_image slot origin)
   cmake_parse_arguments(I "" "LIB;SUFFIX" "" ${ARGN})
@@ -67,7 +67,7 @@ function(node_image slot origin)
   add_executable(node_slot${slot}${I_SUFFIX} $<TARGET_OBJECTS:bm_startup>)
   target_link_libraries(node_slot${slot}${I_SUFFIX} PRIVATE -Wl,--whole-archive ${I_LIB} -Wl,--no-whole-archive
                         ${I_LIB} freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic bm_regs
-                        tsn_bootstate tsn_image tsn_crypto m gcc)
+                        tsn_bootstate tsn_image tsn_crypto tsn_root_keys m gcc)
   target_link_options(node_slot${slot}${I_SUFFIX} PRIVATE -T${ld} -Wl,-Map=node_slot${slot}${I_SUFFIX}.map
                       -Wl,--print-memory-usage -Wl,--build-id=sha1)
   set_target_properties(node_slot${slot}${I_SUFFIX} PROPERTIES SUFFIX ".elf" LINK_DEPENDS ${ld})
@@ -77,4 +77,26 @@ endfunction()
 
 node_image(A 0x08020000)
 node_image(B 0x08080000)
+
+# Signed images for repo 2's bootloader (docs/image-format.md section 6 of
+# repo 2): tsnsign with repo 2's dev image key, so the dev bootloader built
+# from the same pin accepts them (T-RENODE-03). Slot B carries the higher
+# counter, as an update would.
+set(TSN_DIR ${CMAKE_SOURCE_DIR}/third_party/secure-bootloader)
+find_program(TSN_PYTHON python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
+function(node_sign slot version counter)
+  set(out ${CMAKE_CURRENT_BINARY_DIR}/node_slot${slot}.tsn)
+  add_custom_command(OUTPUT ${out}
+    COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${TSN_DIR}/tools/tsnsign
+            ${TSN_PYTHON} -m tsnsign sign --key ${TSN_DIR}/keys/dev/dev-image-k1.pem
+            --cert ${TSN_DIR}/keys/dev/dev-image-k1.kcrt --slot ${slot} --version ${version}
+            --counter ${counter} --trial-deadline 120 --in $<TARGET_FILE:node_slot${slot}>
+            --out ${out} --log ${CMAKE_CURRENT_BINARY_DIR}/signing-log.jsonl
+    DEPENDS node_slot${slot} VERBATIM)
+  add_custom_target(node_slot${slot}_signed ALL DEPENDS ${out})
+endfunction()
+if(TSN_PYTHON)
+  node_sign(A 0.2.0+1 1)
+  node_sign(B 0.2.0+2 2)
+endif()
 node_image(A 0x08020000 LIB node_app_dbg SUFFIX _dbg)

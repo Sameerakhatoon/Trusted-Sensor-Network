@@ -73,6 +73,11 @@ typedef struct {
 typedef struct {
     uint32_t version;
     uint32_t security_counter;
+    /* The image digest repo 2 defines (SHA-256 from the slot base to the end
+     * of the protected region, SB-IMG-05): the bootloader compares its first
+     * 8 bytes with the record (SB-META-04), so bs_mark_pending needs this
+     * one, not the hash of the bytes received. */
+    uint8_t digest[32];
 } upd_image_info_t;
 
 typedef struct {

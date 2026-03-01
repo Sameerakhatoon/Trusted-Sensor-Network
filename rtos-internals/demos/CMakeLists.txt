@@ -31,3 +31,10 @@ if(RENODE_TEST AND TARGET node_slotA)
            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(renode_node_vcan PROPERTIES TIMEOUT 600 LABELS "renode;vcan" RUN_SERIAL TRUE)
 endif()
+if(RENODE_TEST AND TARGET node_slotB_signed)
+  # T-RENODE-03: needs repo 2's bootloader, built by tools/ci/repo2_boot.sh.
+  add_test(NAME renode_node_update
+           COMMAND ${RI_PY3} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_update_renode.py
+           WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+  set_tests_properties(renode_node_update PROPERTIES TIMEOUT 1800 LABELS "renode")
+endif()

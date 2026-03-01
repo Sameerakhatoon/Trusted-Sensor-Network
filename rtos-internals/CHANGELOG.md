@@ -6,6 +6,26 @@ emulation, hardware verification pending".
 
 ## [Unreleased]
 
+### Added
+- T-RENODE-03: signed download, trial boot, health confirm and commit through
+  repo 2's dev bootloader in Renode (repo 2's bring-up option A); signed
+  slot images (tsnsign, dev image key) and tools/ci/repo2_boot.sh.
+- T-RENODE-05: RTOS context in repo 1's crash records through its fault hook.
+- UDS over the Renode SocketCAN bridge on vcan0 (test_node_vcan.py).
+
+### Changed
+- Repo 1 pinned; IWDG, CAN, accelerometer, BME280 and I2C run on
+  repo 1's drivers. Repo 2 pinned; the application links repo 2's
+  root key table (tsn::root_keys) instead of a weak all-zero table.
+
+### Fixed
+- The trial request carries the image digest repo 2 records (SB-META-04), not
+  the hash of the bytes received; the bootloader marked such a slot BAD.
+- The install check fills the board identity and flash size, so the HW_ID
+  check no longer fails.
+- NODE_STATUS and the update agent use the running slot (from VTOR), not the
+  store's active slot, which still names the old slot during a trial.
+
 ## [0.2.0]
 
 ### Added
