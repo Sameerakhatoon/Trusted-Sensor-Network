@@ -36,7 +36,7 @@ target_include_directories(node_app PUBLIC ${APP} ${APP}/hal ${APP}/os ${APP}/se
 target_compile_options(node_app PRIVATE -Wall -Wextra -Werror -Wframe-larger-than=256
                                         -fno-math-errno -fstack-usage)
 target_compile_definitions(node_app PRIVATE $<$<CONFIG:Debug>:NODE_DEBUG>)
-target_link_libraries(node_app PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
+target_link_libraries(node_app PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
                                       tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
 
 # Debug variant: RID 0xF0F0 fault injection and the IWDG frozen under a
@@ -48,7 +48,7 @@ target_include_directories(node_app_dbg PUBLIC ${APP} ${APP}/hal ${APP}/os ${APP
 target_compile_options(node_app_dbg PRIVATE -Wall -Wextra -Werror -Wframe-larger-than=256
                                             -fno-math-errno)
 target_compile_definitions(node_app_dbg PRIVATE NODE_DEBUG)
-target_link_libraries(node_app_dbg PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
+target_link_libraries(node_app_dbg PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
                                           tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
 
 function(node_image slot origin)
@@ -66,7 +66,7 @@ function(node_image slot origin)
   configure_file(${CMAKE_SOURCE_DIR}/third_party/stm32-bare-metal/bsp/linker/stm32f407.ld.in ${ld} @ONLY)
   add_executable(node_slot${slot}${I_SUFFIX} $<TARGET_OBJECTS:bm_startup>)
   target_link_libraries(node_slot${slot}${I_SUFFIX} PRIVATE -Wl,--whole-archive ${I_LIB} -Wl,--no-whole-archive
-                        ${I_LIB} freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic bm_regs
+                        ${I_LIB} freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic bm_regs
                         tsn_bootstate tsn_image tsn_crypto tsn_root_keys m gcc)
   target_link_options(node_slot${slot}${I_SUFFIX} PRIVATE -T${ld} -Wl,-Map=node_slot${slot}${I_SUFFIX}.map
                       -Wl,--print-memory-usage -Wl,--build-id=sha1)

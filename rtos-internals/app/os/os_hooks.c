@@ -123,7 +123,6 @@ uint8_t node_current_trace(void) { return g_trace_current; }
 
 #define SYST_CSR (*(volatile uint32_t *)0xE000E010u)
 #define SYST_CVR (*(volatile uint32_t *)0xE000E018u)
-#include "bm_clock.h"
 
 void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
 {
@@ -145,11 +144,10 @@ void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
     }
     SYST_CSR &= ~1u; /* SysTick stops in Stop anyway (ADR-004) */
     g_node.pwr_stop_entries++;
+    /* repo 1's bm_pwr_stop restores HSE and the PLL before returning, so no
+     * task runs on HSI (FW-PWR-03) */
     uint32_t slept = hal_stop_sleep(plan.ms);
-    /* Exit from Stop runs on HSI 16 MHz: restore HSE and the PLL before any
-     * task runs (FW-PWR-03). */
-    (void)bm_clock_init();
-    if (slept == plan.ms) {
+    if (slept + 4u >= plan.ms) { /* within one calendar step of the request */
         g_node.pwr_wake_rtc++;
     } else {
         g_node.pwr_wake_other++;

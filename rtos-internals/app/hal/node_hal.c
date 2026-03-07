@@ -16,6 +16,12 @@
 #include "bm_can.h"
 #include "irq_prio.h"
 #include "bm_wdg.h"
+#include "bm_exti.h"
+#include "bm_nvic.h"
+#include "bm_pwr.h"
+#include "bm_regs.h"
+#include "bm_rtc.h"
+#include "bm_tim.h"
 #include <string.h>
 #include "can_ids.h"
 
@@ -178,7 +184,7 @@ bool hal_nvic_priorities_ok(void)
     }
     static const struct {
         uint8_t irq, prio;
-    } map[] = {{20, BM_PRIO_CAN1_RX << 4}, {22, BM_PRIO_CAN1_SCE << 4}, {3, 11u << 4}};
+    } map[] = {{20, BM_PRIO_CAN1_RX << 4}, {22, BM_PRIO_CAN1_SCE << 4}, {3, BM_PRIO_RTC << 4}};
     for (size_t i = 0; i < sizeof map / sizeof map[0]; i++) {
         if ((NVIC_IPR(map[i].irq) & 0xF0u) != map[i].prio) {
             return false;
@@ -363,72 +369,90 @@ int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h)
 
 void hal_i2c_set_lock(void (*lock)(void), void (*unlock)(void)) { bm_i2c_set_lock_hooks(lock, unlock); }
 
-/* ---- RTC wakeup and Stop ------------------------------------------------- */
+/* ---- RTC wakeup and Stop (repo 1: bm_rtc, bm_pwr, bm_lsi_measure) ----------
+ * Repo 1 owns the RTC clock source (LSE when fitted, else the measured LSI),
+ * Stop entry and the clock restore after wake. Its wake-up timer counts
+ * whole seconds (bm_rtc_wakeup_every); tickless idle needs milliseconds, so
+ * the one-shot load of WUTR at RTCCLK/16 stays here, on repo 1's register
+ * map, EXTI and NVIC helpers. Repo 1's RTC_WKUP handler clears the flag. */
 
-#define PWR_CR R32(0x40007000u)
-#define RTC_BASE 0x40002800u
-#define RTC_CR R32(RTC_BASE + 0x08u)
-#define RTC_ISR R32(RTC_BASE + 0x0Cu)
-#define RTC_PRER R32(RTC_BASE + 0x10u)
-#define RTC_WUTR R32(RTC_BASE + 0x14u)
-#define RTC_WPR R32(RTC_BASE + 0x24u)
-#define RTC_SSR R32(RTC_BASE + 0x28u)
-#define EXTI_IMR R32(0x40013C00u)
-#define EXTI_RTSR R32(0x40013C08u)
-#define EXTI_PR R32(0x40013C14u)
+static uint32_t s_rtcclk = 32768u;
+static bool s_rtc_ok;
 
 void hal_rtc_init(void)
 {
-    RCC_APB1ENR |= 1u << 28;
-    PWR_CR |= 1u << 8; /* DBP */
-    RCC_BDCR |= 1u;    /* LSEON: needs the 32.768 kHz crystal at X3 (ADR-004) */
-    uint32_t i = 0;
-    while ((RCC_BDCR & 2u) == 0u && i++ < 200000u) {
+    uint32_t lsi = 0;
+    if (bm_lsi_measure(&lsi) == BM_OK) {
+        bm_rtc_set_lsi_hz(lsi); /* refused outside 10 to 60 kHz */
     }
-    if ((RCC_BDCR & 2u) == 0u) { /* no crystal fitted: LSI, 17 to 47 kHz */
-        RCC_CSR |= 1u;
-        while ((RCC_CSR & 2u) == 0u && i++ < 400000u) {
-        }
-        RCC_BDCR = (RCC_BDCR & ~(3u << 8)) | (2u << 8) | (1u << 15);
-    } else {
-        RCC_BDCR = (RCC_BDCR & ~(3u << 8)) | (1u << 8) | (1u << 15);
+    bm_rtc_src_t src = BM_RTC_SRC_NONE;
+    s_rtc_ok = bm_rtc_init(&src) == BM_OK && src != BM_RTC_SRC_NONE;
+    s_rtcclk = src == BM_RTC_SRC_LSE ? 32768u : (lsi >= 10000u && lsi <= 60000u ? lsi : 32000u);
+    if (s_rtc_ok) {
+        s_rtc_ok = bm_exti_config_internal(BM_EXTI_LINE_RTC_WKUP, BM_EXTI_RISING) == BM_OK &&
+                   bm_nvic_enable_rtos(BM_IRQ_RTC_WKUP, BM_PRIO_RTC) == BM_OK;
     }
-    RTC_WPR = 0xCAu;
-    RTC_WPR = 0x53u;
-    EXTI_IMR |= 1u << 22; /* RTC wakeup on EXTI line 22, rising */
-    EXTI_RTSR |= 1u << 22;
-    NVIC_IPR(3) = 11u << 4; /* RTC_WKUP: wakes the core, never calls the kernel */
-    NVIC_ISER(0) = 1u << 3;
 }
 
-void RTC_WKUP_IRQHandler(void)
+/* Milliseconds since midnight from repo 1's calendar read (double read,
+ * sub-second field from SSR). */
+static bool rtc_ms(uint32_t *out)
 {
-    RTC_ISR &= ~(1u << 10); /* WUTF */
-    EXTI_PR = 1u << 22;
+    bm_rtc_time_t t;
+    if (bm_rtc_get(&t) != BM_OK) {
+        return false;
+    }
+    *out = ((t.h * 60u + t.m) * 60u + t.s) * 1000u + t.ms;
+    return true;
 }
+
+static bool wakeup_in(uint32_t counts)
+{
+    bm_bkp_unlock();
+    BM_RTC->WPR = 0xCAu;
+    BM_RTC->WPR = 0x53u;
+    BM_CLR(BM_RTC->CR, BM_RTC_CR_WUTE | BM_RTC_CR_WUTIE);
+    bool ok = bm_wait_reg(&BM_RTC->ISR, BM_RTC_ISR_WUTWF, BM_RTC_ISR_WUTWF, 2000u) == BM_OK;
+    if (ok) {
+        BM_WR(BM_RTC->WUTR, counts - 1u);
+        BM_MOD(BM_RTC->CR, BM_RTC_CR_WUCKSEL_Msk, 0u); /* RTCCLK/16 */
+        BM_WR(BM_RTC->ISR, BM_RD(BM_RTC->ISR) & ~BM_RTC_ISR_WUTF);
+        BM_SET(BM_RTC->CR, BM_RTC_CR_WUTIE | BM_RTC_CR_WUTE);
+    }
+    BM_RTC->WPR = 0xFFu;
+    return ok;
+}
+
+static void wakeup_off(void)
+{
+    BM_RTC->WPR = 0xCAu;
+    BM_RTC->WPR = 0x53u;
+    BM_CLR(BM_RTC->CR, BM_RTC_CR_WUTE | BM_RTC_CR_WUTIE);
+    BM_RTC->WPR = 0xFFu;
+}
+
+/* Repo 1's Stop hooks: the trace pin shows the time in Stop. */
+void bm_pwr_before_stop(void) { hal_trace_sleep(true); }
+void bm_pwr_after_stop(void) { hal_trace_sleep(false); }
 
 uint32_t hal_stop_sleep(uint32_t ms)
 {
-    /* Wakeup clock RTCCLK/16 = 2048 Hz with the LSE: 0.49 ms per count. */
-    uint32_t counts = ms * 2048u / 1000u;
-    if (counts == 0u) {
+    uint32_t counts = ms * (s_rtcclk / 16u) / 1000u;
+    uint32_t t0 = 0, t1 = 0;
+    if (!s_rtc_ok || counts == 0u || counts > 65536u || !rtc_ms(&t0) || !wakeup_in(counts)) {
         return 0u;
     }
-    RTC_CR &= ~(1u << 10); /* WUTE off */
-    while ((RTC_ISR & (1u << 2)) == 0u) { /* WUTWF */
+    static const bm_pwr_stop_cfg_t cfg = {.low_power_regulator = true, /* FW-PWR-01 */
+                                          .flash_power_down = false,
+                                          .wake_mask = BM_WAKE_RTC | BM_WAKE_UART};
+    uint32_t by = 0;
+    bm_err_t e = bm_pwr_stop(&cfg, &by); /* restores HSE, PLL and the RTC shadow registers */
+    wakeup_off();
+    if (e != BM_OK || !rtc_ms(&t1)) {
+        return 0u;
     }
-    RTC_WUTR = counts - 1u;
-    RTC_CR = (RTC_CR & ~7u) | (1u << 14) | (1u << 10); /* /16, WUTIE, WUTE */
-    PWR_CR = (PWR_CR & ~(1u << 1)) | 1u;              /* Stop, low-power regulator */
-    SCB_SCR |= 1u << 2;                               /* SLEEPDEEP */
-    hal_trace_sleep(true);
-    __asm volatile("dsb\n wfi\n isb");
-    hal_trace_sleep(false);
-    SCB_SCR &= ~(1u << 2);
-    bool timer = (RTC_ISR & (1u << 10)) != 0u || (EXTI_PR & (1u << 22)) != 0u;
-    RTC_CR &= ~(1u << 10);
-    /* Woken early by another interrupt: the wakeup counter cannot be read,
-     * so count the time as half the request (conservative tick correction;
-     * on the board RTC_SSR gives the exact value, see the report). */
-    return timer ? ms : ms / 2u;
+    /* The time actually slept, from the calendar (resolution one ck_apre
+     * period, 3.9 ms at 256 Hz); early wakes are no longer guessed. */
+    uint32_t slept = t1 >= t0 ? t1 - t0 : t1 + 86400000u - t0;
+    return slept > ms ? ms : slept;
 }
