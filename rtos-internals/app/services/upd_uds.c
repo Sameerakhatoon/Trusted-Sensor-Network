@@ -31,7 +31,11 @@ static int routine(void *ctx, uint8_t sub, uint16_t rid, const uint8_t *opt, uin
         return upd_erase_start(b->upd);
     }
     if (rid == UDS_RID_CHECK_PROGRAMMING_DEPENDENCIES) {
-        return upd_check(b->upd, status);
+        /* The check hashes the slot and verifies an Ed25519 signature: tens
+         * of ms, past P2 (50 ms) in the worst case. Answer 0x78 first and
+         * run it on the continue step, like the erase (FW-UDS-06). */
+        b->check_pending = true;
+        return UDS_PENDING;
     }
     if (rid == UDS_RID_FAULT_INJECTION && b->inject != NULL) {
         if (n != 6u) {
@@ -52,8 +56,11 @@ static int routine(void *ctx, uint8_t sub, uint16_t rid, const uint8_t *opt, uin
 static int routine_continue(void *ctx, uint8_t *status, uint16_t cap)
 {
     upd_uds_t *b = ctx;
-    (void)status;
     (void)cap;
+    if (b->check_pending) {
+        b->check_pending = false;
+        return upd_check(b->upd, status); /* one status byte, or an NRC */
+    }
     int rc = upd_erase_step(b->upd);
     return rc; /* UDS_PENDING, 0 (no status bytes) or an NRC */
 }

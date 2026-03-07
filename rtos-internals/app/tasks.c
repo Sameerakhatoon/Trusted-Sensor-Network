@@ -36,6 +36,20 @@ extern const upd_flash_if_t g_flash_if;
 extern const upd_boot_if_t g_boot_if;
 extern const upd_verify_if_t g_verify_if;
 int boot_glue_confirm(void);
+void node_log_flush_for_reset(void);
+
+/* The monitor budget of one uds_server job: TransferData programs and reads
+ * back up to 2 KB, and RequestTransferExit finishes the hash, under the
+ * download budget (taskset.yaml download_c_us); every other request under
+ * the ordinary one. Erase and the image check answer 0x78 and run as
+ * declared long operations, outside the budget. */
+static uint32_t uds_job_budget_us(const uint8_t *q, uint32_t n)
+{
+    if (n >= 1u && (q[0] == 0x36u || q[0] == 0x37u)) { /* the transfer and its exit hash */
+        return TASK_UDS_SERVER_DOWNLOAD_BUDGET_US;
+    }
+    return TASK_UDS_SERVER_BUDGET_US;
+}
 int boot_glue_did_fd00(uint8_t out[32]);
 
 /* ---- task table ------------------------------------------------------------ */
@@ -235,6 +249,9 @@ static void on_upd_state(upd_state_t s)
         wdg_maintenance(&g_wdg, node_ms() + 8000u, node_ms());
     } else if (s == UPD_RECEIVING) {
         g_node.state = NODE_STATE_UPDATE_RX;
+        node_log(EV_DOWNLOAD_START, EVL_INFO, upd.slot, upd.announced);
+    } else if (s == UPD_RECEIVED) {
+        node_log(EV_DOWNLOAD_END, EVL_INFO, upd.blocks, upd.repeats);
     } else if (s == UPD_READY) {
         g_node.state = NODE_STATE_UPDATE_READY;
     } else if (s == UPD_IDLE) {
@@ -252,11 +269,18 @@ static void uds_task(void *arg)
                             (uds.session != UDS_SESSION_DEFAULT ? PWR_VETO_UDS : 0u);
         if (got != 0u) {
             TickType_t release = xTaskGetTickCount();
+            /* the budget of this job, chosen before it runs: the monitor
+             * compares the running count against it during the job */
+            g_mon[TASK_UDS_SERVER].budget_cycles =
+                uds_job_budget_us(uds_req, uds_req_len) * (configCPU_CLOCK_HZ / 1000000u);
             int len = uds_handle(&uds, uds_req, uds_req_len, uds_req_functional, uds_rsp,
                                  sizeof uds_rsp, node_ms());
             respond(len);
             bool done = uds.pending_sid == 0u;
-            bool long_op = !done; /* erase: a declared maintenance window, not a job */
+            bool long_op = !done; /* erase, check: a declared maintenance window, not a job */
+            if (long_op) {
+                g_mon[TASK_UDS_SERVER].budget_cycles = 0; /* no budget once 0x78 is out */
+            }
             while (!done) { /* NRC 0x78 before each long step (FW-UDS-06) */
                 checkin(TASK_UDS_SERVER);
                 len = uds_continue(&uds, uds_rsp, sizeof uds_rsp, &done, node_ms());
@@ -265,6 +289,7 @@ static void uds_task(void *arg)
             uint8_t reset = uds_take_reset(&uds);
             if (reset != 0u) {
                 vTaskDelay(pdMS_TO_TICKS(20)); /* FW-UDS-04: response fully sent */
+                node_log_flush_for_reset();
                 hal_reset(reset);
             }
             if (!long_op) {
@@ -587,7 +612,7 @@ static void health_task(void *arg)
                 hal_leds(0, LED_TRIAL);
             } else if (v == HEALTH_FAIL) {
                 node_log(EV_HEALTH_FAIL, EVL_ERROR, why, 0); /* FW-HLT-04 */
-                vTaskDelay(pdMS_TO_TICKS(100));
+                node_log_flush_for_reset();
                 hal_reset(UDS_RESET_HARD);
             }
         }
@@ -754,6 +779,32 @@ void node_crash_ext_fill(uint8_t fault_class, bool handler_mode)
     crash_ext_encode(&x, crash_ext);
 }
 
+/* Send every record the logger has not sent yet, polled. */
+static void log_drain_polled(void)
+{
+    evlog_rec_t r;
+    uint8_t p[16], fr[24];
+    while (evlog_get(&g_log, &r, NULL)) {
+        evlog_pack(&r, p);
+        bm_uart_panic_write(fr, evlog_frame(p, sizeof p, fr));
+    }
+    evlog_seal(&g_log);
+}
+
+/* Before a commanded reset (ECUReset, a failed health check): the logger
+ * drains the ring once a second and .noinit does not survive every reset
+ * path (repo 2's bootloader runs in between; Renode clears RAM), so the last
+ * second of events, the update's check result among them, was lost. The
+ * scheduler is suspended so the logger cannot write meanwhile; the transfer
+ * it may have started is flushed first. */
+void node_log_flush_for_reset(void)
+{
+    vTaskSuspendAll();
+    (void)bm_uart_flush(200u);
+    log_drain_polled();
+    (void)xTaskResumeAll();
+}
+
 void node_fatal(uint8_t fault_class, uint32_t pc_or_line)
 {
     __asm volatile("cpsid i");
@@ -774,12 +825,6 @@ void node_fatal(uint8_t fault_class, uint32_t pc_or_line)
     /* Flush what the logger has not sent yet with the polled panic writer:
      * the records also survive in .noinit, but the console then shows why
      * the node reset even when nothing reads the ring after the reboot. */
-    evlog_rec_t r;
-    uint8_t p[16], fr[24];
-    while (evlog_get(&g_log, &r, NULL)) {
-        evlog_pack(&r, p);
-        bm_uart_panic_write(fr, evlog_frame(p, sizeof p, fr));
-    }
-    evlog_seal(&g_log);
+    log_drain_polled();
     hal_reset(UDS_RESET_HARD);
 }

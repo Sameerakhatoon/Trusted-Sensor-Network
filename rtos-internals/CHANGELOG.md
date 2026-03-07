@@ -13,16 +13,31 @@ emulation, hardware verification pending".
 - T-RENODE-05: RTOS context in repo 1's crash records through its fault hook,
   for a fault and (repo 1) for a failed BM_ASSERT.
 - UDS over the Renode SocketCAN bridge on vcan0 (test_node_vcan.py).
+- tools/renode/node_vcan.py: one command starts nodes with given numbers on a
+  vcan interface, behind repo 2's bootloader or directly.
 
 ### Changed
 - The fault hook classifies assert (ASSERT, thread or handler by VECTACTIVE)
   and WWDG early wake-up records, and the crash extension is static: on those
   paths the hook runs on the interrupted, possibly nearly full, task stack.
-- Repo 1 pinned (fault hook on the assert and WWDG paths),; IWDG, CAN, accelerometer, BME280 and I2C run on
+- RTC wake-up and Stop through repo 1's bm_rtc and bm_pwr; the time
+  slept is measured on the RTC calendar.
+- RID 0xFF01 answers response-pending and runs the image check on the continue
+  step, like the erase: the check runs past P2.
+- Repo 1 pinned, (fault hook on the assert and WWDG paths); IWDG, CAN, accelerometer, BME280 and I2C run on
   repo 1's drivers. Repo 2 pinned; the application links repo 2's
   root key table (tsn::root_keys) instead of a weak all-zero table.
 
 ### Fixed
+- uds_server overran its budget on every download block: TransferData and
+  RequestTransferExit now run under the download budget, chosen when the job
+  starts, and erase and check run as declared long operations.
+- Events of the last second before a commanded reset were lost (the check
+  result among them): the ring is flushed before ECUReset and a failed health
+  check. DOWNLOAD_START and DOWNLOAD_END are now logged.
+- The reset cause read 31 (unknown) under repo 2's bootloader, which clears
+  RCC_CSR: it now comes from the boot share when the register is empty.
+- The boot priority check failed after the RTC swap (RTC level 12).
 - The trial request carries the image digest repo 2 records (SB-META-04), not
   the hash of the bytes received; the bootloader marked such a slot BAD.
 - The install check fills the board identity and flash size, so the HW_ID

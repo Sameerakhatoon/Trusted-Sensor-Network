@@ -10,7 +10,8 @@ add_library(app_services STATIC
   ${APP}/services/supervise.c
   ${APP}/services/evlog.c
   ${APP}/services/crash_ext.c
-  ${APP}/services/sensors.c)
+  ${APP}/services/sensors.c
+  ${APP}/services/boot_share.c)
 target_link_libraries(app_services PUBLIC m)
 target_include_directories(app_services PUBLIC ${APP}/services ${APP}/generated)
 target_compile_options(app_services PRIVATE ${HOST_FLAGS} ${RI_WARNINGS})
@@ -27,6 +28,7 @@ set_tests_properties(test_uds_fuzz PROPERTIES TIMEOUT 600)
 host_test(test_supervise test_supervise.c app_services)     # T-HOST-17, 19, 20, 23
 host_test(test_evlog test_evlog.c app_services)             # T-HOST-18
 host_test(test_sensors test_sensors.c app_services)         # T-HOST-15, 16, 21
+host_test(test_boot_share test_boot_share.c app_services)   # reset cause under the bootloader
 set_tests_properties(test_evlog PROPERTIES FIXTURES_SETUP evlog_stream)
 
 # T-HOST-18: the C encoder's stream decoded by the Python decoder.

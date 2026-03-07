@@ -190,6 +190,9 @@ def gen_header(cfg, prios):
               f"#define TASK_{n}_TRACE_ID {t['trace_id']}u",
               f"#define TASK_{n}_WDG_WINDOW_MS {w.get('window_ms', 0)}u",
               f"#define TASK_{n}_WDG_EXEMPT_IDLE {1 if w.get('exempt_when_idle') else 0}u"]
+        if "download_c_us" in t:
+            L.append(f"#define TASK_{n}_DOWNLOAD_BUDGET_US "
+                     f"{t.get('measured_download_c_us', t['download_c_us'])}u")
     L.append("")
     L.append("/* One row per task, in task_id_t order, for the monitors and DID 0xFD20. */")
     L.append("#define TASKSET_TABLE(X) \\")

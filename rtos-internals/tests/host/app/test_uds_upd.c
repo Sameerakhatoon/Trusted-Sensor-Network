@@ -47,6 +47,18 @@ static int req(bool functional, int n, ...)
         TEST_ASSERT_EQUAL_HEX8_ARRAY(want_, rsp, sizeof want_);                                    \
     } while (0)
 
+/* RID 0xFF01: response pending first (the check runs past P2), then the
+ * result on the continue step. */
+static void check_routine(void)
+{
+    req(false, 4, 0x31, 0x01, 0xFF, 0x01);
+    EXPECT(0x7F, 0x31, 0x78);
+    TEST_ASSERT_EQUAL_INT(0, fv.checks); /* nothing verified before the 0x78 is out */
+    bool done = false;
+    rlen = uds_continue(&S, rsp, sizeof rsp, &done, now);
+    TEST_ASSERT_TRUE(done);
+}
+
 /* ---- T-HOST-12 ------------------------------------------------------------- */
 
 static void test_sessions_and_timing_parameters(void)
@@ -217,7 +229,7 @@ static void test_full_update_and_counter_wrap(void)
     req(false, 1, 0x37);
     EXPECT(0x77);
     TEST_ASSERT_EQUAL_MEMORY(image, &ff.mem[UPD_SLOT_B_BASE - FAKE_FLASH_BASE], blk * nblk);
-    req(false, 4, 0x31, 0x01, 0xFF, 0x01);
+    check_routine();
     EXPECT(0x71, 0x01, 0xFF, 0x01, 0x00);
     TEST_ASSERT_EQUAL(UPD_READY, U.state);
     TEST_ASSERT_EQUAL_INT(1, fb.pendings);
@@ -274,7 +286,7 @@ static void test_check_failures_invalidate_slot(void)
     finish_download(5000);
     fv.result = UPD_CHECK_SIGNATURE;
     int empties = fb.empties;
-    req(false, 4, 0x31, 0x01, 0xFF, 0x01);
+    check_routine();
     EXPECT(0x71, 0x01, 0xFF, 0x01, 0x01);
     TEST_ASSERT_EQUAL_INT(0, fb.pendings);
     TEST_ASSERT_EQUAL_INT(empties + 1, fb.empties);
@@ -283,7 +295,7 @@ static void test_check_failures_invalidate_slot(void)
     setUp();
     finish_download(5000);
     fv.info.security_counter = 2; /* below the device floor of 3 */
-    req(false, 4, 0x31, 0x01, 0xFF, 0x01);
+    check_routine();
     EXPECT(0x71, 0x01, 0xFF, 0x01, 0x02);
     TEST_ASSERT_EQUAL_INT(0, fb.pendings);
 }

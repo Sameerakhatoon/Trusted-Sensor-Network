@@ -279,5 +279,49 @@ def test_health_confirms_and_next_boot_commits(update):
     assert final[1] == 1 and final[4] == 0xA5    # slot B CONFIRMED
     assert final[27] & 0x20 == 0                 # no trial
     assert final[20:24] == (2).to_bytes(4, "big")  # security floor raised to B's counter
-    evs, _ = logdec.decode_stream(uart.split(bytes([13, 10]), 1)[-1], logdec.load_events())
-    assert any("IMAGE_CONFIRMED" in e for e in evs), evs[-20:]
+    boots = _boots(uart)
+    assert any("IMAGE_CONFIRMED" in e for e in boots[1]), boots[1][-20:]
+
+
+def _boots(uart):
+    """The decoded event log of each boot, split at the console banner."""
+    out = []
+    for part in uart.split(b"rtos-internals node firmware")[1:]:
+        out.append(logdec.decode_stream(part.split(bytes([13, 10]), 1)[-1], logdec.load_events())[0])
+    return out
+
+
+def _status(lines):
+    return [int(l[3:], 16) & 0xFF for l in lines if l.startswith("ST ")]
+
+
+def test_check_result_logged_before_the_reset(update):
+    """Regression: the commanded reset 20 ms after ECUReset lost every event of
+    the last second (the logger drains once a second; .noinit does not survive
+    the bootloader in between), the check result among them. The ring is now
+    flushed before a commanded reset."""
+    lines, uart, log = update
+    boots = _boots(uart)
+    assert len(boots) >= 3, len(boots)
+    assert any("CHECK_RESULT" in e and "status 0," in e for e in boots[0]), boots[0][-15:]
+
+
+def test_no_uds_server_overrun_during_download(update):
+    """Regression: every TransferData job overran uds_server's 500 us budget;
+    it now runs under the task's download budget (download_c_us)."""
+    lines, uart, log = update
+    first = _boots(uart)[0]
+    assert any("DOWNLOAD_END" in e for e in first), first[-15:]
+    assert not [e for e in first if "OVERRUN" in e and "task 4 overran" in e], first[-15:]
+
+
+def test_reset_cause_from_the_boot_share(update):
+    """Regression: under repo 2's bootloader RCC_CSR is already cleared and
+    NODE_STATUS said reset cause 31 (unknown); the node now reads the cause
+    the bootloader recorded in the boot share. The trial boot follows an
+    ECUReset, so its cause is SOFTWARE."""
+    lines, uart, log = update
+    causes = [(b >> 3) & 0x1F for b in _status(lines)]
+    assert 31 not in causes, causes
+    trial = [(b >> 3) & 0x1F for b in _status(lines) if (b & 0x03) == 0x03]
+    assert trial and trial[0] == 4, trial

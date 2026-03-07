@@ -24,6 +24,8 @@
 #include "bm_tim.h"
 #include <string.h>
 #include "can_ids.h"
+#include "boot_share.h"
+#include "crc32.h"
 
 #define R32(a) (*(volatile uint32_t *)(a))
 #define RCC 0x40023800u
@@ -123,25 +125,18 @@ uint32_t hal_cycles32(void) { return DWT_CYCCNT; }
 
 static uint8_t reset_cause = RESET_CAUSE_UNKNOWN;
 
-/* RCC_CSR flags (RM0090 7.3.21): read once, then clear with RMVF. */
+/* RCC_CSR flags (RM0090 7.3.21): read once, then clear with RMVF. Under
+ * repo 2's bootloader the flags are already cleared and the cause is in the
+ * boot share; the live register wins when it still holds flags (no
+ * bootloader ran, or a debugger reset straight into the slot). */
 static void latch_reset_cause(void)
 {
-    uint32_t csr = RCC_CSR;
-    if ((csr & (1u << 30)) != 0u) {
-        reset_cause = RESET_CAUSE_WWDG;
-    } else if ((csr & (1u << 29)) != 0u) {
-        reset_cause = RESET_CAUSE_IWDG;
-    } else if ((csr & (1u << 31)) != 0u) {
-        reset_cause = RESET_CAUSE_LOW_POWER;
-    } else if ((csr & (1u << 28)) != 0u) {
-        reset_cause = RESET_CAUSE_SOFTWARE;
-    } else if ((csr & (1u << 27)) != 0u) {
-        reset_cause = RESET_CAUSE_POWER_ON;
-    } else if ((csr & (1u << 25)) != 0u) {
-        reset_cause = RESET_CAUSE_BROWN_OUT;
-    } else if ((csr & (1u << 26)) != 0u) {
-        reset_cause = RESET_CAUSE_PIN;
+    uint32_t csr = RCC_CSR & 0xFE000000u;
+    boot_share_t bs;
+    if (csr == 0u && boot_share_parse((const uint8_t *)BOOT_SHARE_ADDR, crc32, &bs)) {
+        csr = (uint32_t)bs.csr_top << 24;
     }
+    reset_cause = reset_cause_from_csr(csr);
     RCC_CSR |= 1u << 24; /* RMVF */
 }
 

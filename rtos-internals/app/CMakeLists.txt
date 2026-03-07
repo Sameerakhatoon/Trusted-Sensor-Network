@@ -30,14 +30,15 @@ add_library(node_app STATIC
   ${APP}/main.c ${APP}/tasks.c ${APP}/boot_glue.c ${APP}/os/os_hooks.c ${APP}/hal/node_hal.c
   ${APP}/services/can_frames.c ${APP}/services/isotp.c ${APP}/services/uds.c
   ${APP}/services/upd.c ${APP}/services/upd_uds.c ${APP}/services/supervise.c
-  ${APP}/services/evlog.c ${APP}/services/crash_ext.c ${APP}/services/sensors.c)
+  ${APP}/services/evlog.c ${APP}/services/crash_ext.c ${APP}/services/sensors.c
+  ${APP}/services/boot_share.c)
 target_include_directories(node_app PUBLIC ${APP} ${APP}/hal ${APP}/os ${APP}/services
                                            ${APP}/generated)
 target_compile_options(node_app PRIVATE -Wall -Wextra -Werror -Wframe-larger-than=256
                                         -fno-math-errno -fstack-usage)
 target_compile_definitions(node_app PRIVATE $<$<CONFIG:Debug>:NODE_DEBUG>)
 target_link_libraries(node_app PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
-                                      tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
+                                      tsn_bootstate tsn_image tsn_crypto tsn_root_keys tsn_transport)
 
 # Debug variant: RID 0xF0F0 fault injection and the IWDG frozen under a
 # debugger (TA-REL-01, FW-WDG-05). Same sources, NODE_DEBUG defined.
@@ -49,7 +50,7 @@ target_compile_options(node_app_dbg PRIVATE -Wall -Wextra -Werror -Wframe-larger
                                             -fno-math-errno)
 target_compile_definitions(node_app_dbg PRIVATE NODE_DEBUG)
 target_link_libraries(node_app_dbg PUBLIC freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic
-                                          tsn_bootstate tsn_image tsn_crypto tsn_root_keys)
+                                          tsn_bootstate tsn_image tsn_crypto tsn_root_keys tsn_transport)
 
 function(node_image slot origin)
   cmake_parse_arguments(I "" "LIB;SUFFIX" "" ${ARGN})
@@ -67,7 +68,7 @@ function(node_image slot origin)
   add_executable(node_slot${slot}${I_SUFFIX} $<TARGET_OBJECTS:bm_startup>)
   target_link_libraries(node_slot${slot}${I_SUFFIX} PRIVATE -Wl,--whole-archive ${I_LIB} -Wl,--no-whole-archive
                         ${I_LIB} freertos bm_bsp bm_uart bm_flash bm_crc bm_diag bm_wdg bm_rtc bm_pwr bm_tim bm_can bm_sensors bm_i2c bm_spi bm_dma bm_exti bm_gpio bm_nvic bm_regs
-                        tsn_bootstate tsn_image tsn_crypto tsn_root_keys m gcc)
+                        tsn_bootstate tsn_image tsn_crypto tsn_root_keys tsn_transport m gcc)
   target_link_options(node_slot${slot}${I_SUFFIX} PRIVATE -T${ld} -Wl,-Map=node_slot${slot}${I_SUFFIX}.map
                       -Wl,--print-memory-usage -Wl,--build-id=sha1)
   set_target_properties(node_slot${slot}${I_SUFFIX} PROPERTIES SUFFIX ".elf" LINK_DEPENDS ${ld})

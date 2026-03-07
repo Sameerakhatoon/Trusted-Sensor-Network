@@ -10,6 +10,7 @@ typedef struct {
     /* RID 0xF0F0 (debug builds): op, task trace ID, argument; NULL disables. */
     int (*inject)(uint8_t op, uint8_t task, uint32_t arg);
     void (*reset)(uint8_t kind);
+    bool check_pending; /* RID 0xFF01 answered 0x78, the check runs on continue */
     uds_ops_t ops;
 } upd_uds_t;
 
