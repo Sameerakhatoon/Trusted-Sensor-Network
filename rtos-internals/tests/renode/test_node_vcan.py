@@ -111,3 +111,36 @@ def test_uds_over_kernel_isotp(node):
         timing = c.read_data_by_identifier(0xFD20).service_data.values[0xFD20]
         assert timing[0] == 1 and timing[1] == 8 and len(timing) == 2 + 16 * 8  # multi-frame
         c.change_session(1)
+
+
+LAUNCHER = os.path.join(ROOT, "tools", "renode", "node_vcan.py")
+
+
+@pytest.mark.skipif(subprocess.run(["ip", "link", "show", "vcan1"], capture_output=True).returncode != 0,
+                    reason="pending vcan (vcan1 missing)")
+def test_launcher_two_nodes_through_the_bootloader_on_vcan1():
+    """tools/renode/node_vcan.py, the one-command start for the whole-system
+    run (M13e): nodes 2 and 3 behind repo 2's bootloader on vcan1, each with
+    its number from a CONFIG record, both visible to a host socket."""
+    import can
+    p = subprocess.Popen([sys.executable, LAUNCHER, "--vcan", "vcan1", "--node", "2", "--node", "3",
+                          "--seconds", "150"], stdout=subprocess.PIPE, text=True)
+    try:
+        assert "READY" in p.stdout.readline()
+        bus = can.Bus(interface="socketcan", channel="vcan1")
+        nodes, end = set(), time.time() + 120
+        try:
+            while time.time() < end and nodes != {2, 3}:
+                m = bus.recv(1.0)
+                if m is None:
+                    continue
+                u = nd.unpack(m.arbitration_id, bytes(m.data))
+                if u is not None and u["name"] == "NODE_STATUS":
+                    assert u["crc_ok"]
+                    nodes.add(u["node"])
+        finally:
+            bus.shutdown()
+        assert nodes == {2, 3}, nodes
+    finally:
+        p.terminate()
+        p.wait(60)
