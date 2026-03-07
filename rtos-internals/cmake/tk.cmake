@@ -14,7 +14,8 @@ set(TK_CORE_SOURCES
   ${TK_ROOT}/tk/queue.c
   ${TK_ROOT}/tk/evt.c
   ${TK_ROOT}/tk/stack.c
-  ${TK_ROOT}/tk/stats.c)
+  ${TK_ROOT}/tk/stats.c
+  ${TK_ROOT}/tk/print.c)
 
 function(tk_kernel lib)
   cmake_parse_arguments(TK "" "PORT" "DEFINES;OPTIONS;LINK" ${ARGN})
