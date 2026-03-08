@@ -144,3 +144,54 @@ def test_launcher_two_nodes_through_the_bootloader_on_vcan1():
     finally:
         p.terminate()
         p.wait(60)
+
+
+@pytest.mark.skipif(subprocess.run(["ip", "link", "show", "vcan1"], capture_output=True).returncode != 0,
+                    reason="pending vcan (vcan1 missing)")
+def test_launcher_resets_one_node_and_keeps_its_flash():
+    """M13e "node reset during the download": a line "reset 2" on the
+    launcher's stdin resets node 2 only (a machine reset, flash kept). Node 2
+    boots again through repo 2's bootloader, which needs its slots and boot
+    store to have survived, and comes back on the bus; node 1 never resets."""
+    import can
+    d = tempfile.mkdtemp(prefix="ri-reset-")
+    p = subprocess.Popen([sys.executable, LAUNCHER, "--vcan", "vcan1", "--node", "1", "--node", "2",
+                          "--log-dir", d, "--seconds", "300"],
+                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+
+    def wait_status(bus, node, timeout):
+        end = time.time() + timeout
+        while time.time() < end:
+            m = bus.recv(1.0)
+            if m is None:
+                continue
+            u = nd.unpack(m.arbitration_id, bytes(m.data))
+            if u is not None and u["name"] == "NODE_STATUS" and u["node"] == node:
+                return u
+        return None
+
+    def banners(n):
+        with open(os.path.join(d, f"node{n}.uart"), "rb") as fh:
+            return fh.read().count(b"rtos-internals node firmware")
+
+    try:
+        assert "READY" in p.stdout.readline()
+        bus = can.Bus(interface="socketcan", channel="vcan1")
+        try:
+            assert wait_status(bus, 2, 120) is not None
+            assert wait_status(bus, 1, 60) is not None
+            p.stdin.write("reset 2\n")
+            p.stdin.flush()
+            assert p.stdout.readline().strip() == "RESET 2"
+            end = time.time() + 120
+            while time.time() < end and banners(2) < 2:
+                time.sleep(1)
+            assert banners(2) == 2, "node 2 did not boot again"
+            u = wait_status(bus, 2, 120)
+            assert u is not None and u["signals"]["node_state"] == "RUNNING"
+            assert banners(1) == 1, "node 1 was reset too"
+        finally:
+            bus.shutdown()
+    finally:
+        p.terminate()
+        p.wait(60)

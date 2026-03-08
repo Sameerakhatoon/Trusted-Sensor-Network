@@ -17,12 +17,20 @@ on the bench.
 --boot direct: the slot A ELF only, no bootloader (faster start; updates are
     refused at the trial step since nothing verifies the new slot).
 
-Runs in the foreground until Ctrl-C or --seconds of host time. Each node's
-console goes to <log-dir>/node<N>.uart (decode with tools/logdec); Renode's
-own log to <log-dir>/renode.log. Prints "READY" once Renode has started.
+Runs in the foreground until Ctrl-C, SIGTERM or --seconds of host time.
+Each node's console goes to <log-dir>/node<N>.uart (decode with
+tools/logdec); Renode's own log to <log-dir>/renode.log. Prints "READY" once
+Renode has started.
+
+Resetting one node while it runs (a machine reset: flash, so the slots and
+the boot state store, is kept, like a power cycle of that node):
+  - a line "reset N" on this script's standard input, or
+  - write N to <log-dir>/reset and send SIGUSR1.
+Each reset prints "RESET N" when Renode has been told.
 """
 import argparse
 import os
+import select
 import signal
 import subprocess
 import sys
@@ -107,12 +115,49 @@ def main():
     p = subprocess.Popen(["renode", "--disable-xwt", "--console", "-e", f"include @{resc}"],
                          stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, cwd=R1)
     print(f"READY nodes {','.join(map(str, nodes))} on {a.vcan} ({a.boot}); logs in {d}", flush=True)
-    stop = {"now": False}
+    stop = {"now": False, "usr1": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
+    signal.signal(signal.SIGUSR1, lambda *_: stop.update(usr1=True))
+    reset_file = os.path.join(d, "reset")
+
+    def reset(arg):
+        try:
+            n = int(arg)
+        except ValueError:
+            print(f"ERROR reset: not a node number: {arg!r}", flush=True)
+            return
+        if n not in nodes:
+            print(f"ERROR reset: no node {n}", flush=True)
+            return
+        # machine Reset keeps memory contents of flash; the reset macro of
+        # repo 2 points VTOR at the bootloader again
+        p.stdin.write(f'mach set "node{n}"\nmachine Reset\n'.encode())
+        p.stdin.flush()
+        print(f"RESET {n}", flush=True)
+
+    stdin_open = not sys.stdin.isatty()
     try:
         end = time.time() + a.seconds if a.seconds else None
         while p.poll() is None and not stop["now"] and (end is None or time.time() < end):
-            time.sleep(0.5)
+            if stdin_open:
+                r, _, _ = select.select([sys.stdin], [], [], 0.5)
+                if r:
+                    line = sys.stdin.readline()
+                    if line == "":
+                        stdin_open = False  # EOF: keep running, stop reading
+                    elif line.split()[:1] == ["reset"] and len(line.split()) == 2:
+                        reset(line.split()[1])
+                    elif line.strip():
+                        print(f"ERROR unknown command: {line.strip()!r}", flush=True)
+            else:
+                time.sleep(0.5)
+            if stop["usr1"]:
+                stop["usr1"] = False
+                try:
+                    with open(reset_file) as fh:
+                        reset(fh.read().strip())
+                except OSError as e:
+                    print(f"ERROR reset: {e}", flush=True)
     except KeyboardInterrupt:
         pass
     finally:
