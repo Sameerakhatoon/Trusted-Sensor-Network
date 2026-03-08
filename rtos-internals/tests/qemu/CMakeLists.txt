@@ -30,3 +30,24 @@ add_test(NAME tq10_drift
          COMMAND ${CMAKE_COMMAND} -DQEMU=${QEMU_ARM} -DTICKLESS=$<TARGET_FILE:tq10_tickless>
                  -DTICKING=$<TARGET_FILE:tq10_ticking> -P ${CMAKE_CURRENT_SOURCE_DIR}/tickless_compare.cmake)
 set_tests_properties(tq10_drift PROPERTIES TIMEOUT 300 LABELS "qemu" PASS_REGULAR_EXPRESSION "WITHIN LIMIT")
+
+# T-QEMU-12: the same benchmark program on tk and on FreeRTOS (TK-CMP-02).
+# Instruction-count estimates under -icount shift=0; tq12_compare prints the
+# table with both kernels' code and RAM from the map files.
+an386_test(tq12_tk_bench SOURCES ${DEMOS}/bench/bench.c ${DEMOS}/tk_bench/bench_tk.c
+           DEFINES TK_TICK_HZ=1000u TIMEOUT 120)
+target_include_directories(tq12_tk_bench PRIVATE ${DEMOS}/bench)
+an386_frt_test(tq12_frt_bench SOURCES ${DEMOS}/bench/bench.c ${DEMOS}/frt_bench/bench_frt.c
+               TIMEOUT 120)
+target_include_directories(tq12_frt_bench PRIVATE ${DEMOS}/bench)
+find_program(RI_PY3 python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
+add_test(NAME tq12_compare
+         COMMAND ${RI_PY3} ${CMAKE_SOURCE_DIR}/tools/bench/compare.py --qemu ${QEMU_ARM}
+                 --tk $<TARGET_FILE:tq12_tk_bench> --tk-map ${CMAKE_BINARY_DIR}/tq12_tk_bench.map
+                 --frt $<TARGET_FILE:tq12_frt_bench> --frt-map ${CMAKE_BINARY_DIR}/tq12_frt_bench.map
+                 --out ${CMAKE_BINARY_DIR}/tq12_table.md)
+set_tests_properties(tq12_compare PROPERTIES TIMEOUT 300 LABELS "qemu" PASS_REGULAR_EXPRESSION "TABLE")
+
+# The inversion scenario on FreeRTOS (TA-INV-01), the counterpart of T-QEMU-09.
+an386_frt_test(tq09_frt_inversion SOURCES ${DEMOS}/frt_inversion/inversion_frt.c
+               DEFINES FRT_TICK_HZ=10000u TIMEOUT 300)

@@ -6,6 +6,14 @@ stm32_tk_image(tk_primitives SOURCES tk_primitives/main.c ${PORTABLE}/primitives
 stm32_tk_image(tk_inversion SOURCES tk_inversion/main.c tk_inversion/inversion.c
                DEFINES TK_TICK_HZ=10000u)
 
+# TK-CMP-02 and TA-INV-01 on the board (T-HIL-10, T-LA-03): the same
+# benchmark program on both kernels, and the inversion scenario on FreeRTOS.
+stm32_tk_image(tk_bench SOURCES bench/bench.c tk_bench/bench_tk.c DEFINES TK_TICK_HZ=1000u)
+target_include_directories(tk_bench PRIVATE bench)
+stm32_frt_image(frt_bench SOURCES bench/bench.c frt_bench/bench_frt.c)
+target_include_directories(frt_bench PRIVATE bench)
+stm32_frt_image(frt_inversion SOURCES frt_inversion/inversion_frt.c DEFINES FRT_TICK_HZ=10000u)
+
 # Renode runs the board images (stage 1 of the emulator-first plan).
 find_program(RENODE_TEST renode-test)
 if(RENODE_TEST)

@@ -37,3 +37,17 @@ T-LA-04 in emulation: tk_inversion logic on the board image
     Start Image    tk_inversion.elf
     Wait For Line On Uart    inheritance on:
     Wait For Line On Uart    RESULT PASS tk_inversion    timeout=120
+
+T-LA-03 in emulation: frt_inversion logic on the board image
+    Start Image    frt_inversion.elf
+    Wait For Line On Uart    inheritance on:
+    Wait For Line On Uart    RESULT PASS frt_inversion    timeout=120
+
+T-HIL-10 in emulation: tk_bench and frt_bench run on the board image
+    Start Image    tk_bench.elf
+    Wait For Line On Uart    BENCH tk
+    Wait For Line On Uart    RESULT PASS bench
+    Reset Emulation
+    Start Image    frt_bench.elf
+    Wait For Line On Uart    BENCH freertos
+    Wait For Line On Uart    RESULT PASS bench
