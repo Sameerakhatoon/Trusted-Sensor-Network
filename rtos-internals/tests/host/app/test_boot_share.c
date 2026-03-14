@@ -46,9 +46,10 @@ static void make_share(uint8_t s[BOOT_SHARE_SIZE])
     s[12] = 2;    /* TRIAL */
     s[13] = 1;    /* slot B */
     s[14] = 1;
-    s[15] = 0x14; /* SFTRSTF | PINRSTF, RCC_CSR >> 24 */
+    s[15] = BSHR_RESET_SOFTWARE; /* decoded by repo 2 (contract v0.2.0) */
     put32(s + 20, 0x00020000u);
     put32(s + 44, 0x20u);
+    s[49] = 0x14; /* csr_flags: SFTRSTF | PINRSTF, RCC_CSR >> 24 */
     put32(s + BOOT_SHARE_SIZE - 4u, crc32_ref(s, BOOT_SHARE_SIZE - 4u));
 }
 
@@ -60,9 +61,31 @@ static void test_valid_share_parsed(void)
     TEST_ASSERT_TRUE(boot_share_parse(s, crc32_ref, &b));
     TEST_ASSERT_EQUAL_UINT8(2, b.boot_mode);
     TEST_ASSERT_EQUAL_UINT8(1, b.boot_slot);
-    TEST_ASSERT_EQUAL_HEX8(0x14, b.csr_top);
+    TEST_ASSERT_EQUAL_UINT8(BSHR_RESET_SOFTWARE, b.reset_cause);
+    TEST_ASSERT_EQUAL_HEX8(0x14, b.csr_flags);
     TEST_ASSERT_EQUAL_HEX32(0x00020000u, b.img_version);
-    TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_SOFTWARE, reset_cause_from_csr((uint32_t)b.csr_top << 24));
+    /* the 31 regression: the cause comes from the share, decoded */
+    TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_SOFTWARE, reset_cause_from_bshr(b.reset_cause));
+    /* and the raw flags agree with it */
+    TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_SOFTWARE, reset_cause_from_csr((uint32_t)b.csr_flags << 24));
+}
+
+/* Every bm_reset_cause_t value onto the CAN contract's encoding (v0.1.0). */
+static void test_every_bshr_value_maps_to_the_contract(void)
+{
+    static const uint8_t want[] = {
+        RESET_CAUSE_UNKNOWN,   RESET_CAUSE_POWER_ON, RESET_CAUSE_BROWN_OUT,
+        RESET_CAUSE_IWDG,      RESET_CAUSE_WWDG,     RESET_CAUSE_LOW_POWER,
+        RESET_CAUSE_SOFTWARE,  RESET_CAUSE_PIN,      RESET_CAUSE_LOW_POWER, /* standby wake */
+    };
+    for (unsigned v = 0; v < sizeof want; v++) {
+        TEST_ASSERT_EQUAL_UINT8_MESSAGE(want[v], reset_cause_from_bshr((uint8_t)v), "bshr value");
+    }
+    for (unsigned v = sizeof want; v < 256u; v++) {
+        TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_UNKNOWN, reset_cause_from_bshr((uint8_t)v));
+    }
+    TEST_ASSERT_EQUAL_UINT8(0, RESET_CAUSE_POWER_ON); /* the contract's wire values */
+    TEST_ASSERT_EQUAL_UINT8(31, RESET_CAUSE_UNKNOWN);
 }
 
 static void test_damaged_share_refused(void)
@@ -90,6 +113,9 @@ static void test_reset_cause_priority(void)
     TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_SOFTWARE, reset_cause_from_csr(0x14000000u));
     TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_BROWN_OUT, reset_cause_from_csr(0x06000000u));
     TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_LOW_POWER, reset_cause_from_csr(0x84000000u));
+    /* repo 1's priority: power-on over a watchdog flag left from before */
+    TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_POWER_ON, reset_cause_from_csr(0x28000000u));
+    TEST_ASSERT_EQUAL_UINT8(RESET_CAUSE_BROWN_OUT, reset_cause_from_csr(0x22000000u));
 }
 
 int main(void)
@@ -97,6 +123,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_valid_share_parsed);
     RUN_TEST(test_damaged_share_refused);
+    RUN_TEST(test_every_bshr_value_maps_to_the_contract);
     RUN_TEST(test_reset_cause_priority);
     return UNITY_END();
 }

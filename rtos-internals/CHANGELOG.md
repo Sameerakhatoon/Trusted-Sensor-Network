@@ -15,6 +15,9 @@ emulation, hardware verification pending".
 - UDS over the Renode SocketCAN bridge on vcan0 (test_node_vcan.py).
 - tools/renode/node_vcan.py: one command starts nodes with given numbers on a
   vcan interface, behind repo 2's bootloader or directly.
+- tools/sim/run-node.sh (one-command node start for M13e, with per-node
+  reset) and tools/sim/make-update-images.sh (signed update images: slot A and
+  B at 0.3.0+3, a bad signature, a rollback below the floor).
 
 ### Changed
 - The fault hook classifies assert (ASSERT, thread or handler by VECTACTIVE)
@@ -24,7 +27,10 @@ emulation, hardware verification pending".
   slept is measured on the RTC calendar.
 - RID 0xFF01 answers response-pending and runs the image check on the continue
   step, like the erase: the check runs past P2.
-- Repo 1 pinned, (fault hook on the assert and WWDG paths); IWDG, CAN, accelerometer, BME280 and I2C run on
+- Repo 2 pinned: the board identity comes from its
+  lib/layout/tsn_board.h, and the reset cause from the boot share's decoded
+  value, mapped onto the CAN contract's encoding in one table.
+- Repo 1 pinned at v0.9.3,, (fault hook on the assert and WWDG paths); IWDG, CAN, accelerometer, BME280 and I2C run on
   repo 1's drivers. Repo 2 pinned; the application links repo 2's
   root key table (tsn::root_keys) instead of a weak all-zero table.
 

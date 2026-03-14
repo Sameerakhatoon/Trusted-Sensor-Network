@@ -134,9 +134,10 @@ static void latch_reset_cause(void)
     uint32_t csr = RCC_CSR & 0xFE000000u;
     boot_share_t bs;
     if (csr == 0u && boot_share_parse((const uint8_t *)BOOT_SHARE_ADDR, crc32, &bs)) {
-        csr = (uint32_t)bs.csr_top << 24;
+        reset_cause = reset_cause_from_bshr(bs.reset_cause); /* decoded by repo 2 */
+    } else {
+        reset_cause = reset_cause_from_csr(csr);
     }
-    reset_cause = reset_cause_from_csr(csr);
     RCC_CSR |= 1u << 24; /* RMVF */
 }
 

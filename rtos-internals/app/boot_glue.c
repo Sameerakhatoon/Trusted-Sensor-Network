@@ -14,15 +14,12 @@
 #include "image.h"
 #include "node.h"
 #include "root_keys.h"
+#include "tsn_board.h"
 #include "sha256.h"
 #include "upd.h"
 
 /* Root public keys: repo 2's tsn::root_keys, the table its bootloader
  * trusts (dev table in dev builds; tsn_root_profile names it). */
-
-/* Mirrors TSN_BOARD_ID and TSN_BOARD_REV of repo 2's boot/boot_cfg.h. */
-#define NODE_BOARD_ID  0x4071u /* F407 Discovery node */
-#define NODE_BOARD_REV 1u      /* MB997; not readable by software */
 
 /* ---- flash, for the agent and for the boot-state store -------------------- */
 
@@ -206,11 +203,11 @@ static uint8_t v_check(void *ctx, uint32_t base, uint32_t size, const uint8_t di
         pol.key_serial_floor = st.key_serial_floor;
         pol.root_revoked_mask = st.root_revoked_mask;
     }
-    /* HW_ID (repo 2 SB-IMG-08): the same board identity the bootloader
-     * checks. Repo 2 keeps it in boot/boot_cfg.h, outside lib/, so it is
-     * mirrored here; the flash size comes from the register (0x1FFF7A22). */
-    pol.board_id = NODE_BOARD_ID;
-    pol.board_rev = NODE_BOARD_REV;
+    /* HW_ID (repo 2 SB-IMG-08): the board identity the bootloader checks,
+     * from repo 2's lib/layout/tsn_board.h; the flash size from the
+     * register (0x1FFF7A22), which must equal TSN_BOARD_FLASH_KB. */
+    pol.board_id = TSN_BOARD_ID;
+    pol.board_rev = TSN_BOARD_REV;
     pol.flash_kb = *(volatile const uint16_t *)0x1FFF7A22u;
     pol.kick = NULL;
     image_info_t ii;
