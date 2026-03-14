@@ -208,15 +208,29 @@ void hal_iwdg_start(void)
 void hal_iwdg_kick(void) { bm_iwdg_refresh(); }
 
 /* ---- bxCAN through repo 1 (500 kbit/s, TXFP chronological, ABOM) ---------
- * Repo 1 owns the CAN1 interrupt handlers and a 64-frame receive ring. It
- * has no receive hook yet, so isotp_rx drains the ring with hal_can_drain()
- * every few milliseconds (requested from repo 1; see the report). */
+ * Repo 1 owns the CAN1 interrupt handlers and a 64-frame receive ring. Its
+ * receive hook (v0.9.4) runs in the RX interrupt after the ring is updated;
+ * the node's wake callback notifies isotp_rx, which drains the ring with
+ * hal_can_drain() in task context. */
 
 static hal_can_rx_fn can_rx;
+static hal_can_wake_fn can_wake;
 
-int hal_can_init(uint8_t node_index, hal_can_rx_fn rx)
+static void rx_hook(uint8_t fifo, uint32_t pending, void *ctx)
+{
+    (void)fifo;
+    (void)pending; /* the task drains whatever is there */
+    (void)ctx;
+    if (can_wake != NULL) {
+        can_wake();
+    }
+}
+
+int hal_can_init(uint8_t node_index, hal_can_rx_fn rx, hal_can_wake_fn wake)
 {
     can_rx = rx;
+    can_wake = wake;
+    bm_can_set_rx_hook(rx_hook, NULL); /* before bm_can_init, as repo 1 asks */
     /* FW-CAN-07: only the heartbeat, the functional ID and our request ID */
     const bm_can_filter_t f[3] = {
         {.id = CAN_ID_GW_HEARTBEAT, .mask = 0x7FFu, .ide = false, .fifo = 0},
@@ -230,10 +244,12 @@ int hal_can_init(uint8_t node_index, hal_can_rx_fn rx)
 uint32_t hal_can_drain(void)
 {
     bm_can_frame_t bf;
-    uint8_t fmi;
+    uint8_t fmi, fifo;
     uint32_t n = 0;
-    while (bm_can_receive(&bf, &fmi)) {
-        if (bf.ide || bf.rtr || can_rx == NULL) {
+    while (bm_can_receive_ex(&bf, &fmi, &fifo)) {
+        /* fmi counts per FIFO; map it back to the filters[] of hal_can_init
+         * (all three use FIFO 0 today, so this is the identity) */
+        if (bf.ide || bf.rtr || can_rx == NULL || bm_can_filter_index(fifo, fmi) < 0) {
             continue;
         }
         can_frame_t f = {.id = (uint16_t)bf.id, .dlc = bf.dlc};

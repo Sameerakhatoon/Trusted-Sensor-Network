@@ -371,3 +371,23 @@ def test_renode_05_assert_record_with_rtos_context():
     assert int.from_bytes(rec[24:26], "little") == 7          # BM_CRASH_ASSERT
     assert int.from_bytes(rec[132:136], "little") > 0          # assert_line
     assert int.from_bytes(rec[124:128], "little") >> 24 == 0x08  # assert_pc in flash
+
+
+def test_isotp_rx_waits_for_the_can_hook_instead_of_polling():
+    """FW-ISOTP-06 with repo 1's CAN RX hook (v0.9.4): isotp_rx blocks on a
+    task notification given by the RX interrupt, not on a 2 ms poll of the
+    ring. A CPU hook on hal_can_drain (one call per isotp_rx loop) counts the
+    loops over 4 s with no frame on the bus: polling made about 2000, the
+    notification path one per 500 ms idle timeout. UDS through the hook is
+    covered by T-RENODE-02 and T-RENODE-03."""
+    nm = subprocess.run(["arm-none-eabi-nm", ELF], capture_output=True, text=True).stdout
+    addr = next(int(l.split()[0], 16) for l in nm.splitlines() if l.endswith(" hal_can_drain"))
+    d = tempfile.mkdtemp(prefix="ri-hook-")
+    out = os.path.join(d, "count.txt")
+    hook = "import sys; sys.ri_drain = getattr(sys, 'ri_drain', 0) + 1"
+    post = os.path.join(d, "post.py")
+    with open(post, "w") as fh:
+        fh.write("import sys\nf = open('%s', 'w')\nf.write(str(getattr(sys, 'ri_drain', 0)))\nf.close()\n" % out)
+    run_node(4, extra='cpu AddHook 0x%08X "%s"' % (addr, hook), post="python \"execfile('%s')\"" % post)
+    n = int(open(out).read())
+    assert 1 <= n <= 40, n

@@ -40,7 +40,11 @@ void hal_iwdg_kick(void);
 
 /* ---- bxCAN1 on PD0/PD1, 500 kbit/s (BTR 0x001A0005, shared contract) ----- */
 typedef void (*hal_can_rx_fn)(const can_frame_t *f, bool *woken);
-int hal_can_init(uint8_t node_index, hal_can_rx_fn rx);
+/* Called in the CAN1 RX interrupt (level 6, inside the syscall band) when
+ * frames reached repo 1's receive ring, or frames were dropped; may also come
+ * with nothing new, so it must be idempotent. */
+typedef void (*hal_can_wake_fn)(void);
+int hal_can_init(uint8_t node_index, hal_can_rx_fn rx, hal_can_wake_fn wake);
 int hal_can_send(const can_frame_t *f); /* 0, or -1 when the queue is full */
 /* Hand every received frame to the rx callback (task context). */
 uint32_t hal_can_drain(void);

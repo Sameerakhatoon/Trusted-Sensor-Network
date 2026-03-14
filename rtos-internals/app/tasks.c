@@ -183,6 +183,24 @@ static void can_rx_isr(const can_frame_t *f, bool *woken)
     *woken = *woken || w == pdTRUE;
 }
 
+/* Repo 1's CAN RX hook, in the RX interrupt (level 6): wake isotp_rx. The
+ * hook may fire with no new frame (FOVR or FULL only); a give on a
+ * notification that is taken with clear-on-exit is idempotent. */
+static void can_wake_isr(void)
+{
+    TaskHandle_t h = slots[TASK_ISOTP_RX].h;
+    if (h == NULL) {
+        return; /* before the task exists the ring simply waits */
+    }
+    BaseType_t w = pdFALSE;
+    vTaskNotifyGiveFromISR(h, &w);
+    portYIELD_FROM_ISR(w);
+}
+
+/* The longest isotp_rx blocks with nothing to time: well inside its 1 s
+ * watchdog window, and long enough to let the node reach Stop when idle. */
+#define ISOTP_IDLE_WAIT_MS 500u
+
 static void isotp_rx_task(void *arg)
 {
     (void)arg;
@@ -191,12 +209,13 @@ static void isotp_rx_task(void *arg)
         uint32_t due = isotp_next_due(&link, node_ms());
         bool idle = due == UINT32_MAX;
         wdg_set_idle(&g_wdg, TASK_ISOTP_RX, idle, node_ms());
-        /* Repo 1's CAN driver has no receive hook yet: poll its ring every
-         * 2 ms (at most STmin 1 ms frames queue meanwhile, the ring holds 64). */
-        uint32_t wait = due < 2u ? due : 2u;
+        /* Block until repo 1's RX hook, a response from uds_server or the
+         * next ISO-TP timer (FW-ISOTP-06); no more polling of the ring. */
+        uint32_t wait = due < ISOTP_IDLE_WAIT_MS ? due : ISOTP_IDLE_WAIT_MS;
+        (void)ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(wait));
         (void)hal_can_drain();
         can_frame_t f;
-        if (xQueueReceive(rxq, &f, pdMS_TO_TICKS(wait)) == pdTRUE) {
+        while (xQueueReceive(rxq, &f, 0) == pdTRUE) {
             if (f.id == CAN_ID_GW_HEARTBEAT) {
                 gw_heartbeat_t hb;
                 if (can_unpack_gw_heartbeat(&f, &hb)) {
@@ -234,6 +253,7 @@ static void respond(int len)
     uds_rsp_len = (uint16_t)len;
     can_frame_t marker = {.id = EV_RESPONSE};
     (void)xQueueSend(rxq, &marker, portMAX_DELAY);
+    xTaskNotifyGive(slots[TASK_ISOTP_RX].h); /* isotp_rx blocks on its notification */
     while (isotp_tx_busy(&link) || uxQueueMessagesWaiting(rxq) > 0u) {
         vTaskDelay(1); /* the response must be on the bus before the next step */
     }
@@ -699,7 +719,7 @@ void node_tasks_create(void)
     upd_binding.reset = hal_reset;
     upd_uds_bind(&upd_binding);
     uds_init(&uds, did_read, NULL, &upd_binding.ops);
-    (void)hal_can_init((uint8_t)(g_node.node - 1u), can_rx_isr);
+    (void)hal_can_init((uint8_t)(g_node.node - 1u), can_rx_isr, can_wake_isr);
 
 #define MK(id, fn, nm)                                                                             \
     create(id, fn, #nm, nm##_stack, sizeof nm##_stack / sizeof(StackType_t), id##_PRIO, id##_TRACE_ID)
