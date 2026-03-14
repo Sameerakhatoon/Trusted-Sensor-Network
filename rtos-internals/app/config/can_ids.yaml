@@ -34,6 +34,16 @@ e2e:
   status_byte: 6
   crc_byte: 7
 
+# Explanations printed under each enumeration in docs/can/can-contract.md;
+# they never change an encoding.
+enum_notes:
+  reset_cause: >-
+    Under repo 2's bootloader the node takes the cause from the boot share,
+    decoded with repo 1's bm_reset_cause_t values, and maps it here in one
+    table (app/services/boot_share.c): unknown 31, power-on 0, brown-out 5,
+    IWDG 2, WWDG 3, low-power 6, software 4, pin 1, and standby wake, which
+    has no value of its own, 6 LOW_POWER (the node never enters Standby).
+
 enums:
   node_state:
     0: BOOT

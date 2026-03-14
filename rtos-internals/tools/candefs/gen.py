@@ -419,6 +419,9 @@ def gen_md(c):
     L += ["## Enumerations", ""]
     for en, vals in c["enums"].items():
         L.append(f"- `{en}`: " + ", ".join(f"{k} {v}" for k, v in sorted(vals.items())))
+        note = c.get("enum_notes", {}).get(en)
+        if note:
+            L.append(f"  {note}")
     return "\n".join(L) + "\n"
 
 

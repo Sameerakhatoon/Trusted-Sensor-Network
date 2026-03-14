@@ -113,5 +113,6 @@ Check value: crc8("123456789") = 0x4B.
 
 - `node_state`: 0 BOOT, 1 RUNNING, 2 TRIAL, 3 DEGRADED, 4 UPDATE_RX, 5 UPDATE_ERASE, 6 UPDATE_READY, 7 FAULT
 - `reset_cause`: 0 POWER_ON, 1 PIN, 2 IWDG, 3 WWDG, 4 SOFTWARE, 5 BROWN_OUT, 6 LOW_POWER, 7 LOCKUP_VIA_FAULT, 31 UNKNOWN
+  Under repo 2's bootloader the node takes the cause from the boot share, decoded with repo 1's bm_reset_cause_t values, and maps it here in one table (app/services/boot_share.c): unknown 31, power-on 0, brown-out 5, IWDG 2, WWDG 3, low-power 6, software 4, pin 1, and standby wake, which has no value of its own, 6 LOW_POWER (the node never enters Standby).
 - `fault_class`: 1 HARDFAULT, 2 MEMMANAGE, 3 BUSFAULT, 4 USAGEFAULT, 5 ASSERT, 6 STACK_OVERFLOW, 7 WDG_STARVATION, 8 DEADLINE_ESCALATION
 - `gw_state`: 0 STARTING, 1 RUNNING, 2 UPDATING, 3 DEGRADED
