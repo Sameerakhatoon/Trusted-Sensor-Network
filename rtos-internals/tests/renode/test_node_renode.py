@@ -391,3 +391,45 @@ def test_isotp_rx_waits_for_the_can_hook_instead_of_polling():
     run_node(4, extra='cpu AddHook 0x%08X "%s"' % (addr, hook), post="python \"execfile('%s')\"" % post)
     n = int(open(out).read())
     assert 1 <= n <= 40, n
+
+
+def test_accelerometer_at_400_hz_from_the_fifo():
+    """FW-ACC-02, FW-ACC-03 on repo 1 v0.9.5: the LIS3DSH runs at 400 Hz with
+    an 8-sample FIFO watermark on INT1, one SPI DMA burst per watermark. A CPU
+    hook on the node's watermark callback counts the bursts over 4 s of
+    virtual time: about 50 a second (the polled 100 Hz path makes none). The
+    telemetry carries real values, and the log has no ACC_STALL or
+    ACC_OVERRUN after boot."""
+    nm = subprocess.run(["arm-none-eabi-nm", ELF], capture_output=True, text=True).stdout
+    addrs = [int(l.split()[0], 16) for l in nm.splitlines() if l.endswith(" acc_fifo_isr")]
+    assert addrs, "no acc_fifo_isr in the image"
+    d = tempfile.mkdtemp(prefix="ri-fifo-")
+    out = os.path.join(d, "count.txt")
+    hook = "import sys; sys.ri_fifo = getattr(sys, 'ri_fifo', 0) + 1"
+    post = os.path.join(d, "post.py")
+    with open(post, "w") as fh:
+        fh.write("import sys\nf = open('%s', 'w')\nf.write(str(getattr(sys, 'ri_fifo', 0)))\nf.close()\n" % out)
+    frames, uart, log = run_node(4, extra=ENV_MODEL + "\n" + 'cpu AddHook 0x%08X "%s"' % (min(addrs), hook),
+                                 post="python \"execfile('%s')\"" % post)
+    n = int(open(out).read())
+    assert 150 <= n <= 220, n  # 4 s at 50 a second, less the boot
+    acc = [nd.unpack(int(c, 16), bytes.fromhex(x)) for c, x in (l.split() for l in frames)
+           if int(c, 16) == 0x101]
+    assert acc and acc[-1]["signals"]["az"] is not None
+    lines, _ = logdec.decode_stream(uart.split(bytes([13, 10]), 1)[1], logdec.load_events())
+    assert not [l for l in lines if "ACC_STALL" in l or "ACC_OVERRUN" in l], lines
+
+
+def test_bootloader_dids_mirrored_with_repo2_layouts():
+    """Shared contract 00-index.md, resolved conflict 1: the application
+    answers the bootloader's 0xFD00 to 0xFD02 and 0xFD10 with repo 2's
+    layouts. Regression for M13e, where 22 FD10 got NRC 0x31 and the
+    gateway's update stopped. Without a bootloader there is no boot share,
+    so 0xFD01 is zeros; 0xFD02 still answers with the empty store's values,
+    as repo 2's does."""
+    rs = run_tester([[0x22, 0xFD, 0x10], [0x22, 0xFD, 0x01], [0x22, 0xFD, 0x02]], seconds=3)
+    assert rs[0] == bytes([0x62, 0xFD, 0x10, 0x00]), rs
+    assert rs[1][:3] == bytes([0x62, 0xFD, 0x01]) and len(rs[1]) == 3 + 200
+    assert rs[1][3:] == bytes(200)
+    assert rs[2][:3] == bytes([0x62, 0xFD, 0x02]) and len(rs[2]) == 3 + 32
+    assert rs[2][3 + 20:3 + 24] == bytes(4)  # COBS discards: none in the application

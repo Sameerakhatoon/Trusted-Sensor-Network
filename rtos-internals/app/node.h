@@ -19,6 +19,10 @@
 #define NODE_VERSION_MAJOR 0u
 #define NODE_VERSION_MINOR 2u
 #define NODE_VERSION_PATCH 0u
+
+/* Longest tickless Stop while the accelerometer FIFO runs: its watermark
+ * interrupt is not seen during a Stop and the FIFO holds 80 ms at 400 Hz. */
+#define NODE_STOP_MAX_WITH_FIFO_MS 60u
 #define NODE_VERSION ((NODE_VERSION_MAJOR << 24) | (NODE_VERSION_MINOR << 16) | (NODE_VERSION_PATCH << 8))
 
 typedef struct {
@@ -30,6 +34,7 @@ typedef struct {
     uint8_t reset_cause;
     uint8_t degraded;      /* bit 0 acc, 1 env, 2 log, 3 time */
     uint8_t acc_part, env_part;
+    bool acc_fifo;         /* LIS3DSH at 400 Hz with the FIFO (else polled 100 Hz) */
     bool heartbeat_seen;   /* written by isotp_rx on GW_HEARTBEAT */
     bool fault_since_boot;
     acc_summary_t acc;     /* written by acc_task */

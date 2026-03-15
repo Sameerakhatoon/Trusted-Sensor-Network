@@ -53,7 +53,19 @@ uint32_t hal_can_busoff_count(void);
 
 /* ---- sensor buses, polled (interim until repo 1's DMA drivers) ------------ */
 int hal_acc_init(uint8_t *who_am_i);           /* LIS3DSH 0x3F or LIS302DL 0x3B */
-int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg */
+int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg, the polled path */
+/* 400 Hz with the FIFO (LIS3DSH): cb gets each watermark's samples in mg in
+ * interrupt context (level 8, inside the syscall band). 0 when running,
+ * -1 when the part has no FIFO (the polled 100 Hz path stays). */
+#define HAL_ACC_WATERMARK 8u
+typedef void (*hal_acc_fifo_fn)(const int16_t (*mg)[3], uint8_t n, bool overrun);
+int hal_acc_start_fifo(hal_acc_fifo_fn cb);
+/* Repo 1's stall check: re-reads when no watermark came for 50 ms plus one
+ * watermark period; call from acc_task at every wake. */
+void hal_acc_poll(uint32_t now_ms);
+/* True while the console's TX ring or shift register still holds data:
+ * entering Stop now would cut the transfer (FW-PWR-04). */
+bool hal_uart_busy(void);
 int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7]);
 int hal_env_start(void); /* start a forced conversion (about 10 ms at x1) */
 int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h);

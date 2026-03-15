@@ -211,6 +211,7 @@ uds:
     - {did: 0xFD00, name: boot_slot_state, length: 32, owner: repo 2 layout}
     - {did: 0xFD01, name: boot_share, length_max: 200, owner: repo 2 layout}
     - {did: 0xFD02, name: boot_counters, length: 32, owner: repo 2 layout}
+    - {did: 0xFD10, name: execution_mode, length: 1, owner: repo 2 layout}
     - {did: 0xFD20, name: task_timing, length_max: 400}
     - {did: 0xFD21, name: stack_report, length_max: 200}
     - {did: 0xFD22, name: event_log_tail, length_max: 2048}

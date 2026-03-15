@@ -74,6 +74,26 @@ unchanged). Lengths are maximums for the variable DIDs.
   LIS3DSH, 0x3B LIS302DL, 0x00 absent), BME280 chip ID (0x60, or 0x58 for a
   BMP280), reserved 0.
 
+### 0xFD00, 0xFD01, 0xFD02, 0xFD10 (the bootloader's DIDs, mirrored)
+
+The application answers the bootloader's diagnostic DIDs with repo 2's
+layouts (its `docs/uds-contract.md`; shared contract 00-index.md, resolved
+conflict 1), so a tester uses one parser whichever side answers. Multi-byte
+fields here are big-endian, as in repo 2.
+
+- 0xFD10 (1): execution mode, `0x00` in the application. The bootloader
+  answers `0x01` in recovery and `0x02` in programming, so `22 FD10` tells a
+  tester which side it is talking to.
+- 0xFD00 (32): boot state from `bs_read()` (layout in repo 2's contract);
+  byte 0 mode is `0x00`, byte 2 the slot the application runs from.
+- 0xFD01 (200): the first 200 bytes of the boot share at `0x2001F800`, or
+  zeros when no valid share is present (no bootloader ran).
+- 0xFD02 (32): eight u32: boot-state record sequence, records written since
+  reset, erase counts of S2 and S3, ISO-TP receive overflows, COBS discards
+  (always 0 in the application, which takes no COBS input), CAN bus-off
+  count, duration of the last image check in us (RID 0xFF01 since this
+  reset, 0 if none).
+
 ### 0xFD20 task timing (up to 2 + 16 x 24 = 386 bytes)
 
 Header: u8 layout version (1), u8 task count N. Then N records of 16 bytes:

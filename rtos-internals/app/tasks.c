@@ -12,6 +12,9 @@
 
 #include "FreeRTOS.h"
 #include "bm_assert.h"
+#include "boot_dids.h"
+#include "boot_share.h"
+#include "crc32.h"
 #include "bm_uart.h"
 #include "can_frames.h"
 #include "events.h"
@@ -51,6 +54,7 @@ static uint32_t uds_job_budget_us(const uint8_t *q, uint32_t n)
     return TASK_UDS_SERVER_BUDGET_US;
 }
 int boot_glue_did_fd00(uint8_t out[32]);
+int boot_glue_did_fd02(uint32_t isotp_overruns, uint32_t busoff, uint8_t *out, uint16_t cap);
 
 /* ---- task table ------------------------------------------------------------ */
 
@@ -355,6 +359,18 @@ static int did_read(void *ctx, uint16_t did, uint8_t *o, uint16_t cap)
         return 4;
     case UDS_DID_BOOT_SLOT_STATE:
         return boot_glue_did_fd00(o) == 32 ? 32 : -(int)UDS_NRC_CONDITIONS_NOT_CORRECT;
+    case UDS_DID_BOOT_SHARE: { /* repo 2's layout: the share's first 200 bytes */
+        boot_share_t bs;
+        bool ok = boot_share_parse((const uint8_t *)BOOT_SHARE_ADDR, crc32, &bs);
+        int n = boot_did_fd01(ok ? (const uint8_t *)BOOT_SHARE_ADDR : NULL, o, cap);
+        return n > 0 ? n : -(int)UDS_NRC_GENERAL_REJECT;
+    }
+    case UDS_DID_BOOT_COUNTERS: {
+        int n = boot_glue_did_fd02(link.err_overflow, hal_can_busoff_count(), o, cap);
+        return n > 0 ? n : -(int)UDS_NRC_CONDITIONS_NOT_CORRECT;
+    }
+    case UDS_DID_EXECUTION_MODE: /* 0x00: the application (the bootloader answers 0x01) */
+        return boot_did_fd10(o, cap) == 1 ? 1 : -(int)UDS_NRC_GENERAL_REJECT;
     case UDS_DID_TASK_TIMING: {
         uint16_t n = 0, pos = 2;
 #define ROW(id, name, prio, t, d, b, s, tr, w, e)                                                  \
@@ -502,12 +518,119 @@ static void can_tx_task(void *arg)
 
 static acc_filter_t accf;
 
-/* INTERIM: one polled sample per 20 ms job held for the 8 filter steps, until
- * repo 1's LIS3DSH FIFO and SPI DMA drivers land (FW-ACC-02, FW-ACC-03). */
+/* ---- accelerometer samples from repo 1's FIFO callback (FW-ACC-02, 03) ----
+ * The watermark callback (interrupt, level 8) copies its samples into a
+ * single-producer, single-consumer ring and notifies acc_task; acc_task is
+ * the only reader. 64 entries hold 8 watermarks. */
+#define ACC_RING 64u
+static int16_t acc_ring[ACC_RING][3];
+static volatile uint32_t acc_head, acc_tail, acc_lost, acc_fifo_ovr;
+/* Set by acc_task when it runs (.bss, zero at reset): before that the
+ * callback may already fire (the FIFO starts before the first kernel call,
+ * BASEPRI still 0) and only fills the ring. */
+static volatile bool acc_task_ready;
+/* The job's release is the watermark interrupt, not the moment acc_task
+ * gets the CPU: interference delays the wake, and a release taken at the
+ * wake would hide the miss (found by T-FI-02). The first watermark not yet
+ * consumed sets it; acc_task clears it. */
+static volatile TickType_t acc_release;
+static volatile bool acc_release_set;
+
+static void acc_fifo_isr(const int16_t (*mg)[3], uint8_t n, bool overrun)
+{
+    if (!acc_release_set) {
+        acc_release = xTaskGetTickCountFromISR();
+        acc_release_set = true;
+    }
+    for (uint8_t i = 0; i < n; i++) {
+        if (acc_head - acc_tail < ACC_RING) {
+            memcpy(acc_ring[acc_head % ACC_RING], mg[i], sizeof acc_ring[0]);
+            __asm volatile("dmb" ::: "memory"); /* the sample before the index */
+            acc_head++;
+        } else {
+            acc_lost++;
+        }
+    }
+    if (overrun) {
+        acc_fifo_ovr++;
+    }
+    if (acc_task_ready) {
+        BaseType_t w = pdFALSE;
+        vTaskNotifyGiveFromISR(slots[TASK_ACC_TASK].h, &w);
+        portYIELD_FROM_ISR(w);
+    }
+}
+
+static void acc_publish(void)
+{
+    g_node.acc.ax = (int16_t)accf.out[0];
+    g_node.acc.ay = (int16_t)accf.out[1];
+    g_node.acc.az = (int16_t)accf.out[2];
+}
+
+static void acc_publish_vib(void)
+{
+    if (accf.rms_ready) {
+        accf.rms_ready = false;
+        g_node.vib.rms_dmg = (uint16_t)(accf.rms * 10.0f);
+        g_node.vib.peak_mg = (uint16_t)accf.last_peak;
+        g_node.vib.samples = accf.last_n;
+    }
+}
+
+/* 400 Hz from the FIFO: one job per watermark (8 samples, 20 ms). Waits at
+ * most two watermark periods plus 10 ms; a missing watermark is repo 1's
+ * stall check (bm_acc_poll re-reads the FIFO) and an ACC_STALL event. */
+static void acc_task_fifo(void)
+{
+    /* what was lost before this task ran (boot) is not an overrun */
+    acc_tail = acc_head;
+    uint32_t ovr_seen = acc_fifo_ovr, lost_seen = acc_lost, stalls = 0;
+    acc_task_ready = true;
+    for (;;) {
+        bool woke = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2u * TASK_ACC_TASK_PERIOD_MS + 10u)) != 0u;
+        TickType_t release;
+        taskENTER_CRITICAL();
+        release = acc_release_set ? acc_release : xTaskGetTickCount();
+        acc_release_set = false;
+        taskEXIT_CRITICAL();
+        injected_work(TASK_ACC_TASK);
+        hal_acc_poll(node_ms());
+        if (!woke && ++stalls == 3u) {
+            node_log(EV_ACC_STALL, EVL_WARN, 0, 0); /* once per stretch of misses */
+        } else if (woke) {
+            stalls = 0;
+        }
+        while (acc_tail != acc_head) {
+            const int16_t *s = acc_ring[acc_tail % ACC_RING];
+            if (acc_filter_push(&accf, s[0], s[1], s[2])) {
+                acc_publish();
+            }
+            acc_tail++;
+        }
+        acc_publish_vib();
+        uint32_t ovr = acc_fifo_ovr + acc_lost;
+        if (ovr != ovr_seen + lost_seen) {
+            node_log(EV_ACC_OVERRUN, EVL_WARN, ovr, 0);
+            ovr_seen = acc_fifo_ovr;
+            lost_seen = acc_lost;
+        }
+        if (inject_starve != TASK_ACC_TASK) {
+            checkin(TASK_ACC_TASK);
+        }
+        job_end(TASK_ACC_TASK, release, TASK_ACC_TASK_DEADLINE_MS);
+    }
+}
+
+/* 100 Hz polled (LIS302DL, or a LIS3DSH whose FIFO did not start): one
+ * sample per 20 ms job held for the 8 filter steps. */
 static void acc_task(void *arg)
 {
     (void)arg;
     acc_filter_init(&accf);
+    if (g_node.acc_fifo) {
+        acc_task_fifo();
+    }
     TickType_t last = xTaskGetTickCount();
     for (;;) {
         TickType_t release = last;
@@ -765,6 +888,11 @@ void node_sensors_init(void)
     if (arc != 0) {
         g_node.degraded |= 1u;
         node_log(EV_ACC_STALL, EVL_ERROR, (uint32_t)arc, g_node.acc_part);
+    } else {
+        /* 400 Hz with the FIFO where the part has one (LIS3DSH), started
+         * here before any kernel call (E10: repo 1's SPI must not be masked
+         * by BASEPRI); callbacks before acc_task runs only fill acc_ring */
+        g_node.acc_fifo = hal_acc_start_fifo(acc_fifo_isr) == 0;
     }
     if (hal_env_init(&g_node.env_part, a, b) != 0) {
         g_node.degraded |= 2u;

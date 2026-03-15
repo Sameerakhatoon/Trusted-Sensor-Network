@@ -20,6 +20,15 @@ emulation, hardware verification pending".
   B at 0.3.0+3, a bad signature, a rollback below the floor).
 
 ### Changed
+- The accelerometer runs at 400 Hz from the LIS3DSH FIFO (8-sample watermark,
+  one SPI DMA burst each, repo 1 v0.9.5); acc_task wakes per watermark. The
+  LIS302DL stays polled at 100 Hz.
+- isotp_rx waits on repo 1's CAN RX hook (v0.9.4) instead of polling every
+  2 ms.
+- Tickless Stop also wakes on CAN (repo 1's BM_WAKE_CAN), is vetoed while
+  the console UART is sending, resynchronises the RTC after the wake, and
+  lasts at most 60 ms while the accelerometer FIFO runs.
+- The vcan launcher runs one Renode process per node, with a heap cap.
 - The fault hook classifies assert (ASSERT, thread or handler by VECTACTIVE)
   and WWDG early wake-up records, and the crash extension is static: on those
   paths the hook runs on the interrupted, possibly nearly full, task stack.
@@ -30,11 +39,16 @@ emulation, hardware verification pending".
 - Repo 2 pinned: the board identity comes from its
   lib/layout/tsn_board.h, and the reset cause from the boot share's decoded
   value, mapped onto the CAN contract's encoding in one table.
-- Repo 1 pinned at v0.9.3,, (fault hook on the assert and WWDG paths); IWDG, CAN, accelerometer, BME280 and I2C run on
+- Repo 1 pinned at v0.9.5, earlier v0.9.4, v0.9.3, (fault hook on the assert and WWDG paths); IWDG, CAN, accelerometer, BME280 and I2C run on
   repo 1's drivers. Repo 2 pinned; the application links repo 2's
   root key table (tsn::root_keys) instead of a weak all-zero table.
 
 ### Fixed
+- The application answers 22 FD10 (execution mode 0x00), 22 FD01 (boot share)
+  and 22 FD02 (boot counters) with repo 2's layouts, as the shared contract
+  requires; FD10 got NRC 0x31 and stopped the gateway's update in M13e.
+- acc_task's deadline is measured from the watermark interrupt, not from the
+  task's wake, so interference that delays the wake shows as a miss (T-FI-02).
 - uds_server overran its budget on every download block: TransferData and
   RequestTransferExit now run under the download budget, chosen when the job
   starts, and erase and check run as declared long operations.

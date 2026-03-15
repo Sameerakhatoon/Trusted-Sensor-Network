@@ -17,6 +17,32 @@
 #include "tsn_board.h"
 #include "sha256.h"
 #include "upd.h"
+#include "FreeRTOS.h"
+#include "boot_dids.h"
+#include "node_hal.h"
+
+static uint32_t last_verify_us;
+
+/* DID 0xFD02 with repo 2's layout: the store's fields from lib/bootstate,
+ * the node's own counters from the caller. */
+int boot_glue_did_fd02(uint32_t isotp_overruns, uint32_t busoff, uint8_t *out, uint16_t cap)
+{
+    bs_state_t st;
+    bs_stats_t s;
+    if (bs_read(&st) != BS_OK) {
+        return -1;
+    }
+    bs_get_stats(&s);
+    const boot_fd02_t v = {.meta_seq = st.seq,
+                           .meta_writes = s.writes_since_init,
+                           .erase_s2 = s.erase_count[0],
+                           .erase_s3 = s.erase_count[1],
+                           .isotp_overruns = isotp_overruns,
+                           .cobs_discards = 0u, /* the application takes no COBS input */
+                           .busoff = busoff,
+                           .last_verify_us = last_verify_us};
+    return boot_did_fd02(&v, out, cap);
+}
 
 /* Root public keys: repo 2's tsn::root_keys, the table its bootloader
  * trusts (dev table in dev builds; tsn_root_profile names it). */
@@ -213,8 +239,10 @@ static uint8_t v_check(void *ctx, uint32_t base, uint32_t size, const uint8_t di
     image_info_t ii;
     uint8_t reason = 0;
     uint8_t slot = base == UPD_SLOT_A_BASE ? 0u : 1u;
+    uint32_t c0 = hal_cycles32();
     uint32_t r = image_verify((const uint8_t *)(uintptr_t)base, base, UPD_SLOT_SIZE, slot,
                               VERIFY_AT_INSTALL, &pol, &ii, &reason);
+    last_verify_us = (hal_cycles32() - c0) / (configCPU_CLOCK_HZ / 1000000u); /* DID 0xFD02 */
     info->version = ii.version;
     info->security_counter = ii.sec_counter;
     memcpy(info->digest, ii.digest, sizeof info->digest);

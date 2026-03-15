@@ -31,7 +31,7 @@ add_library(node_app STATIC
   ${APP}/services/can_frames.c ${APP}/services/isotp.c ${APP}/services/uds.c
   ${APP}/services/upd.c ${APP}/services/upd_uds.c ${APP}/services/supervise.c
   ${APP}/services/evlog.c ${APP}/services/crash_ext.c ${APP}/services/sensors.c
-  ${APP}/services/boot_share.c)
+  ${APP}/services/boot_share.c ${APP}/services/boot_dids.c)
 target_include_directories(node_app PUBLIC ${APP} ${APP}/hal ${APP}/os ${APP}/services
                                            ${APP}/generated)
 target_compile_options(node_app PRIVATE -Wall -Wextra -Werror -Wframe-larger-than=256

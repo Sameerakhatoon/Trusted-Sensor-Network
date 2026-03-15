@@ -190,6 +190,9 @@ def update_steps():
         ("req", [0x11, 0x01]),
         ("wait", 0x07, 0x05, 2),   # slot B, confirmed, no trial: committed
         ("req", [0x22, 0xFD, 0x00]),
+        ("req", [0x22, 0xFD, 0x10]),  # the bootloader DIDs, mirrored
+        ("req", [0x22, 0xFD, 0x01]),
+        ("req", [0x22, 0xFD, 0x02]),
     ]
 
 
@@ -275,7 +278,7 @@ def test_health_confirms_and_next_boot_commits(update):
     st = [int(l[3:], 16) for l in lines if l.startswith("ST ")]
     assert any((s & 0x07) == 0x03 for s in st)   # trial, not yet confirmed
     assert (st[-1] & 0x07) == 0x05               # committed slot B
-    final = _responses(lines)[-1][3:]
+    final = _responses(lines)[-4][3:]
     assert final[1] == 1 and final[4] == 0xA5    # slot B CONFIRMED
     assert final[27] & 0x20 == 0                 # no trial
     assert final[20:24] == (2).to_bytes(4, "big")  # security floor raised to B's counter
@@ -325,3 +328,23 @@ def test_reset_cause_from_the_boot_share(update):
     assert 31 not in causes, causes
     trial = [(b >> 3) & 0x1F for b in _status(lines) if (b & 0x03) == 0x03]
     assert trial and trial[0] == 4, trial
+
+
+def test_bootloader_dids_mirrored_behind_the_bootloader(update):
+    """The application's 0xFD10, 0xFD01 and 0xFD02 behind repo 2's real
+    bootloader (shared contract 00-index.md, resolved conflict 1): mode 0x00,
+    the boot share's first 200 bytes (magic "BSHR", slot B, the decoded
+    software reset), and the store counters with the record sequence of the
+    final 0xFD00."""
+    lines, uart, log = update
+    rs = _responses(lines)
+    fd00, fd10, fd01, fd02 = rs[-4], rs[-3], rs[-2], rs[-1]
+    assert fd10 == bytes([0x62, 0xFD, 0x10, 0x00]), fd10
+    share = fd01[3:]
+    assert fd01[:3] == bytes([0x62, 0xFD, 0x01]) and len(share) == 200
+    assert share[:4] == (0x52485342).to_bytes(4, "little")      # "BSHR"
+    assert share[13] == 1                                        # boot_slot: B
+    assert share[15] == 6                                        # reset_cause: software
+    assert fd02[:3] == bytes([0x62, 0xFD, 0x02]) and len(fd02) == 3 + 32
+    assert fd02[3:7] == fd00[3 + 28:3 + 32]                      # record sequence
+    assert fd02[3 + 20:3 + 24] == bytes(4)                       # COBS discards: none

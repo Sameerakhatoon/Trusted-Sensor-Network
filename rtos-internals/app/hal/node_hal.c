@@ -22,6 +22,7 @@
 #include "bm_regs.h"
 #include "bm_rtc.h"
 #include "bm_tim.h"
+#include "bm_uart.h"
 #include <string.h>
 #include "can_ids.h"
 #include "boot_share.h"
@@ -280,10 +281,46 @@ uint32_t hal_can_busoff_count(void)
 /* ---- sensors over polled SPI1 and I2C1 ----------------------------------- */
 
 /* Accelerometer through repo 1's bm_acc service on SPI1 and PE3: WHO_AM_I
- * picks the LIS3DSH (0x3F) or LIS302DL (0x3B) backend (FW-ACC-01). The
- * reads are still polled from acc_task; repo 1's data-ready path (EXTI0
- * starting an SPI DMA burst) replaces them when acc_task moves to it. */
+ * picks the LIS3DSH (0x3F) or LIS302DL (0x3B) backend (FW-ACC-01). On the
+ * LIS3DSH, repo 1's FIFO mode (v0.9.5) runs it at 400 Hz with an 8-sample
+ * watermark on INT1; each watermark is one SPI DMA burst and a callback at
+ * BM_PRIO_SENSOR (FW-ACC-02, FW-ACC-03). The LIS302DL has no FIFO and stays
+ * polled at 100 Hz. */
 static const acc_ops_t *acc_ops;
+static hal_acc_fifo_fn acc_fifo_cb;
+
+static void acc_fifo_isr(const int16_t (*mg)[3], uint8_t n, uint8_t overrun, void *ctx)
+{
+    (void)ctx;
+    if (acc_fifo_cb != NULL) {
+        acc_fifo_cb(mg, n, overrun != 0u);
+    }
+}
+
+int hal_acc_start_fifo(hal_acc_fifo_fn cb)
+{
+    if (acc_ops == NULL || acc_ops->enable_fifo == NULL) {
+        return -1;
+    }
+    acc_fifo_cb = cb;
+    if (acc_ops->init(400u, 2u) != BM_OK ||
+        acc_ops->enable_fifo(HAL_ACC_WATERMARK, acc_fifo_isr, NULL) != BM_OK) {
+        acc_fifo_cb = NULL;
+        (void)acc_ops->init(100u, 2u); /* back to the polled path */
+        return -1;
+    }
+    return 0;
+}
+
+void hal_acc_poll(uint32_t now_ms) { bm_acc_poll(now_ms); }
+
+bool hal_uart_busy(void)
+{
+    /* the TX ring (free space equals its size when empty; 0 before init)
+     * and the shift register (TC) */
+    return bm_uart_tx_free() < BM_UART_TX_RING_SIZE ||
+           (R32(0x40004400u) & (1u << 6)) == 0u; /* USART2_SR.TC, RM0090 30.6.1 */
+}
 
 int hal_acc_init(uint8_t *who)
 {
@@ -293,8 +330,8 @@ int hal_acc_init(uint8_t *who)
         return (int)e - 100; /* repo 1's error code, offset for the log */
     }
     acc_ops = bm_acc_probe(who);
-    /* Repo 1 offers 100 Hz, +-2 g only (its BM-ACC-03); FW-ACC-02 asks for
-     * 400 Hz with an 8-sample FIFO watermark, requested from repo 1. */
+    /* 100 Hz, +-2 g to start; hal_acc_start_fifo() moves the LIS3DSH to
+     * 400 Hz with the FIFO */
     if (acc_ops == NULL || acc_ops->init(100u, 2u) != BM_OK) {
         acc_ops = NULL;
         return -1;
@@ -454,13 +491,19 @@ uint32_t hal_stop_sleep(uint32_t ms)
     if (!s_rtc_ok || counts == 0u || counts > 65536u || !rtc_ms(&t0) || !wakeup_in(counts)) {
         return 0u;
     }
+    /* Wake on the RTC, console input and the CAN bus (repo 1 v0.9.5: EXTI 0
+     * is lent from the accelerometer's INT1 to CAN1 RX on PD0 for the length
+     * of the Stop; the frame that wakes the core is lost, and the caller keeps
+     * a Stop shorter than the accelerometer FIFO, see os_hooks.c). */
     static const bm_pwr_stop_cfg_t cfg = {.low_power_regulator = true, /* FW-PWR-01 */
                                           .flash_power_down = false,
-                                          .wake_mask = BM_WAKE_RTC | BM_WAKE_UART};
+                                          .wake_mask = BM_WAKE_RTC | BM_WAKE_UART | BM_WAKE_CAN};
     uint32_t by = 0;
-    bm_err_t e = bm_pwr_stop(&cfg, &by); /* restores HSE, PLL and the RTC shadow registers */
+    bm_err_t e = bm_pwr_stop(&cfg, &by); /* restores HSE and the PLL */
     wakeup_off();
-    if (e != BM_OK || !rtc_ms(&t1)) {
+    /* Since repo 1 v0.9.5 the caller resynchronises the RTC shadow
+     * registers after the wake (RM0090 26.3.6: RSF before the next read). */
+    if (e != BM_OK || bm_rtc_resync() != BM_OK || !rtc_ms(&t1)) {
         return 0u;
     }
     /* The time actually slept, from the calendar (resolution one ck_apre
