@@ -62,7 +62,12 @@ def node_script(n, boot, store, uart, vcan):
                   f'0x1FFF7800 {{ size: 0x240; initable: true; filename: \\"{R2}/tools/renode/sysmem.py\\" }}"',
                   'machine LoadPlatformDescriptionFromString "adc1: Python.PythonPeripheral @ sysbus '
                   f'0x40012000 {{ size: 0x400; initable: true; filename: \\"{R2}/tools/renode/adc_stub.py\\" }}"']
-    lines += [f"include @{R1}/tests/renode/models/bm_models.resc"]
+    lines += [f"include @{R1}/tests/renode/models/bm_models.resc",
+              # Renode 1.17 erases only part of sectors 4 and 5 (slot A starts
+              # in sector 5): repo 2's hook erases the rest
+              'sysbus.flash_controller AddBeforeWriteDoubleWordHook 0x10 "import sys; '
+              f"sys.path.insert(0, '{R2}/tools/renode'); import flash_erase_fix; "
+              'value = flash_erase_fix.cr_write(value)"']
     if boot == "bootloader":
         lines += [f"include @{R2}/tools/renode/reset_macro.resc",
                   f"sysbus LoadELF @{BL}/bootloader.elf",

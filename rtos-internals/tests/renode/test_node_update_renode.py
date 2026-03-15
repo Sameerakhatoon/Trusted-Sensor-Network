@@ -216,6 +216,8 @@ machine LoadPlatformDescriptionFromString "sysmem: Python.PythonPeripheral @ sys
 machine LoadPlatformDescriptionFromString "adc1: Python.PythonPeripheral @ sysbus 0x40012000 {{ size: 0x400; initable: true; filename: \\"{R2}/tools/renode/adc_stub.py\\" }}"
 include @{R1}/tests/renode/models/bm_models.resc
 include @{R2}/tools/renode/reset_macro.resc
+# Renode 1.17 erases only part of sectors 4 and 5 (repo 2's flash_erase_fix.py)
+sysbus.flash_controller AddBeforeWriteDoubleWordHook 0x10 "import sys; sys.path.insert(0, '{R2}/tools/renode'); import flash_erase_fix; value = flash_erase_fix.cr_write(value)"
 sysbus LoadELF @{BOOT}
 cpu VectorTableOffset 0x08000000
 sysbus LoadBinary @{IMG_A} 0x08020000
@@ -348,3 +350,41 @@ def test_bootloader_dids_mirrored_behind_the_bootloader(update):
     assert fd02[:3] == bytes([0x62, 0xFD, 0x02]) and len(fd02) == 3 + 32
     assert fd02[3:7] == fd00[3 + 28:3 + 32]                      # record sequence
     assert fd02[3 + 20:3 + 24] == bytes(4)                       # COBS discards: none
+
+
+SLOT_A = 0x08020000
+
+
+def test_second_update_into_slot_a():
+    """After slot B is committed, a second signed update goes into slot A,
+    whose first sector is sector 5: the case Renode 1.17's flash controller
+    erases only partly (repo 2's flash_erase_fix.py, installed in this setup
+    and in the vcan launcher). Slot A 0.3.0+3 (counter 3) is downloaded,
+    checked, trial-booted, confirmed and committed; the floor rises to 3."""
+    d = tempfile.mkdtemp(prefix="ri-imgs-")
+    subprocess.run(["bash", os.path.join(ROOT, "tools", "sim", "make-update-images.sh"), "--out", d],
+                   check=True, capture_output=True)
+    img_a = os.path.join(d, "node_slotA_v3.tsn")
+    size = os.path.getsize(img_a)
+    steps = update_steps() + [
+        ("req", [0x10, 0x02]),
+        ("req", [0x31, 0x01, 0xFF, 0x00]),
+        ("req", [0x34, 0x00, 0x44] + list(SLOT_A.to_bytes(4, "big")) + list(size.to_bytes(4, "big"))),
+        ("dl", img_a),
+        ("req", [0x37]),
+        ("req", [0x31, 0x01, 0xFF, 0x01]),
+        ("req", [0x11, 0x01]),
+        ("wait", 0x03, 0x02, 1),   # slot A, trial boot
+        ("wait", 0x05, 0x04, 1),   # slot A, confirmed
+        ("req", [0x11, 0x01]),
+        ("wait", 0x07, 0x04, 2),   # slot A, confirmed, no trial: committed
+        ("req", [0x22, 0xFD, 0x00]),
+    ]
+    lines, uart, log = run_update(90, steps)
+    assert "DONE" in lines, lines[-30:]
+    rs = _responses(lines)
+    check = [r for r in rs if r[:4] == bytes([0x71, 0x01, 0xFF, 0x01])]
+    assert len(check) == 2 and all(c[4:5] == b"\x00" for c in check), check
+    final = rs[-1][3:]
+    assert final[1] == 0 and final[3] == 0xA5        # slot A active and CONFIRMED
+    assert final[20:24] == (3).to_bytes(4, "big")    # floor raised to slot A's counter
