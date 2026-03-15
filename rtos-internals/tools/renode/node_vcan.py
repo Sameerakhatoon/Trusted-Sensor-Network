@@ -4,12 +4,18 @@
     tools/renode/node_vcan.py --vcan vcan0 --node 1
     tools/renode/node_vcan.py --vcan vcan1 --node 1 --node 2 --boot direct
 
-Each node is its own Renode machine; all of them share one CAN hub and one
-SocketCAN bridge to the interface (one bridge per interface: a second one
-echoes frames forever). The node number comes from a CONFIG record in a boot
-state store written by repo 2's tools/renode/make_store.py and loaded at S2
-(0x08008000), so every node reads its number through lib/bootstate exactly as
-on the bench.
+Each node runs in its own Renode process, with its own CAN hub and one
+SocketCAN bridge to the interface; frames between nodes cross the host
+interface exactly as the gateway's do. One process per node keeps each node
+running at its own speed (several machines on one hub in one process advance
+in lockstep and ran about 30 times slower than real time) and keeps a crash
+of one Renode from taking the others down. Each process has its .NET heap
+capped (--mem-mb, default 1536) so that one runaway emulation cannot exhaust
+the host.
+
+The node number comes from a CONFIG record in a boot state store written by
+repo 2's tools/renode/make_store.py and loaded at S2 (0x08008000), so every
+node reads its number through lib/bootstate exactly as on the bench.
 
 --boot bootloader (default): repo 2's dev bootloader (tools/ci/repo2_boot.sh)
     in front of the signed slot A image, as in T-RENODE-03; updates over UDS
@@ -18,9 +24,10 @@ on the bench.
     refused at the trial step since nothing verifies the new slot).
 
 Runs in the foreground until Ctrl-C, SIGTERM or --seconds of host time.
-Each node's console goes to <log-dir>/node<N>.uart (decode with
-tools/logdec); Renode's own log to <log-dir>/renode.log. Prints "READY" once
-Renode has started.
+Prints "READY" once every node's Renode has started. Each node's console goes
+to <log-dir>/node<N>.uart (decode with tools/logdec), its Renode log to
+<log-dir>/renode<N>.log. If a node's Renode exits on its own, the launcher
+prints "EXITED N <code>", stops the others and exits non-zero.
 
 Resetting one node while it runs (a machine reset: flash, so the slots and
 the boot state store, is kept, like a power cycle of that node):
@@ -45,7 +52,7 @@ R2 = os.path.join(ROOT, "third_party", "secure-bootloader")
 PY = os.path.join(os.path.expanduser("~"), "embedded", ".venv", "bin", "python")
 
 
-def machine(n, boot, store, uart):
+def node_script(n, boot, store, uart, vcan):
     lines = [f'mach create "node{n}"',
              f"include @{R1}/tests/renode/models/bm_types.resc",
              f"machine LoadPlatformDescription @{R1}/tests/renode/bm-node.repl"]
@@ -68,7 +75,11 @@ def machine(n, boot, store, uart):
               f"sysbus.usart2 CreateFileBackend @{uart} true",
               "sysbus.i2c1.bme280 Temperature 25", "sysbus.i2c1.bme280 Humidity 60",
               "sysbus.i2c1.bme280 Pressure 101.325",
-              "connector Connect sysbus.can1 canHub"]
+              'emulation CreateCANHub "canHub"',
+              "connector Connect sysbus.can1 canHub",
+              f'machine CreateSocketCANBridge "canBridge" "{vcan}"',
+              "connector Connect sysbus.canBridge canHub",
+              "start"]
     return lines
 
 
@@ -80,6 +91,7 @@ def main():
     ap.add_argument("--boot", choices=("bootloader", "direct"), default="bootloader")
     ap.add_argument("--log-dir", default=None)
     ap.add_argument("--seconds", type=float, default=0, help="stop after this much host time")
+    ap.add_argument("--mem-mb", type=int, default=1536, help=".NET heap cap per Renode process")
     a = ap.parse_args()
     nodes = a.node or [1]
     if len(set(nodes)) != len(nodes):
@@ -95,25 +107,23 @@ def main():
                  + ", ".join(missing))
     d = a.log_dir or tempfile.mkdtemp(prefix="ri-nodes-")
     os.makedirs(d, exist_ok=True)
-    script = ["emulation CreateCANHub \"canHub\""]
+    env = dict(os.environ, DOTNET_GCHeapHardLimit=hex(a.mem_mb * 1024 * 1024))
+    procs = {}
     for n in nodes:
         store = os.path.join(d, f"store{n}.bin")
         subprocess.run([PY if os.path.exists(PY) else sys.executable,
                         os.path.join(R2, "tools", "renode", "make_store.py"),
                         "--slot-a", os.path.join(APP, "node_slotA.tsn"), "--golden",
                         "--node", str(n), "--out", store], check=True, capture_output=True)
-        script += machine(n, a.boot, store, os.path.join(d, f"node{n}.uart"))
-    script += [f'mach set "node{nodes[0]}"',
-               f'machine CreateSocketCANBridge "canBridge" "{a.vcan}"',
-               "connector Connect sysbus.canBridge canHub",
-               "start"]
-    resc = os.path.join(d, "nodes.resc")
-    with open(resc, "w") as fh:
-        fh.write("\n".join(script) + "\n")
-    log = open(os.path.join(d, "renode.log"), "w")
-    # an open stdin keeps Renode's --console alive
-    p = subprocess.Popen(["renode", "--disable-xwt", "--console", "-e", f"include @{resc}"],
-                         stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, cwd=R1)
+        resc = os.path.join(d, f"node{n}.resc")
+        with open(resc, "w") as fh:
+            fh.write("\n".join(node_script(n, a.boot, store, os.path.join(d, f"node{n}.uart"),
+                                           a.vcan)) + "\n")
+        log = open(os.path.join(d, f"renode{n}.log"), "w")
+        # an open stdin keeps Renode's --console alive, and carries the reset
+        procs[n] = subprocess.Popen(["renode", "--disable-xwt", "--console", "-e", f"include @{resc}"],
+                                    stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
+                                    cwd=R1, env=env)
     print(f"READY nodes {','.join(map(str, nodes))} on {a.vcan} ({a.boot}); logs in {d}", flush=True)
     stop = {"now": False, "usr1": False}
     signal.signal(signal.SIGTERM, lambda *_: stop.update(now=True))
@@ -126,19 +136,28 @@ def main():
         except ValueError:
             print(f"ERROR reset: not a node number: {arg!r}", flush=True)
             return
-        if n not in nodes:
+        if n not in procs:
             print(f"ERROR reset: no node {n}", flush=True)
             return
         # machine Reset keeps memory contents of flash; the reset macro of
         # repo 2 points VTOR at the bootloader again
-        p.stdin.write(f'mach set "node{n}"\nmachine Reset\n'.encode())
-        p.stdin.flush()
+        procs[n].stdin.write(b"machine Reset\n")
+        procs[n].stdin.flush()
         print(f"RESET {n}", flush=True)
 
+    def exited():
+        return [(n, p.returncode) for n, p in procs.items() if p.poll() is not None]
+
     stdin_open = not sys.stdin.isatty()
+    failed = []
     try:
         end = time.time() + a.seconds if a.seconds else None
-        while p.poll() is None and not stop["now"] and (end is None or time.time() < end):
+        while not stop["now"] and (end is None or time.time() < end):
+            failed = exited()
+            if failed:
+                for n, rc in failed:
+                    print(f"EXITED {n} {rc}", flush=True)
+                break
             if stdin_open:
                 r, _, _ = select.select([sys.stdin], [], [], 0.5)
                 if r:
@@ -161,13 +180,15 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        if p.poll() is None:
-            p.terminate()
+        for p in procs.values():
+            if p.poll() is None:
+                p.terminate()
+        for p in procs.values():
             try:
                 p.wait(20)
             except subprocess.TimeoutExpired:
                 p.kill()
-    return 0 if p.returncode in (0, None, -15) else p.returncode
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
