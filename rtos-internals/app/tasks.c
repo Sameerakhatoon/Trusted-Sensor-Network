@@ -748,7 +748,20 @@ static void health_task(void *arg)
 {
     (void)arg;
     TickType_t last = xTaskGetTickCount();
+    bool boot_ok_marked = false;
     for (;;) {
+        /* SB-REC-06 boot OK mark (shared contract 00-index.md): repo 2's
+         * bootloader counts every jump into the application in RTC_BKP1R
+         * and enters recovery at 5, whatever the slots say. Clear it once
+         * this image is confirmed and every task has checked in for three
+         * windows: at once after bs_confirm_current() for a trial, within
+         * seconds of start-up otherwise. BKP1R is the only bootloader
+         * register the application may write. Found in M13e round 9: the
+         * sixth boot went to recovery. */
+        if (!boot_ok_marked && g_node.confirmed && g_wdg.good_windows >= 3u) {
+            hal_boot_ok();
+            boot_ok_marked = true;
+        }
         if (g_node.trial && !g_node.confirmed) {
             health_snapshot_t s = {.elapsed_ms = node_ms(), .good_windows = g_wdg.good_windows,
                                    .heartbeat_seen = g_node.heartbeat_seen,

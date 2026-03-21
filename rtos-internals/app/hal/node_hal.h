@@ -63,6 +63,20 @@ int hal_acc_start_fifo(hal_acc_fifo_fn cb);
 /* Repo 1's stall check: re-reads when no watermark came for 50 ms plus one
  * watermark period; call from acc_task at every wake. */
 void hal_acc_poll(uint32_t now_ms);
+/* Quiet mode (FW-PWR-05): quiet pauses sampling (FIFO off, 100 Hz) and arms
+ * the motion wake on INT2 at motion_mg; !quiet restarts the 400 Hz FIFO with
+ * the consumer it had. 0, or -1 without an accelerometer. */
+int hal_acc_quiet(bool quiet, uint16_t motion_mg);
+/* One Stop of at most ms, waking on the RTC and the given repo 1
+ * BM_WAKE_* sources; *woke_by gets the sources that woke it. Returns the
+ * milliseconds slept, from the RTC calendar (0 when Stop was not entered). */
+uint32_t hal_stop_sleep_ex(uint32_t ms, uint32_t sources, uint32_t *woke_by);
+#define HAL_WAKE_MOTION (1u << 1) /* BM_WAKE_ACC: accelerometer INT2 on EXTI 1 */
+#define HAL_WAKE_UART   (1u << 2) /* BM_WAKE_UART: USART2 RX on EXTI 3 */
+#define HAL_WAKE_CAN    (1u << 5) /* BM_WAKE_CAN: CAN1 RX on EXTI 0 */
+/* Repo 2's boot OK mark (SB-REC-06): RTC_BKP1R, the failed-boot counter the
+ * bootloader raises on every jump into the application, back to 0. */
+void hal_boot_ok(void);
 /* True while the console's TX ring or shift register still holds data:
  * entering Stop now would cut the transfer (FW-PWR-04). */
 bool hal_uart_busy(void);

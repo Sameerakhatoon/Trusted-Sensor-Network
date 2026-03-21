@@ -314,6 +314,8 @@ int hal_acc_start_fifo(hal_acc_fifo_fn cb)
 
 void hal_acc_poll(uint32_t now_ms) { bm_acc_poll(now_ms); }
 
+void hal_boot_ok(void) { bm_bkp_write(1u, 0u); } /* repo 1: DBP, read-back (ES0182 2.2.17) */
+
 bool hal_uart_busy(void)
 {
     /* the TX ring (free space equals its size when empty; 0 before init)
