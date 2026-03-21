@@ -207,7 +207,8 @@ static int h_routine(uds_server_t *s, const uint8_t *q, uint16_t n, uint8_t *r, 
     if (prog_rid && s->session != UDS_SESSION_PROGRAMMING) {
         return -(int)UDS_NRC_SERVICE_NOT_SUPPORTED_IN_SESSION;
     }
-    if (rid == UDS_RID_FAULT_INJECTION && s->session != UDS_SESSION_EXTENDED) {
+    if ((rid == UDS_RID_FAULT_INJECTION || rid == UDS_RID_QUIET_MODE) &&
+        s->session != UDS_SESSION_EXTENDED) {
         return -(int)UDS_NRC_SERVICE_NOT_SUPPORTED_IN_SESSION;
     }
     if (s->ops == NULL || s->ops->routine == NULL) {

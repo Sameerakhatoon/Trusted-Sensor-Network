@@ -12,7 +12,8 @@ add_library(app_services STATIC
   ${APP}/services/crash_ext.c
   ${APP}/services/sensors.c
   ${APP}/services/boot_share.c
-  ${APP}/services/boot_dids.c)
+  ${APP}/services/boot_dids.c
+  ${APP}/services/quiet.c)
 target_link_libraries(app_services PUBLIC m)
 target_include_directories(app_services PUBLIC ${APP}/services ${APP}/generated)
 target_compile_options(app_services PRIVATE ${HOST_FLAGS} ${RI_WARNINGS})
@@ -31,6 +32,7 @@ host_test(test_evlog test_evlog.c app_services)             # T-HOST-18
 host_test(test_sensors test_sensors.c app_services)         # T-HOST-15, 16, 21
 host_test(test_boot_share test_boot_share.c app_services)   # reset cause under the bootloader
 host_test(test_boot_dids test_boot_dids.c app_services)     # 0xFD01, 0xFD02, 0xFD10 mirrors
+host_test(test_quiet test_quiet.c app_fakes)               # FW-PWR-05 quiet mode, RID 0xFF02
 set_tests_properties(test_evlog PROPERTIES FIXTURES_SETUP evlog_stream)
 
 # T-HOST-18: the C encoder's stream decoded by the Python decoder.

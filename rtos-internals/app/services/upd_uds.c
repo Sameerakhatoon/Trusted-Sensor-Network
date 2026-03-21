@@ -20,6 +20,9 @@ static int routine(void *ctx, uint8_t sub, uint16_t rid, const uint8_t *opt, uin
                    uint8_t *status, uint16_t cap)
 {
     upd_uds_t *b = ctx;
+    if (rid == UDS_RID_QUIET_MODE && b->quiet != NULL) {
+        return quiet_routine(b->quiet, sub, opt, n, status, cap); /* start, stop, results */
+    }
     (void)cap;
     if (sub != 0x01u) {
         return -(int)UDS_NRC_SUBFUNCTION_NOT_SUPPORTED; /* start only */

@@ -128,9 +128,15 @@ level, u8 task trace ID, u32 arg0, u32 arg1. Decode with `tools/logdec/logdec.py
 ### 0xFD23 last crash record (up to 256 bytes)
 
 u8 version (1), u8 flags (bit 0 valid, bit 1 already read once), u16 length L
-of repo 1's base record, then L bytes of repo 1's crash record, then the
-128-byte RTOS extension (FW-FLT-02; decoded by `tools/crash/crashdec.py`).
-Reading the DID marks the record acknowledged.
+(little-endian) of repo 1's base record, then L bytes of repo 1's crash record,
+then the 128-byte RTOS extension (FW-FLT-02; decoded by
+`tools/crash/crashdec.py`). Always answered: with no valid record (repo 1's
+backup SRAM record without its magic) the answer is `01 <flags> 00 00` and
+nothing more. The DID is at most 256 bytes and repo 1's record is 416, so L is
+124: the record's first 124 bytes (header, core registers, and the fault
+status registers through ICSR); the whole record stays in backup SRAM and in
+repo 1's flash crash ring. Bit 1 is set once the DID has been read in this
+boot.
 
 ### 0xFD24 power statistics (32 bytes)
 
@@ -163,9 +169,25 @@ NODE_STATUS), u8 uptime before that reset in units of 10 minutes (254 means
 
 - 0xFF00 erase the inactive slot: status record `71 01 FF00` after the last
   sector; NRC 0x78 before each sector.
-- 0xFF01 check programming dependencies: `71 01 FF01 <status>`; status 0x00
-  pass, 0x01 signature, 0x02 security counter, 0x03 wrong slot or load address,
-  0x04 hardware ID, 0x05 digest, 0x06 bootloader library version mismatch.
+- 0xFF01 check programming dependencies: NRC 0x78 first (the check runs past
+  P2), then `71 01 FF01 <status>`; status 0x00 pass, 0x01 signature, 0x02
+  security counter, 0x03 wrong slot or load address, 0x04 hardware ID, 0x05
+  digest, 0x06 bootloader library version mismatch.
+- 0xFF02 quiet mode (FW-PWR-05, extended session, application only; shared
+  contract 00-index.md):
+  - `31 01 FF02 <timeout s, u16 BE>` start, 0 meaning until woken: answers
+    `71 01 FF02 00`, then the node sends NODE_STATUS with node_state 8 QUIET,
+    pauses sampling and sleeps in Stop. It wakes on a CAN frame (that first
+    frame is lost: it only wakes the core), motion on the accelerometer, console
+    input or the timeout, resumes sampling and sends NODE_STATUS with its
+    previous state at once. Kernel time (and the uptime in NODE_STATUS) does
+    not advance while it sleeps; the RTC does.
+  - `31 02 FF02` stop: cancels a start not entered yet; `71 02 FF02 <state>`.
+  - `31 03 FF02` results: `71 03 FF02 <state> <last wake> <last quiet s, u16
+    BE>`; state 0 awake, 1 start pending; last wake 0 none, 1 CAN, 2 motion,
+    3 timeout, 4 console, 5 Stop could not be entered.
+  - A tester talking to a quiet node sends one frame to wake it, waits for
+    NODE_STATUS (about 10 ms on the board), then talks normally.
 - 0xF0F0 fault injection (debug builds, extended session): `31 01 F0F0 <op>
   <task index in taskset.yaml order> <u32 BE argument>`; op 0x01 inflate job time by argument us,
   0x02 stop check-ins, 0x03 clear injections.

@@ -54,6 +54,7 @@ enums:
     5: UPDATE_ERASE
     6: UPDATE_READY
     7: FAULT
+    8: QUIET
   reset_cause:
     0: POWER_ON
     1: PIN
@@ -201,6 +202,7 @@ uds:
   routines:
     - {rid: 0xFF00, name: erase_inactive_slot, sessions: [programming]}
     - {rid: 0xFF01, name: check_programming_dependencies, sessions: [programming]}
+    - {rid: 0xFF02, name: quiet_mode, sessions: [extended], comment: "FW-PWR-05; start u16 timeout s, stop, results"}
     - {rid: 0xF0F0, name: fault_injection, sessions: [extended], comment: debug builds only}
   dids:
     - {did: 0xF180, name: boot_software_id, length: 16, owner: repo 2 via API}

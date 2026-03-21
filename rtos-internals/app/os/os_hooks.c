@@ -133,16 +133,17 @@ void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
         return;
     }
     uint32_t idle_ms = idle_ticks * (1000u / configTICK_RATE_HZ);
+    /* No tickless Stop while the accelerometer FIFO samples: during a Stop
+     * EXTI 0 serves the CAN wake and watermark edges are missed; afterwards
+     * the FIFO holds more than one watermark, INT1 stays high, and repo 1
+     * (reading one watermark per rising edge) never sees another edge. Found
+     * in Renode: a stall that fed itself through 50 ms idle gaps. Quiet mode
+     * sleeps in Stop and restarts the FIFO on the wake. */
     pwr_plan_t plan = pwr_decide(idle_ms, g_node.uds_vetoes |
                                               (hal_can_tx_pending() ? PWR_VETO_CANTX : 0u) |
-                                              (hal_uart_busy() ? PWR_VETO_UART : 0u),
+                                              (hal_uart_busy() ? PWR_VETO_UART : 0u) |
+                                              (g_node.acc_fifo ? PWR_VETO_DMA : 0u),
                                  TASKSET_STOP_THRESHOLD_MS, 5577u);
-    /* During a Stop, EXTI 0 serves the CAN wake and the accelerometer's
-     * watermark interrupt is not seen (repo 1 v0.9.5); its 32-sample FIFO
-     * fills in 80 ms at 400 Hz, so a Stop ends well before that. */
-    if (g_node.acc_fifo && plan.ms > NODE_STOP_MAX_WITH_FIFO_MS) {
-        plan.ms = NODE_STOP_MAX_WITH_FIFO_MS;
-    }
     if (plan.mode != PWR_STOP) {
         __asm volatile("dsb\n wfi\n isb"); /* Sleep: SysTick keeps the time */
         g_node.pwr_ms[1]++;

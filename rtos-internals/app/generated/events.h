@@ -32,6 +32,8 @@ typedef enum {
     EV_ENV_ERROR = 0x0042, /* level 2: BME280 error {arg0}, consecutive {arg1} */
     EV_SENSOR_PART = 0x0043, /* level 1: sensor part: accelerometer {arg0:02x}, environment {arg1:02x} */
     EV_STOP_ENTER = 0x0050, /* level 0: Stop for {arg0} ms */
+    EV_QUIET_ENTER = 0x0051, /* level 1: quiet mode, timeout {arg0} s */
+    EV_QUIET_WAKE = 0x0052, /* level 1: quiet mode ended by {arg0} after {arg1} ms */
     EV_FAULT_RECORD = 0x0060, /* level 4: fault record class {arg0}, pc {arg1:08x} */
     EV_ASSERT = 0x0061, /* level 4: assert at line {arg0}, pc {arg1:08x} */
     EV_INJECT = 0x0070, /* level 2: fault injection op {arg0} on task {arg1} */
@@ -62,6 +64,8 @@ typedef enum {
 #define EV_ENV_ERROR_LEVEL 2u
 #define EV_SENSOR_PART_LEVEL 1u
 #define EV_STOP_ENTER_LEVEL 0u
+#define EV_QUIET_ENTER_LEVEL 1u
+#define EV_QUIET_WAKE_LEVEL 1u
 #define EV_FAULT_RECORD_LEVEL 4u
 #define EV_ASSERT_LEVEL 4u
 #define EV_INJECT_LEVEL 2u

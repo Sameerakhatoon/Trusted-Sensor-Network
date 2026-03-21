@@ -29,6 +29,8 @@ events:
   - {id: 0x0042, name: ENV_ERROR, level: 2, fmt: "BME280 error {arg0}, consecutive {arg1}"}
   - {id: 0x0043, name: SENSOR_PART, level: 1, fmt: "sensor part: accelerometer {arg0:02x}, environment {arg1:02x}"}
   - {id: 0x0050, name: STOP_ENTER, level: 0, fmt: "Stop for {arg0} ms"}
+  - {id: 0x0051, name: QUIET_ENTER, level: 1, fmt: "quiet mode, timeout {arg0} s"}
+  - {id: 0x0052, name: QUIET_WAKE, level: 1, fmt: "quiet mode ended by {arg0} after {arg1} ms"}
   - {id: 0x0060, name: FAULT_RECORD, level: 4, fmt: "fault record class {arg0}, pc {arg1:08x}"}
   - {id: 0x0061, name: ASSERT, level: 4, fmt: "assert at line {arg0}, pc {arg1:08x}"}
   - {id: 0x0070, name: INJECT, level: 2, fmt: "fault injection op {arg0} on task {arg1}"}

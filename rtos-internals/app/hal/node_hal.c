@@ -288,6 +288,7 @@ uint32_t hal_can_busoff_count(void)
  * polled at 100 Hz. */
 static const acc_ops_t *acc_ops;
 static hal_acc_fifo_fn acc_fifo_cb;
+static hal_acc_fifo_fn acc_quiet_cb; /* the FIFO consumer to restore after quiet mode */
 
 static void acc_fifo_isr(const int16_t (*mg)[3], uint8_t n, uint8_t overrun, void *ctx)
 {
@@ -486,22 +487,21 @@ static void wakeup_off(void)
 void bm_pwr_before_stop(void) { hal_trace_sleep(true); }
 void bm_pwr_after_stop(void) { hal_trace_sleep(false); }
 
-uint32_t hal_stop_sleep(uint32_t ms)
+uint32_t hal_stop_sleep_ex(uint32_t ms, uint32_t sources, uint32_t *woke_by)
 {
+    *woke_by = 0;
     uint32_t counts = ms * (s_rtcclk / 16u) / 1000u;
     uint32_t t0 = 0, t1 = 0;
     if (!s_rtc_ok || counts == 0u || counts > 65536u || !rtc_ms(&t0) || !wakeup_in(counts)) {
         return 0u;
     }
-    /* Wake on the RTC, console input and the CAN bus (repo 1 v0.9.5: EXTI 0
-     * is lent from the accelerometer's INT1 to CAN1 RX on PD0 for the length
-     * of the Stop; the frame that wakes the core is lost, and the caller keeps
-     * a Stop shorter than the accelerometer FIFO, see os_hooks.c). */
-    static const bm_pwr_stop_cfg_t cfg = {.low_power_regulator = true, /* FW-PWR-01 */
-                                          .flash_power_down = false,
-                                          .wake_mask = BM_WAKE_RTC | BM_WAKE_UART | BM_WAKE_CAN};
-    uint32_t by = 0;
-    bm_err_t e = bm_pwr_stop(&cfg, &by); /* restores HSE and the PLL */
+    /* Repo 1 v0.9.5: for a CAN wake, EXTI 0 is lent from the accelerometer's
+     * INT1 to CAN1 RX on PD0 for the length of the Stop; the frame that wakes
+     * the core is lost. */
+    bm_pwr_stop_cfg_t cfg = {.low_power_regulator = true, /* FW-PWR-01 */
+                             .flash_power_down = false,
+                             .wake_mask = BM_WAKE_RTC | sources};
+    bm_err_t e = bm_pwr_stop(&cfg, woke_by); /* restores HSE and the PLL */
     wakeup_off();
     /* Since repo 1 v0.9.5 the caller resynchronises the RTC shadow
      * registers after the wake (RM0090 26.3.6: RSF before the next read). */
@@ -512,4 +512,66 @@ uint32_t hal_stop_sleep(uint32_t ms)
      * period, 3.9 ms at 256 Hz); early wakes are no longer guessed. */
     uint32_t slept = t1 >= t0 ? t1 - t0 : t1 + 86400000u - t0;
     return slept > ms ? ms : slept;
+}
+
+uint32_t hal_stop_sleep(uint32_t ms)
+{
+    /* tickless idle: the RTC, console input and the CAN bus; the caller keeps
+     * a Stop shorter than the accelerometer FIFO (os_hooks.c) */
+    uint32_t by;
+    return hal_stop_sleep_ex(ms, BM_WAKE_UART | BM_WAKE_CAN, &by);
+}
+
+/* Repo 1 starts a watermark burst (SPI DMA) from the INT1 interrupt (EXTI 0);
+ * a register write from task context in the middle of a burst left the
+ * driver's burst state stuck and every later edge ignored (found in Renode
+ * with quiet mode). Hold EXTI 0 off, let a burst in flight finish on its DMA
+ * interrupt, reconfigure, drop the stale pending edge, then allow it again. */
+#define ACC_EXTI0_IRQ 6
+static int hal_acc_quiet_locked(bool quiet, uint16_t motion_mg);
+static int acc_int1_hold(bool hold)
+{
+    if (hold) {
+        bm_nvic_disable(ACC_EXTI0_IRQ);
+        bm_delay_us(1000u); /* a 31-sample burst takes about 0.1 ms */
+        return 0;
+    }
+    bm_exti_clear(0u);
+    bm_nvic_clear_pending(ACC_EXTI0_IRQ);
+    return bm_exti_irq_enable(0u, BM_PRIO_SENSOR) == BM_OK ? 0 : -1;
+}
+
+int hal_acc_quiet(bool quiet, uint16_t motion_mg)
+{
+    if (acc_ops == NULL) {
+        return -1;
+    }
+    (void)acc_int1_hold(true);
+    int rc = hal_acc_quiet_locked(quiet, motion_mg);
+    if (acc_int1_hold(false) != 0) {
+        rc = -1; /* no watermark interrupt: only repo 1's stall check reads */
+    }
+    return rc;
+}
+
+static int hal_acc_quiet_locked(bool quiet, uint16_t motion_mg)
+{
+    if (quiet) {
+        /* Sampling paused for the node: the callback is detached and the
+         * FIFO is left in stream mode, where it overwrites its oldest
+         * samples; only the motion wake on INT2 (EXTI 1) is armed. */
+        hal_acc_fifo_fn cb = acc_fifo_cb;
+        acc_fifo_cb = NULL;
+        if (acc_ops->enable_motion_wake == NULL || acc_ops->enable_motion_wake(motion_mg) != BM_OK) {
+            acc_fifo_cb = cb;
+            return -1;
+        }
+        acc_quiet_cb = cb;
+        return 0;
+    }
+    /* The FIFO overflowed during the Stop and INT1 (watermark or overrun)
+     * stays high: repo 1 reads one watermark per rising edge, so no edge
+     * would come again. Restarting the FIFO (bypass empties it and drops
+     * INT1, then stream mode) gives fresh edges. */
+    return acc_quiet_cb != NULL ? hal_acc_start_fifo(acc_quiet_cb) : 0;
 }

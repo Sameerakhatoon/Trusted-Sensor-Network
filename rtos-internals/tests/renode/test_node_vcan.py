@@ -195,3 +195,157 @@ def test_launcher_resets_one_node_and_keeps_its_flash():
     finally:
         p.terminate()
         p.wait(60)
+
+
+def _quiet_wakes(d):
+    sys.path.insert(0, os.path.join(ROOT, "tools", "logdec"))
+    import logdec
+    with open(os.path.join(d, "node2.uart"), "rb") as fh:
+        ub = fh.read()
+    lines, _ = logdec.decode_stream(ub.split(bytes([13, 10]), 1)[-1], logdec.load_events())
+    return sum("QUIET_WAKE" in l for l in lines)
+
+
+def _isotp(channel, node):
+    import isotp
+    s = isotp.socket()
+    s.set_opts(txpad=0xCC)
+    s.bind(channel, isotp.Address(isotp.AddressingMode.Normal_11bits,
+                                  txid=0x7E0 + node - 1, rxid=0x7E8 + node - 1))
+    return s
+
+
+def _uds(s, req, timeout=20.0):
+    import select
+    s.send(bytes(req))
+    end = time.time() + timeout
+    while time.time() < end:
+        r, _, _ = select.select([s._socket], [], [], 0.5)
+        if r:
+            rsp = s.recv()
+            if rsp is not None and not (len(rsp) == 3 and rsp[0] == 0x7F and rsp[2] == 0x78):
+                return rsp
+    return None
+
+
+@pytest.mark.skipif(subprocess.run(["ip", "link", "show", "vcan1"], capture_output=True).returncode != 0,
+                    reason="pending vcan (vcan1 missing)")
+def test_quiet_mode_stop_and_wake_on_vcan1():
+    """FW-PWR-05, RID 0xFF02, over UDS on a kernel ISO-TP socket on vcan1
+    against node 2 behind repo 2's bootloader:
+    1. quiet for 3 s: NODE_STATUS QUIET, then silence, then the timeout wakes
+       the node and telemetry resumes;
+    2. quiet until woken: a frame is sent on vcan1 and is expected to be lost
+       (it only wakes the core). In Renode 1.17 a CAN frame does not reach
+       EXTI 0 through PD0 (repo 1's difference 31), so the launcher makes the
+       transceiver's falling edge on EXTI 0 ("can-edge 2"); on the board the
+       frame's start bit does it (T-HIL power tests). The node returns
+       RUNNING, telemetry resumes, and the results report a CAN wake.
+    The node's log shows both quiet periods with time slept in Stop."""
+    import can
+    d = tempfile.mkdtemp(prefix="ri-quiet-")
+    p = subprocess.Popen([sys.executable, LAUNCHER, "--vcan", "vcan1", "--node", "2", "--log-dir", d,
+                          "--seconds", "600"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    bus = None
+    s = None
+
+    def status(timeout, want=None):
+        end = time.time() + timeout
+        while time.time() < end:
+            m = bus.recv(0.5)
+            if m is None:
+                continue
+            u = nd.unpack(m.arbitration_id, bytes(m.data))
+            if u is not None and u["name"] == "NODE_STATUS" and u["node"] == 2:
+                if want is None or u["signals"]["node_state"] == want:
+                    return u
+        return None
+
+    def until_running(timeout):
+        """Frames from node 2 until NODE_STATUS is RUNNING again: the node in
+        Stop sends nothing in between (Renode fast-forwards virtual time
+        while the core sleeps, so host-time silence says little)."""
+        between, end = [], time.time() + timeout
+        while time.time() < end:
+            m = bus.recv(0.5)
+            if m is None:
+                continue
+            u = nd.unpack(m.arbitration_id, bytes(m.data))
+            if u is None or u.get("node") != 2:
+                continue
+            if u["name"] == "NODE_STATUS" and u["signals"]["node_state"] == "RUNNING":
+                return between
+            between.append(u["name"])
+        return None
+
+    def silent_for(seconds):
+        """No frame from node 2 for this long (host time)."""
+        end = time.time() + seconds
+        while time.time() < end:
+            m = bus.recv(0.2)
+            if m is not None:
+                u = nd.unpack(m.arbitration_id, bytes(m.data))
+                if u is not None and u.get("node") == 2:
+                    return False
+        return True
+
+    def telemetry(timeout):
+        end = time.time() + timeout
+        while time.time() < end:
+            m = bus.recv(0.5)
+            if m is not None:
+                u = nd.unpack(m.arbitration_id, bytes(m.data))
+                if u is not None and u["name"] == "ACC_SUMMARY" and u["node"] == 2:
+                    return u
+        return None
+
+    try:
+        assert "READY" in p.stdout.readline()
+        bus = can.Bus(interface="socketcan", channel="vcan1")
+        s = _isotp("vcan1", 2)
+        assert status(180, "RUNNING") is not None, "node 2 never ran"
+        assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
+        # 1. timeout wake
+        assert _uds(s, [0x31, 0x01, 0xFF, 0x02, 0x00, 0x03]) == bytes([0x71, 0x01, 0xFF, 0x02, 0x00])
+        assert status(30, "QUIET") is not None, "no NODE_STATUS QUIET"
+        between = until_running(120)
+        assert between is not None, "no wake on the timeout"
+        assert between == [], between  # nothing from node 2 while it slept
+        assert telemetry(30) is not None, "telemetry did not resume"
+        # 2. CAN wake
+        assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
+        assert _uds(s, [0x31, 0x01, 0xFF, 0x02, 0x00, 0x00]) == bytes([0x71, 0x01, 0xFF, 0x02, 0x00])
+        assert status(30, "QUIET") is not None
+        assert silent_for(5.0), "node 2 woke without a frame"
+        hb = nd.pack("GW_HEARTBEAT", counter=1, gw_time_s=1, gw_state=1)
+        bus.send(can.Message(arbitration_id=hb[0], data=hb[1], is_extended_id=False))  # lost
+        p.stdin.write("can-edge 2\n")
+        p.stdin.flush()
+        assert p.stdout.readline().strip() == "CAN-EDGE 2"
+        assert status(120, "RUNNING") is not None, "no wake on CAN"
+        assert telemetry(30) is not None
+        assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
+        r = _uds(s, [0x31, 0x03, 0xFF, 0x02])
+        assert r[:5] == bytes([0x71, 0x03, 0xFF, 0x02, 0x00]) and r[5] == 1, r  # awake, woken by CAN
+        end = time.time() + 60  # the logger flushes once a second of node time
+        while time.time() < end:
+            with open(os.path.join(d, "node2.uart"), "rb") as fh:
+                if fh.read().count(b"\x00") and _quiet_wakes(d) >= 2:
+                    break
+            time.sleep(1)
+    finally:
+        if s is not None:
+            s.close()
+        if bus is not None:
+            bus.shutdown()
+        p.terminate()
+        p.wait(60)
+    sys.path.insert(0, os.path.join(ROOT, "tools", "logdec"))
+    import logdec
+    ub = open(os.path.join(d, "node2.uart"), "rb").read()
+    lines, _ = logdec.decode_stream(ub.split(bytes([13, 10]), 1)[1], logdec.load_events())
+    wakes = [l for l in lines if "QUIET_WAKE" in l]
+    assert len(wakes) == 2, lines
+    assert "ended by 3 after" in wakes[0] and "ended by 1 after" in wakes[1], wakes
+    slept = [int(w.rsplit("after ", 1)[1].split()[0]) for w in wakes]
+    assert slept[0] >= 2900 and slept[1] > 0, slept  # time in Stop, from the RTC

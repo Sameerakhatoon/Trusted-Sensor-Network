@@ -175,6 +175,59 @@ static bool uds_req_functional;
 static uds_server_t uds;
 static upd_ctx_t upd;
 static upd_uds_t upd_binding;
+static quiet_t g_quiet;
+
+/* ---- quiet mode (FW-PWR-05, RID 0xFF02) -------------------------------------
+ * Runs in uds_server after the routine's positive response is on the bus.
+ * Sampling pauses (the accelerometer FIFO off, its motion wake on INT2), a
+ * last NODE_STATUS says QUIET, the log is flushed, and the scheduler is
+ * suspended while the core sleeps in Stop chunks of at most 2 s, kicking the
+ * IWDG between them (it runs in Stop on the F407), until a CAN frame (lost:
+ * it only wakes the core), motion, console input or the timeout. Kernel time
+ * pauses meanwhile, so no task sees missed periods or deadlines; the RTC
+ * keeps wall time. On the wake: the RTC is resynchronised (in the HAL),
+ * sampling resumes at 400 Hz and NODE_STATUS goes out at once. */
+#define QUIET_MOTION_MG 200u
+
+static void node_quiet(uint16_t timeout_s)
+{
+    node_log(EV_QUIET_ENTER, EVL_INFO, timeout_s, 0);
+    uint8_t before = g_node.state;
+    (void)hal_acc_quiet(true, QUIET_MOTION_MG);
+    g_node.state = NODE_STATE_QUIET;
+    g_node.status_now = true; /* can_tx sends NODE_STATUS QUIET at its next 10 ms step */
+    for (int i = 0; i < 50 && (g_node.status_now || hal_can_tx_pending()); i++) {
+        vTaskDelay(pdMS_TO_TICKS(2));
+    }
+    node_log_flush_for_reset(); /* the console is quiet before Stop */
+    vTaskSuspendAll();
+    uint32_t slept = 0, by = 0;
+    quiet_wake_t why = QUIET_WAKE_TIMEOUT;
+    for (;;) {
+        uint32_t chunk = quiet_next_chunk(timeout_s, slept);
+        if (chunk == 0u) {
+            break;
+        }
+        uint32_t s = hal_stop_sleep_ex(chunk, HAL_WAKE_CAN | HAL_WAKE_MOTION | HAL_WAKE_UART, &by);
+        hal_iwdg_kick();
+        slept += s;
+        quiet_wake_t w = quiet_wake_reason(by);
+        if (w != QUIET_WAKE_NONE) {
+            why = w;
+            break;
+        }
+        if (s == 0u) {
+            why = QUIET_WAKE_ERROR; /* no RTC, or Stop refused: do not spin */
+            break;
+        }
+    }
+    (void)xTaskResumeAll();
+    quiet_done(&g_quiet, why, slept);
+    (void)hal_acc_quiet(false, 0);
+    g_node.state = before;
+    g_node.status_now = true;
+    node_log(EV_QUIET_WAKE, EVL_INFO, (uint32_t)why, slept);
+}
 
 static void isotp_send_frame(void *ctx, uint16_t id, const uint8_t d[8])
 {
@@ -319,6 +372,12 @@ static void uds_task(void *arg)
                 vTaskDelay(pdMS_TO_TICKS(20)); /* FW-UDS-04: response fully sent */
                 node_log_flush_for_reset();
                 hal_reset(reset);
+            }
+            uint16_t quiet_s;
+            if (quiet_take_request(&g_quiet, &quiet_s)) {
+                g_mon[TASK_UDS_SERVER].budget_cycles = 0; /* a declared sleep, not a job */
+                node_quiet(quiet_s);
+                long_op = true;
             }
             if (!long_op) {
                 job_end(TASK_UDS_SERVER, release, TASK_UDS_SERVER_DEADLINE_MS);
@@ -491,6 +550,9 @@ static void can_tx_task(void *arg)
             can_e2e_seal(&f, (uint8_t)(((g_node.degraded & 2u) ? 1u : 0u) |
                                        (g_node.env_stale ? 2u : 0u)), ctr[2]++);
             can_out(&f);
+        }
+        if (k % 100u == 0u || g_node.status_now) { /* 1 s, or at once on a state change */
+            g_node.status_now = false;
             node_status_t st = {.state = g_node.state, .active_slot = g_node.active_slot,
                                 .trial = g_node.trial, .confirmed = g_node.confirmed,
                                 .reset_cause = g_node.reset_cause,
@@ -865,6 +927,7 @@ void node_tasks_create(void)
     upd_binding.upd = &upd;
     upd_binding.inject = inject;
     upd_binding.reset = hal_reset;
+    upd_binding.quiet = &g_quiet;
     upd_uds_bind(&upd_binding);
     uds_init(&uds, did_read, NULL, &upd_binding.ops);
     (void)hal_can_init((uint8_t)(g_node.node - 1u), can_rx_isr, can_wake_isr);

@@ -34,6 +34,11 @@ the boot state store, is kept, like a power cycle of that node):
   - a line "reset N" on this script's standard input, or
   - write N to <log-dir>/reset and send SIGUSR1.
 Each reset prints "RESET N" when Renode has been told.
+
+A line "can-edge N" makes the falling edge on EXTI 0 that a CAN frame's start
+gives through the transceiver on the board, for waking node N from Stop
+(quiet mode): in Renode 1.17 a frame does not reach EXTI 0 through PD0. It
+prints "CAN-EDGE N". PD0 itself is held recessive (high), as on the board.
 """
 import argparse
 import os
@@ -78,6 +83,9 @@ def node_script(n, boot, store, uart, vcan):
         lines += [f"sysbus LoadELF @{APP}/node_slotA.elf", "cpu VectorTableOffset 0x08020200"]
     lines += [f"sysbus LoadBinary @{store} 0x08008000",
               f"sysbus.usart2 CreateFileBackend @{uart} true",
+              # CAN1 RX (PD0) recessive, as the transceiver holds it on the
+              # board: repo 1's Stop reports a dominant RX as a CAN wake at once
+              "sysbus.gpioPortD OnGPIO 0 true",
               "sysbus.i2c1.bme280 Temperature 25", "sysbus.i2c1.bme280 Humidity 60",
               "sysbus.i2c1.bme280 Pressure 101.325",
               'emulation CreateCANHub "canHub"',
@@ -150,6 +158,22 @@ def main():
         procs[n].stdin.flush()
         print(f"RESET {n}", flush=True)
 
+    def can_edge(arg):
+        """Renode only: a CAN frame does not reach EXTI 0 through PD0 in
+        Renode 1.17 (repo 1's difference 31), so the falling edge the
+        transceiver's RX line gives on the board is made on the EXTI line."""
+        try:
+            n = int(arg)
+        except ValueError:
+            print(f"ERROR can-edge: not a node number: {arg!r}", flush=True)
+            return
+        if n not in procs:
+            print(f"ERROR can-edge: no node {n}", flush=True)
+            return
+        procs[n].stdin.write(b"sysbus.exti OnGPIO 0 true\nsysbus.exti OnGPIO 0 false\n")
+        procs[n].stdin.flush()
+        print(f"CAN-EDGE {n}", flush=True)
+
     def exited():
         return [(n, p.returncode) for n, p in procs.items() if p.poll() is not None]
 
@@ -171,6 +195,8 @@ def main():
                         stdin_open = False  # EOF: keep running, stop reading
                     elif line.split()[:1] == ["reset"] and len(line.split()) == 2:
                         reset(line.split()[1])
+                    elif line.split()[:1] == ["can-edge"] and len(line.split()) == 2:
+                        can_edge(line.split()[1])
                     elif line.strip():
                         print(f"ERROR unknown command: {line.strip()!r}", flush=True)
             else:
