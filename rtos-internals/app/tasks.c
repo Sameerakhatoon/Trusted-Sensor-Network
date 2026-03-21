@@ -15,6 +15,9 @@
 #include "boot_dids.h"
 #include "boot_share.h"
 #include "crc32.h"
+#include "bm_crash.h"
+#include "bm_diag.h"
+#include "crash_ext.h"
 #include "bm_uart.h"
 #include "can_frames.h"
 #include "events.h"
@@ -55,6 +58,7 @@ static uint32_t uds_job_budget_us(const uint8_t *q, uint32_t n)
 }
 int boot_glue_did_fd00(uint8_t out[32]);
 int boot_glue_did_fd02(uint32_t isotp_overruns, uint32_t busoff, uint8_t *out, uint16_t cap);
+static const uint8_t *crash_ext_bytes(void);
 
 /* ---- task table ------------------------------------------------------------ */
 
@@ -371,6 +375,14 @@ static int did_read(void *ctx, uint16_t did, uint8_t *o, uint16_t cap)
     }
     case UDS_DID_EXECUTION_MODE: /* 0x00: the application (the bootloader answers 0x01) */
         return boot_did_fd10(o, cap) == 1 ? 1 : -(int)UDS_NRC_GENERAL_REJECT;
+    case UDS_DID_LAST_CRASH: { /* always answered: 01 00 00 00 with no record */
+        static bool read_once;
+        const bm_crash_record_v1 *r = bm_diag_bkp_record();
+        bool valid = r != NULL && r->magic == BM_CRASH_MAGIC;
+        int n = crash_did_fd23(valid ? (const uint8_t *)r : NULL, crash_ext_bytes(), read_once, o, cap);
+        read_once = true;
+        return n > 0 ? n : -(int)UDS_NRC_GENERAL_REJECT;
+    }
     case UDS_DID_TASK_TIMING: {
         uint16_t n = 0, pos = 2;
 #define ROW(id, name, prio, t, d, b, s, tr, w, e)                                                  \
@@ -907,6 +919,8 @@ void node_sensors_init(void)
 /* ---- fatal path: crash record with the RTOS extension (FW-FLT-02, 03) ------- */
 
 static uint8_t crash_ext[CRASH_EXT_SIZE] __attribute__((section(".noinit")));
+
+static const uint8_t *crash_ext_bytes(void) { return crash_ext; }
 
 /* Fill the RTOS extension from the static task table only (FW-FLT-02): safe
  * from a fault handler, because no kernel list is walked. */

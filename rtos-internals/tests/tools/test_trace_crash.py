@@ -72,7 +72,9 @@ def test_crashdec_round_trip():
     ext[36] = 1
     ext[37:41] = bytes([6, 2, 7, 40])
     ext[126:128] = struct.pack(">H", crc16(bytes(ext[:126])))
-    base = struct.pack("<II", 0x08021234, 0x08020FFF) + bytes(8)
+    base = bytearray(124)  # the first 124 bytes of repo 1's record, as 0xFD23 sends
+    base[84:92] = struct.pack("<II", 0x08020FFF, 0x08021234)  # lr, pc
+    base = bytes(base)
     payload = struct.pack("<BBH", 1, 1, len(base)) + base + bytes(ext)
     d = crashdec.decode_did(payload)
     assert d["valid"] and not d["acknowledged"]
@@ -86,3 +88,10 @@ def test_crashdec_round_trip():
         assert False, "corruption not detected"
     except ValueError:
         pass
+
+
+def test_crashdec_no_record():
+    """0xFD23 is always answered; with no record it is 01 00 00 00 only."""
+    d = crashdec.decode_did(bytes([1, 0, 0, 0]))
+    assert not d["valid"] and d["ext"] is None and d["base"] == b""
+    assert crashdec.decode_did(bytes([1, 2, 0, 0]))["acknowledged"]

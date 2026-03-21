@@ -47,10 +47,16 @@ def decode_did(payload):
     version, flags, base_len = struct.unpack("<BBH", payload[:4])
     if version != 1:
         raise ValueError(f"unknown 0xFD23 layout {version}")
+    if not flags & 1:  # no valid record: 01 <flags> 00 00 and nothing more
+        return {"valid": False, "acknowledged": bool(flags & 2), "base": b"", "ext": None}
     base = payload[4:4 + base_len]
     ext = payload[4 + base_len:4 + base_len + 128]
-    return {"valid": bool(flags & 1), "acknowledged": bool(flags & 2), "base": base,
+    return {"valid": True, "acknowledged": bool(flags & 2), "base": base,
             "ext": decode_ext(ext)}
+
+
+# repo 1's bm_crash_record_v1: lr at 84, pc at 88 (its _Static_assert on pc)
+REC_LR, REC_PC = 84, 88
 
 
 def addr2line(elf, addrs):
@@ -70,14 +76,17 @@ def main():
     d = decode_did(open(a.file, "rb").read())
     x = d["ext"]
     print(f"record valid={d['valid']} acknowledged={d['acknowledged']}, base {len(d['base'])} bytes")
+    if x is None:
+        print("no crash recorded")
+        return 0
     print(f"class: {CLASSES.get(x['class'], x['class'])}, in {'handler' if x['handler_mode'] else 'thread'} mode")
     print(f"task: {x['task']} (trace ID {x['trace']}), SP {x['sp']:08x} in "
           f"[{x['stack_lo']:08x}, {x['stack_hi']:08x}), {x['hwm_words']} words free at worst")
     print(f"EXC_RETURN {x['exc_return']:08x}")
     for tid, st, prio, margin in x["tasks"]:
         print(f"  trace {tid}: {STATES.get(st, st)}, priority {prio}, stack margin {margin} percent")
-    if len(d["base"]) >= 8:
-        pc, lr = struct.unpack("<II", d["base"][:8])
+    if len(d["base"]) >= REC_PC + 4:
+        lr, pc = struct.unpack("<II", d["base"][REC_LR:REC_PC + 4])
         for addr, where in addr2line(a.elf, [pc, lr]).items():
             print(f"{addr:08x}: {where}")
     return 0

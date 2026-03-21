@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "boot_dids.h"
+#include "crash_ext.h"
 #include "unity.h"
 
 void setUp(void) {}
@@ -49,11 +50,35 @@ static void test_fd02_is_eight_big_endian_words(void)
     TEST_ASSERT_EQUAL_INT(-1, boot_did_fd02(&v, o, 31));
 }
 
+static void test_fd23_without_and_with_a_record(void)
+{
+    uint8_t ext[CRASH_EXT_SIZE], rec[416], o[256];
+    memset(ext, 0xE1, sizeof ext);
+    for (unsigned i = 0; i < sizeof rec; i++) {
+        rec[i] = (uint8_t)i;
+    }
+    /* no record: always answered (M13e round 9 found NRC 0x31) */
+    TEST_ASSERT_EQUAL_INT(4, crash_did_fd23(NULL, ext, false, o, sizeof o));
+    const uint8_t empty[4] = {1, 0, 0, 0};
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(empty, o, 4);
+    TEST_ASSERT_EQUAL_INT(4, crash_did_fd23(NULL, ext, true, o, sizeof o));
+    TEST_ASSERT_EQUAL_HEX8(0x02, o[1]); /* read before */
+    /* a record: the first 124 bytes and the extension, 256 in all */
+    TEST_ASSERT_EQUAL_INT(256, crash_did_fd23(rec, ext, false, o, sizeof o));
+    TEST_ASSERT_EQUAL_HEX8(0x01, o[1]);
+    TEST_ASSERT_EQUAL_HEX8(124, o[2]);
+    TEST_ASSERT_EQUAL_HEX8(0, o[3]);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(rec, &o[4], 124);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(ext, &o[128], CRASH_EXT_SIZE);
+    TEST_ASSERT_EQUAL_INT(-1, crash_did_fd23(rec, ext, false, o, 255));
+}
+
 int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_fd10_says_application);
     RUN_TEST(test_fd01_copies_200_bytes_or_zeros);
     RUN_TEST(test_fd02_is_eight_big_endian_words);
+    RUN_TEST(test_fd23_without_and_with_a_record);
     return UNITY_END();
 }

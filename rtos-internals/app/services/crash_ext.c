@@ -72,3 +72,26 @@ bool crash_ext_decode(const uint8_t in[CRASH_EXT_SIZE], crash_ext_t *x)
     }
     return true;
 }
+
+int crash_did_fd23(const uint8_t *record, const uint8_t ext[CRASH_EXT_SIZE], bool read_before,
+                   uint8_t *out, uint16_t cap)
+{
+    if (cap < 4u) {
+        return -1;
+    }
+    out[0] = CRASH_DID_VERSION;
+    out[1] = (uint8_t)((record != NULL ? 1u : 0u) | (read_before ? 2u : 0u));
+    if (record == NULL) {
+        out[2] = 0;
+        out[3] = 0;
+        return 4;
+    }
+    if (cap < 4u + CRASH_DID_BASE_LEN + CRASH_EXT_SIZE) {
+        return -1;
+    }
+    out[2] = (uint8_t)CRASH_DID_BASE_LEN;
+    out[3] = (uint8_t)(CRASH_DID_BASE_LEN >> 8);
+    memcpy(&out[4], record, CRASH_DID_BASE_LEN);
+    memcpy(&out[4 + CRASH_DID_BASE_LEN], ext, CRASH_EXT_SIZE);
+    return (int)(4u + CRASH_DID_BASE_LEN + CRASH_EXT_SIZE);
+}
