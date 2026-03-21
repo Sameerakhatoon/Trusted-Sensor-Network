@@ -99,6 +99,8 @@ def run_step():
         if s[0] == "dl":
             st["img"] = list(bytearray(open(s[1], "rb").read()))
             st["bsc"] = 0
+            st["gap"] = s[2] if len(s) > 2 else 0
+            st["blocks_ok"] = 0
             log("STEP %d dl %d" % (st["i"], len(st["img"])))
             next_block()
             return
@@ -109,6 +111,7 @@ def run_step():
 def next_block():
     if not st["img"]:
         st["img"] = None
+        log("BLOCKS %d" % st.get("blocks_ok", 0))
         run_step()
         return
     st["bsc"] = (st["bsc"] + 1) & 255
@@ -123,7 +126,12 @@ def done(resp):
         return
     if resp[0] == 0x76:
         if st.get("img") is not None:
-            next_block()
+            st["blocks_ok"] += 1
+            if st.get("gap"):  # the tester waits this long (virtual time) before the next block
+                m.ScheduleAction(TimeInterval.FromMilliseconds(st["gap"]),
+                                 System.Action[TimeInterval](lambda t: next_block()))
+            else:
+                next_block()
             return
     log("RSP " + h)
     run_step()
@@ -135,7 +143,7 @@ def on_sent(frame):
         st["hb"] += 1
         if st["i"] < 0:
             run_step()
-        elif steps[st["i"]][0] == "wait" and not st["busy"]:
+        elif st["i"] < len(steps) and steps[st["i"]][0] == "wait" and not st["busy"]:
             s = steps[st["i"]]
             if (d[1] & s[1]) == s[2]:
                 st["seen"] += 1
@@ -167,7 +175,7 @@ def _py(steps):
         if s[0] == "req":
             out.append('("req", [%s])' % ", ".join(str(b) for b in s[1]))
         elif s[0] == "dl":
-            out.append('("dl", "%s")' % s[1])
+            out.append('("dl", "%s", %d)' % (s[1], s[2] if len(s) > 2 else 0))
         else:
             out.append('("wait", %d, %d, %d)' % s[1:])
     return "[" + ", ".join(out) + "]"
@@ -196,7 +204,7 @@ def update_steps():
     ]
 
 
-def run_update(seconds, steps=None):
+def run_update(seconds, steps=None, post=""):
     d = tempfile.mkdtemp(prefix="ri-t03-")
     out, uart = os.path.join(d, "tester.txt"), os.path.join(d, "uart.bin")
     steps = steps or update_steps()
@@ -226,6 +234,7 @@ sysbus.usart2 CreateFileBackend @{uart} true
 {ENV_MODEL}
 python "execfile('{tester}')"
 emulation RunFor "{seconds}"
+{post}
 quit
 ''')
     # Renode quits on stdin EOF: keep a pipe open until it is done.
@@ -388,3 +397,77 @@ def test_second_update_into_slot_a():
     final = rs[-1][3:]
     assert final[1] == 0 and final[3] == 0xA5        # slot A active and CONFIRMED
     assert final[20:24] == (3).to_bytes(4, "big")    # floor raised to slot A's counter
+
+
+BKP1R = 0x40002854  # RTC_BKP1R: repo 2's failed-boot counter (SB-REC-06)
+
+
+def test_seven_boots_stay_in_the_application():
+    """SB-REC-06 boot OK mark (M13e round 9): repo 2's bootloader counts every
+    jump into the application in RTC_BKP1R and enters recovery at 5 whatever
+    the slots say, so the application clears it once healthy. Seven
+    ECUResets in a row: every boot comes back RUNNING in the application
+    (22 FD10 = 00 after the last), and the counter reads 0 at the end."""
+    steps = [("wait", 0, 0, 1)]
+    for _ in range(7):
+        steps += [("wait", 0, 0, 4),           # healthy for a few windows
+                  ("req", [0x11, 0x01]),
+                  ("wait", 0x07, 0x04, 1)]     # back: slot A, confirmed, no trial
+    steps += [("wait", 0, 0, 4), ("req", [0x22, 0xFD, 0x10])]
+    d = tempfile.mkdtemp(prefix="ri-boots-")
+    out = os.path.join(d, "bkp1r.txt")
+    post_py = os.path.join(d, "post.py")
+    with open(post_py, "w") as fh:  # the RTC's backup register 1 (offset 0x54)
+        fh.write("v = self.Machine['sysbus.rtc'].ReadDoubleWord(0x54)\n"
+                 "f = open('%s', 'w')\nf.write(str(v))\nf.close()\n" % out)
+    lines, uart, log = run_update(80, steps, post="python \"execfile('%s')\"" % post_py)
+    assert "DONE" in lines, lines[-20:]
+    rs = _responses(lines)
+    assert sum(r[:2] == bytes([0x51, 0x01]) for r in rs) == 7
+    assert rs[-1] == bytes([0x62, 0xFD, 0x10, 0x00]), rs[-1]   # still the application
+    banners = uart.count(b"rtos-internals node firmware")
+    assert banners == 8, banners                              # 1 + 7 boots, no recovery
+    assert b"TSNBL" not in uart                               # the bootloader never stayed
+    assert int(open(out).read()) == 0
+
+
+def test_every_contract_did_answers_behind_the_bootloader():
+    """Every DID of the UDS contract (docs/can/uds-application.md, node_defs
+    UDS["dids"]) answers positively behind repo 2's bootloader, including
+    0xFD23 with no crash recorded (01 00 00 00); M13e round 9 found 0xFD23
+    answering NRC 0x31."""
+    dids = [d["did"] for d in nd.UDS["dids"]]
+    steps = [("wait", 0, 0, 2)] + [("req", [0x22, d >> 8, d & 0xFF]) for d in dids]
+    lines, uart, log = run_update(20, steps)
+    rs = _responses(lines)
+    assert len(rs) == len(dids), (len(rs), lines[-10:])
+    for did, r in zip(dids, rs):
+        assert r[:3] == bytes([0x62, did >> 8, did & 0xFF]), (hex(did), r[:4])
+    fd23 = rs[dids.index(0xFD23)]
+    assert fd23[3:] == bytes([1, 0, 0, 0]), fd23
+
+
+def test_session_holds_across_4_s_gaps_between_blocks():
+    """ISO 14229-2 S3 (5 s) restarted by every request (FW-UDS-03): with 4 s
+    of virtual time between TransferData blocks the programming session
+    holds for the whole download, RequestTransferExit and the check (which
+    answers 0x78 first) succeed. M13e saw the session drop mid-download when
+    the emulated node's idle time ran ahead of the gateway's host time; the
+    launcher now keeps virtual time from advancing faster than host time
+    while the node idles."""
+    size = os.path.getsize(IMG_B)
+    steps = [("wait", 0, 0, 1),
+             ("req", [0x10, 0x02]),
+             ("req", [0x31, 0x01, 0xFF, 0x00]),
+             ("req", [0x34, 0x00, 0x44] + list(SLOT_B.to_bytes(4, "big")) + list(size.to_bytes(4, "big"))),
+             ("dl", IMG_B, 4000),
+             ("req", [0x37]),
+             ("req", [0x31, 0x01, 0xFF, 0x01])]
+    lines, uart, log = run_update(200, steps)
+    assert "DONE" in lines, lines[-20:]
+    blocks = [int(l.split()[1]) for l in lines if l.startswith("BLOCKS ")]
+    assert blocks == [(size + 2047) // 2048], blocks
+    rs = _responses(lines)
+    assert rs[-2] == bytes([0x77]), rs[-2]
+    assert rs[-1] == bytes([0x71, 0x01, 0xFF, 0x01, 0x00]), rs[-1]
+    assert not [r for r in rs if r[0] == 0x7F], rs

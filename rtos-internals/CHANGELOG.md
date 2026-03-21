@@ -7,6 +7,10 @@ emulation, hardware verification pending".
 ## [Unreleased]
 
 ### Added
+- Quiet mode (FW-PWR-05, RoutineControl 0xFF02, node_state 8 QUIET): sampling
+  paused, NODE_STATUS QUIET, Stop until a CAN frame, motion, console input or
+  a timeout; host test and a Renode test on vcan1 (the CAN wake edge is
+  simulated on EXTI 0, which a frame does not reach in Renode 1.17).
 - T-RENODE-03: signed download, trial boot, health confirm and commit through
   repo 2's dev bootloader in Renode (repo 2's bring-up option A); signed
   slot images (tsnsign, dev image key) and tools/ci/repo2_boot.sh.
@@ -26,8 +30,9 @@ emulation, hardware verification pending".
 - isotp_rx waits on repo 1's CAN RX hook (v0.9.4) instead of polling every
   2 ms.
 - Tickless Stop also wakes on CAN (repo 1's BM_WAKE_CAN), is vetoed while
-  the console UART is sending, resynchronises the RTC after the wake, and
-  lasts at most 60 ms while the accelerometer FIFO runs.
+  the console UART is sending or the accelerometer FIFO samples (repo 1 reads
+  one watermark per INT1 edge, so edges missed in a Stop stall the FIFO), and
+  resynchronises the RTC after the wake.
 - The vcan launcher runs one Renode process per node, with a heap cap.
 - The fault hook classifies assert (ASSERT, thread or handler by VECTACTIVE)
   and WWDG early wake-up records, and the crash extension is static: on those
@@ -44,6 +49,13 @@ emulation, hardware verification pending".
   root key table (tsn::root_keys) instead of a weak all-zero table.
 
 ### Fixed
+- The application never cleared repo 2's failed-boot counter (RTC_BKP1R,
+  SB-REC-06), so the sixth boot since the backup domain was cleared went to
+  bootloader recovery with both slots good (M13e round 9). It is cleared once
+  the image is confirmed and every task has checked in for three windows.
+- 22 FD23 answered NRC 0x31; it now always answers, 01 00 00 00 with no crash
+  record, and the first 124 bytes of repo 1's record plus the extension when
+  there is one (the DID's 256-byte limit).
 - The application answers 22 FD10 (execution mode 0x00), 22 FD01 (boot share)
   and 22 FD02 (boot counters) with repo 2's layouts, as the shared contract
   requires; FD10 got NRC 0x31 and stopped the gateway's update in M13e.

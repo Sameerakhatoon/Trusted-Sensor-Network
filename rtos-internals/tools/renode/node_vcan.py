@@ -58,7 +58,13 @@ PY = os.path.join(os.path.expanduser("~"), "embedded", ".venv", "bin", "python")
 
 
 def node_script(n, boot, store, uart, vcan):
-    lines = [f'mach create "node{n}"',
+    lines = [# The node shares a bus with programs on host time (the gateway in
+             # QEMU): an idle node must not skip ahead in virtual time, or its
+             # UDS session timer (S3, 5 s) expires between two requests a
+             # second apart on the host. Found in M13e: the programming
+             # session dropped twice in one download.
+             "emulation SetGlobalAdvanceImmediately false",
+             f'mach create "node{n}"',
              f"include @{R1}/tests/renode/models/bm_types.resc",
              f"machine LoadPlatformDescription @{R1}/tests/renode/bm-node.repl"]
     if boot == "bootloader":
