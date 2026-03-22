@@ -44,19 +44,48 @@ def decode_ext(ext):
 
 
 def decode_did(payload):
+    """Layout 2: the whole 416-byte record. Layout 1 (before the cap was
+    raised) carried its first 124 bytes; both are read."""
     version, flags, base_len = struct.unpack("<BBH", payload[:4])
-    if version != 1:
+    if version not in (1, 2):
         raise ValueError(f"unknown 0xFD23 layout {version}")
-    if not flags & 1:  # no valid record: 01 <flags> 00 00 and nothing more
-        return {"valid": False, "acknowledged": bool(flags & 2), "base": b"", "ext": None}
+    if not flags & 1:  # no valid record: <version> <flags> 00 00 and nothing more
+        return {"version": version, "valid": False, "acknowledged": bool(flags & 2), "base": b"",
+                "ext": None, "record": None}
     base = payload[4:4 + base_len]
+    if len(base) != base_len:
+        raise ValueError(f"0xFD23 truncated: {len(base)} of {base_len} record bytes")
     ext = payload[4 + base_len:4 + base_len + 128]
-    return {"valid": True, "acknowledged": bool(flags & 2), "base": base,
-            "ext": decode_ext(ext)}
+    return {"version": version, "valid": True, "acknowledged": bool(flags & 2), "base": base,
+            "ext": decode_ext(ext), "record": decode_record(base)}
 
 
-# repo 1's bm_crash_record_v1: lr at 84, pc at 88 (its _Static_assert on pc)
+# repo 1's bm_crash_record_v1 (services/diag/bm_crash.h, 416 bytes): lr at
+# 84, pc at 88 (its _Static_assert on pc), the stack snapshot at 160
 REC_LR, REC_PC = 84, 88
+REC_SIZE = 416
+REASONS = {0: "none", 1: "HardFault", 2: "MemManage", 3: "BusFault", 4: "UsageFault", 5: "NMI",
+           6: "unhandled IRQ", 7: "assert", 8: "WWDG early wake-up"}
+
+
+def decode_record(base):
+    """The fields of repo 1's record that are present in base."""
+    r = {}
+    if len(base) >= 28:
+        r["reason"], r["flags"] = struct.unpack("<HH", base[24:28])
+    if len(base) >= 96:
+        r["r0"], r["r1"], r["r2"], r["r3"], r["r12"], r["lr"], r["pc"], r["xpsr"] =             struct.unpack("<8I", base[64:96])
+    if len(base) >= 124:
+        r["cfsr"], r["hfsr"], r["mmfar"], r["bfar"], r["afsr"], r["shcsr"], r["icsr"] =             struct.unpack("<7I", base[96:124])
+    if len(base) >= REC_SIZE:
+        r["assert_pc"], r["assert_lr"], r["assert_line"] = struct.unpack("<III", base[124:136])
+        ctx = base[136:152]
+        if ctx[15:16] == b"R":  # written by repo 3's fault hook
+            r["task"] = ctx[:12].split(b"\0")[0].decode(errors="replace")
+            r["trace_id"], r["task_index"], r["vectactive"] = ctx[12], ctx[13], ctx[14]
+        r["stack_base"], r["stack_len"] = struct.unpack("<IH", base[152:158])
+        r["stack"] = list(struct.unpack("<64I", base[160:416]))
+    return r
 
 
 def addr2line(elf, addrs):
@@ -83,6 +112,13 @@ def main():
     print(f"task: {x['task']} (trace ID {x['trace']}), SP {x['sp']:08x} in "
           f"[{x['stack_lo']:08x}, {x['stack_hi']:08x}), {x['hwm_words']} words free at worst")
     print(f"EXC_RETURN {x['exc_return']:08x}")
+    rec = d["record"]
+    if "reason" in rec:
+        print(f"reason: {REASONS.get(rec['reason'], rec['reason'])}")
+    if "task" in rec:
+        print(f"hook context: task {rec['task']} (index {rec['task_index']}), VECTACTIVE {rec['vectactive']}")
+    if rec.get("assert_line"):
+        print(f"assert at line {rec['assert_line']}, pc {rec['assert_pc']:08x}")
     for tid, st, prio, margin in x["tasks"]:
         print(f"  trace {tid}: {STATES.get(st, st)}, priority {prio}, stack margin {margin} percent")
     if len(d["base"]) >= REC_PC + 4:

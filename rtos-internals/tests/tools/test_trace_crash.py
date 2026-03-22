@@ -95,3 +95,36 @@ def test_crashdec_no_record():
     d = crashdec.decode_did(bytes([1, 0, 0, 0]))
     assert not d["valid"] and d["ext"] is None and d["base"] == b""
     assert crashdec.decode_did(bytes([1, 2, 0, 0]))["acknowledged"]
+
+
+def test_crashdec_full_record_layout_2():
+    """0xFD23 layout 2: repo 1's whole 416-byte record (reason, registers,
+    fault status, the assert fields, the fault hook's context, the stack
+    snapshot) and the extension round-trip through the decoder."""
+    rec = bytearray(416)
+    rec[24:28] = struct.pack("<HH", 7, 0)                     # reason assert, flags
+    rec[64:96] = struct.pack("<8I", 1, 2, 3, 4, 12, 0x08020FFF, 0x08021234, 0x01000000)
+    rec[96:124] = struct.pack("<7I", 0x00010000, 0, 0, 0, 0, 0x70000, 6)
+    rec[124:136] = struct.pack("<III", 0x08022222, 0x08023333, 116)
+    rec[136:152] = b"uds_server\0\0" + bytes([5, 4, 0]) + b"R"  # name, trace, index, VECTACTIVE
+    rec[152:158] = struct.pack("<IH", 0x10002000, 256)
+    rec[160:416] = struct.pack("<64I", *range(64))
+    ext = bytearray(128)
+    ext[0:3] = b"RX\x01"
+    ext[3] = 5
+    ext[126:128] = struct.pack(">H", crc16(bytes(ext[:126])))
+    payload = struct.pack("<BBH", 2, 1, 416) + bytes(rec) + bytes(ext)
+    assert len(payload) == 548
+    d = crashdec.decode_did(payload)
+    r = d["record"]
+    assert d["version"] == 2 and d["valid"] and len(d["base"]) == 416
+    assert r["reason"] == 7 and r["pc"] == 0x08021234 and r["lr"] == 0x08020FFF
+    assert r["assert_line"] == 116 and r["assert_pc"] == 0x08022222
+    assert r["task"] == "uds_server" and r["task_index"] == 4 and r["vectactive"] == 0
+    assert r["stack"][:3] == [0, 1, 2] and r["stack"][63] == 63
+    assert d["ext"]["class"] == 5
+    try:
+        crashdec.decode_did(payload[:300])
+        assert False, "truncated payload accepted"
+    except ValueError:
+        pass

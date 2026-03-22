@@ -217,7 +217,7 @@ uds:
     - {did: 0xFD20, name: task_timing, length_max: 400}
     - {did: 0xFD21, name: stack_report, length_max: 200}
     - {did: 0xFD22, name: event_log_tail, length_max: 2048}
-    - {did: 0xFD23, name: last_crash, length_max: 256}
+    - {did: 0xFD23, name: last_crash, length_max: 548}
     - {did: 0xFD24, name: power_stats, length: 32}
     - {did: 0xFD25, name: live_sensors, length: 24}
     - {did: 0xFD26, name: reset_history, length: 16}

@@ -435,7 +435,7 @@ def test_seven_boots_stay_in_the_application():
 def test_every_contract_did_answers_behind_the_bootloader():
     """Every DID of the UDS contract (docs/can/uds-application.md, node_defs
     UDS["dids"]) answers positively behind repo 2's bootloader, including
-    0xFD23 with no crash recorded (01 00 00 00); M13e round 9 found 0xFD23
+    0xFD23 with no crash recorded (02 00 00 00); M13e round 9 found 0xFD23
     answering NRC 0x31."""
     dids = [d["did"] for d in nd.UDS["dids"]]
     steps = [("wait", 0, 0, 2)] + [("req", [0x22, d >> 8, d & 0xFF]) for d in dids]
@@ -445,7 +445,7 @@ def test_every_contract_did_answers_behind_the_bootloader():
     for did, r in zip(dids, rs):
         assert r[:3] == bytes([0x62, did >> 8, did & 0xFF]), (hex(did), r[:4])
     fd23 = rs[dids.index(0xFD23)]
-    assert fd23[3:] == bytes([1, 0, 0, 0]), fd23
+    assert fd23[3:] == bytes([2, 0, 0, 0]), fd23  # layout 2, no record
 
 
 def test_session_holds_across_4_s_gaps_between_blocks():

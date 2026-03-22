@@ -125,18 +125,21 @@ Then the newest records, oldest first, 16 bytes each, in the format of
 FW-LOG-01: u32 timestamp ms, u16 event ID (`app/config/events.yaml`), u8
 level, u8 task trace ID, u32 arg0, u32 arg1. Decode with `tools/logdec/logdec.py`.
 
-### 0xFD23 last crash record (up to 256 bytes)
+### 0xFD23 last crash record (up to 548 bytes, layout version 2)
 
-u8 version (1), u8 flags (bit 0 valid, bit 1 already read once), u16 length L
-(little-endian) of repo 1's base record, then L bytes of repo 1's crash record,
-then the 128-byte RTOS extension (FW-FLT-02; decoded by
-`tools/crash/crashdec.py`). Always answered: with no valid record (repo 1's
-backup SRAM record without its magic) the answer is `01 <flags> 00 00` and
-nothing more. The DID is at most 256 bytes and repo 1's record is 416, so L is
-124: the record's first 124 bytes (header, core registers, and the fault
-status registers through ICSR); the whole record stays in backup SRAM and in
-repo 1's flash crash ring. Bit 1 is set once the DID has been read in this
-boot.
+u8 version (2), u8 flags (bit 0 valid, bit 1 already read once), u16 length L
+(little-endian) of repo 1's record, then L bytes of repo 1's crash record
+(`bm_crash_record_v1`, all 416 bytes: reason, core and fault status registers,
+the assert fields, the fault hook's RTOS context, 64 words of stack), then the
+128-byte RTOS extension (FW-FLT-02); 548 bytes in all, carried by ISO-TP like
+any long DID. Decoded by `tools/crash/crashdec.py`. Always answered: with no
+valid record (repo 1's backup SRAM record without its magic) the answer is
+`02 <flags> 00 00` and nothing more. Bit 1 is set once the DID has been read
+in this boot.
+
+Layout 1 (version byte 1, before the limit was raised from 256 bytes) carried
+only the record's first 124 bytes; a reader tells them apart by the version
+byte, and `crashdec.py` reads both.
 
 ### 0xFD24 power statistics (32 bytes)
 

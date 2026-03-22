@@ -40,15 +40,15 @@ typedef struct {
 void crash_ext_encode(const crash_ext_t *x, uint8_t out[CRASH_EXT_SIZE]);
 bool crash_ext_decode(const uint8_t in[CRASH_EXT_SIZE], crash_ext_t *x);
 
-/* DID 0xFD23 (docs/can/uds-application.md): u8 version 1, u8 flags (bit 0
- * valid, bit 1 already read once), u16 LE length L, L bytes of repo 1's base
- * record, then the 128-byte extension. The DID is at most 256 bytes, so L is
- * the record's first 124 bytes (header, core registers, fault status
- * registers through ICSR); repo 1's full 416-byte record stays in backup
- * SRAM and its flash ring. With no valid record: 01 <flags> 00 00 and
- * nothing more. Returns the length, or -1 when cap is too small. */
-#define CRASH_DID_VERSION  1u
-#define CRASH_DID_BASE_LEN 124u
+/* DID 0xFD23 (docs/can/uds-application.md), layout version 2: u8 version 2,
+ * u8 flags (bit 0 valid, bit 1 already read once), u16 LE length L, L bytes
+ * of repo 1's crash record (all 416 bytes of bm_crash_record_v1), then the
+ * 128-byte extension: 548 bytes. With no valid record: 02 <flags> 00 00 and
+ * nothing more. Version 1 carried only the record's first 124 bytes to fit
+ * 256; ReadDataByIdentifier over ISO-TP carries up to 4095. Returns the
+ * length, or -1 when cap is too small. */
+#define CRASH_DID_VERSION  2u
+#define CRASH_DID_BASE_LEN 416u /* sizeof(bm_crash_record_v1), repo 1 */
 int crash_did_fd23(const uint8_t *record, const uint8_t ext[CRASH_EXT_SIZE], bool read_before,
                    uint8_t *out, uint16_t cap);
 

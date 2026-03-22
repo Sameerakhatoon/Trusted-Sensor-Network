@@ -52,25 +52,27 @@ static void test_fd02_is_eight_big_endian_words(void)
 
 static void test_fd23_without_and_with_a_record(void)
 {
-    uint8_t ext[CRASH_EXT_SIZE], rec[416], o[256];
+    uint8_t ext[CRASH_EXT_SIZE], rec[416], o[600];
     memset(ext, 0xE1, sizeof ext);
     for (unsigned i = 0; i < sizeof rec; i++) {
         rec[i] = (uint8_t)i;
     }
     /* no record: always answered (M13e round 9 found NRC 0x31) */
     TEST_ASSERT_EQUAL_INT(4, crash_did_fd23(NULL, ext, false, o, sizeof o));
-    const uint8_t empty[4] = {1, 0, 0, 0};
+    const uint8_t empty[4] = {2, 0, 0, 0};
     TEST_ASSERT_EQUAL_HEX8_ARRAY(empty, o, 4);
     TEST_ASSERT_EQUAL_INT(4, crash_did_fd23(NULL, ext, true, o, sizeof o));
     TEST_ASSERT_EQUAL_HEX8(0x02, o[1]); /* read before */
-    /* a record: the first 124 bytes and the extension, 256 in all */
-    TEST_ASSERT_EQUAL_INT(256, crash_did_fd23(rec, ext, false, o, sizeof o));
+    /* a record: layout 2, all 416 bytes of repo 1's record and the
+     * extension, 548 in all */
+    TEST_ASSERT_EQUAL_INT(548, crash_did_fd23(rec, ext, false, o, sizeof o));
+    TEST_ASSERT_EQUAL_HEX8(0x02, o[0]);
     TEST_ASSERT_EQUAL_HEX8(0x01, o[1]);
-    TEST_ASSERT_EQUAL_HEX8(124, o[2]);
-    TEST_ASSERT_EQUAL_HEX8(0, o[3]);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(rec, &o[4], 124);
-    TEST_ASSERT_EQUAL_HEX8_ARRAY(ext, &o[128], CRASH_EXT_SIZE);
-    TEST_ASSERT_EQUAL_INT(-1, crash_did_fd23(rec, ext, false, o, 255));
+    TEST_ASSERT_EQUAL_HEX8(416 & 0xFF, o[2]); /* L, little-endian */
+    TEST_ASSERT_EQUAL_HEX8(416 >> 8, o[3]);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(rec, &o[4], 416);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(ext, &o[420], CRASH_EXT_SIZE);
+    TEST_ASSERT_EQUAL_INT(-1, crash_did_fd23(rec, ext, false, o, 547));
 }
 
 int main(void)
