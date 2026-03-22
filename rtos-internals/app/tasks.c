@@ -791,6 +791,18 @@ static void supervisor_task(void *arg)
     for (;;) {
         injected_work(TASK_SUPERVISOR); /* T-FI-02 */
         uint32_t now = node_ms();
+        {
+            /* received frames lost on the way in: logged when the totals
+             * change, so a bus capture is not needed to see it (M13e) */
+            static uint32_t fovr_seen, drop_seen;
+            uint32_t fovr, drop;
+            hal_can_rx_loss(&fovr, &drop);
+            if (fovr != fovr_seen || drop != drop_seen) {
+                node_log(EV_CAN_RX_LOSS, EVL_WARN, fovr, drop);
+                fovr_seen = fovr;
+                drop_seen = drop;
+            }
+        }
         checkin(TASK_SUPERVISOR); /* watched too: a dead supervisor is the IWDG's job */
         bool trial_late = g_node.trial && !g_node.confirmed && now > HEALTH_WINDOW_MS;
         if (wdg_evaluate(&g_wdg, now, trial_late)) {

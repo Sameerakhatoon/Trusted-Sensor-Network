@@ -21,6 +21,37 @@ Contract version 1, published with tag `v0.1.0`.
 | P2server / P2*server | 50 ms / 5000 ms (in the 0x50 positive response) |
 | S3server | 5000 ms; any request or 0x3E resets it |
 
+### Why BS = 8 and STmin = 1 ms
+
+A received frame passes three buffers on its way to the ISO-TP layer, and a
+sender that honours the node's flow control must never overfill any of them:
+
+1. **bxCAN's receive FIFO, 3 frames.** The CAN1 RX interrupt (level 6) moves
+   each frame into repo 1's ring. A frame is lost (FOVR) only if the
+   interrupt is delayed while 3 more frames arrive. With STmin = 1 ms the
+   sender leaves at least 1 ms between consecutive frames (an 8-byte frame
+   takes about 0.25 ms on the bus at 500 kbit/s), so the interrupt may be up
+   to about 3 ms late. What can delay it is short: FreeRTOS critical sections
+   (BASEPRI 0x50, tens of microseconds), the CAN status interrupt (level 4,
+   flags only) and the I2C interrupt (level 5, a byte at a time). A flash
+   erase or program stalls the CPU for longer, but only while the node is
+   working on a request, when the sender is waiting for its response and sends
+   nothing.
+2. **Repo 1's ring, 64 frames.** `isotp_rx` runs at the highest application
+   priority, is woken by the ring's hook and empties it in one go. BS = 8 bounds
+   the frames in flight between two flow controls, so the ring holds at most
+   8 consecutive frames plus whatever other traffic passes the filters (the
+   gateway heartbeat and functional requests).
+3. **The ISO-TP reassembly buffer, 4095 bytes,** sized for the longest
+   request (TransferData: 2050 bytes).
+
+A larger STmin would only slow downloads on the board. Frames lost before the
+node sees them are counted: event CAN_RX_LOSS gives the totals of FIFO
+overruns and ring drops whenever they change. Under the Renode vcan launcher
+the node lost received frames until repo 1 modelled the SYSCFG EXTI
+multiplexer (E13 in `docs/emulator-vs-hardware.md`); since then 2050-byte
+requests pass at 1 ms between consecutive frames.
+
 ## Services
 
 | SID | Sub-functions or form | Sessions | Notes |

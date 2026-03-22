@@ -50,6 +50,9 @@ int hal_can_send(const can_frame_t *f); /* 0, or -1 when the queue is full */
 uint32_t hal_can_drain(void);
 bool hal_can_tx_pending(void);
 uint32_t hal_can_busoff_count(void);
+/* Totals since boot of received frames lost: bxCAN FIFO overruns (the
+ * receive interrupt was late) and repo 1's ring drops (the task was late). */
+void hal_can_rx_loss(uint32_t *fifo_overruns, uint32_t *ring_drops);
 
 /* ---- sensor buses, polled (interim until repo 1's DMA drivers) ------------ */
 int hal_acc_init(uint8_t *who_am_i);           /* LIS3DSH 0x3F or LIS302DL 0x3B */

@@ -27,6 +27,7 @@ typedef enum {
     EV_STACK_OVERFLOW = 0x0024, /* level 4: stack overflow in task {arg0} */
     EV_CAN_BUSOFF = 0x0030, /* level 3: CAN bus-off, TEC {arg0}, REC {arg1} */
     EV_ISOTP_ABORT = 0x0031, /* level 2: ISO-TP abort, event {arg0} */
+    EV_CAN_RX_LOSS = 0x0032, /* level 2: CAN frames lost on the way in: {arg0} FIFO overruns, {arg1} ring drops (totals) */
     EV_ACC_OVERRUN = 0x0040, /* level 2: accelerometer FIFO overrun ({arg0} total) */
     EV_ACC_STALL = 0x0041, /* level 3: accelerometer watermark missing */
     EV_ENV_ERROR = 0x0042, /* level 2: BME280 error {arg0}, consecutive {arg1} */
@@ -59,6 +60,7 @@ typedef enum {
 #define EV_STACK_OVERFLOW_LEVEL 4u
 #define EV_CAN_BUSOFF_LEVEL 3u
 #define EV_ISOTP_ABORT_LEVEL 2u
+#define EV_CAN_RX_LOSS_LEVEL 2u
 #define EV_ACC_OVERRUN_LEVEL 2u
 #define EV_ACC_STALL_LEVEL 3u
 #define EV_ENV_ERROR_LEVEL 2u

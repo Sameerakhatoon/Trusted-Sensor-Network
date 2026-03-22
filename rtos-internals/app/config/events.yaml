@@ -24,6 +24,7 @@ events:
   - {id: 0x0024, name: STACK_OVERFLOW, level: 4, fmt: "stack overflow in task {arg0}"}
   - {id: 0x0030, name: CAN_BUSOFF, level: 3, fmt: "CAN bus-off, TEC {arg0}, REC {arg1}"}
   - {id: 0x0031, name: ISOTP_ABORT, level: 2, fmt: "ISO-TP abort, event {arg0}"}
+  - {id: 0x0032, name: CAN_RX_LOSS, level: 2, fmt: "CAN frames lost on the way in: {arg0} FIFO overruns, {arg1} ring drops (totals)"}
   - {id: 0x0040, name: ACC_OVERRUN, level: 2, fmt: "accelerometer FIFO overrun ({arg0} total)"}
   - {id: 0x0041, name: ACC_STALL, level: 3, fmt: "accelerometer watermark missing"}
   - {id: 0x0042, name: ENV_ERROR, level: 2, fmt: "BME280 error {arg0}, consecutive {arg1}"}

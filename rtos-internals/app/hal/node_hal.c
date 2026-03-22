@@ -271,6 +271,14 @@ int hal_can_send(const can_frame_t *f)
 
 bool hal_can_tx_pending(void) { return bm_can_tx_pending() != 0u; }
 
+void hal_can_rx_loss(uint32_t *fifo_overruns, uint32_t *ring_drops)
+{
+    bm_can_stats_t st;
+    bm_can_get_stats(&st);
+    *fifo_overruns = st.fifo_overruns; /* bxCAN FOVR: a frame arrived with the 3-frame FIFO full */
+    *ring_drops = st.rx_dropped;       /* repo 1's 64-frame ring was full */
+}
+
 uint32_t hal_can_busoff_count(void)
 {
     bm_can_stats_t st;
