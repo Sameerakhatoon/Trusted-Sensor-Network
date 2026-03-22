@@ -188,6 +188,19 @@ NODE_STATUS), u8 uptime before that reset in units of 10 minutes (254 means
     3 timeout, 4 console, 5 Stop could not be entered.
   - A tester talking to a quiet node sends one frame to wake it, waits for
     NODE_STATUS (about 10 ms on the board), then talks normally.
+  - Quiet mode is bus-wide. In Stop the CAN controller has no clock; what
+    wakes the core is the falling edge of a frame's start bit on the RX pin
+    through EXTI 0, before any identifier has been received. So any frame from
+    any sender wakes the node, and it cannot wake only for its own IDs. The
+    gateway quiets every node and pauses its own heartbeat (0x010, which would
+    otherwise wake every node each second), and resumes it to wake them.
+    Quieting a single node on a busy bus is allowed but pointless: the next
+    frame wakes it.
+  - Whatever woke it (CAN, motion, console or the timeout), the node stays
+    awake, sends NODE_STATUS at once and does not try to judge the waking
+    frame. Nothing in the node faults on a missing heartbeat: the heartbeat is
+    only needed once to confirm a trial image, and kernel time (with the 120 s
+    trial window) does not advance while the node is quiet.
 - 0xF0F0 fault injection (debug builds, extended session): `31 01 F0F0 <op>
   <task index in taskset.yaml order> <u32 BE argument>`; op 0x01 inflate job time by argument us,
   0x02 stop check-ins, 0x03 clear injections.

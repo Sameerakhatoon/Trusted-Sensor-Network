@@ -176,3 +176,17 @@ def test_hil_12_power_cut_during_update():
     and during bs_mark_pending; the node always boots the old slot or the
     trial of the new one, never neither (FW-UPD-11)."""
     pytest.skip("needs repo 2's power-cut harness on the bench")
+
+
+@pytest.mark.power
+def test_hil_13_quiet_mode_can_wake_and_stop_current(uds_client, bus, node_number, hil_log):
+    """T-HIL-13 (FW-PWR-05, quiet mode; E11 in docs/emulator-vs-hardware.md):
+    on the bench with the gateway's heartbeat paused, RID 0xFF02 with timeout
+    0; NODE_STATUS QUIET, then no frame from the node for 10 s while the PPK2
+    in JP1 reads the Stop current (Stop with the low-power regulator, the
+    LIS3DSH at 100 Hz with its motion wake). One frame from the bench (any ID)
+    must wake it: that frame is lost, NODE_STATUS RUNNING follows within
+    20 ms, telemetry resumes, and results report a CAN wake. Then the same
+    with a tap on the board for the motion wake. Pending hardware: Renode
+    cannot route either edge to EXTI."""
+    pytest.skip("pending hardware: CAN and motion wake through EXTI, Stop current (E11)")

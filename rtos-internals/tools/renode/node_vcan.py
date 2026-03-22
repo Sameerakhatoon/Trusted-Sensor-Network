@@ -39,6 +39,9 @@ A line "can-edge N" makes the falling edge on EXTI 0 that a CAN frame's start
 gives through the transceiver on the board, for waking node N from Stop
 (quiet mode): in Renode 1.17 a frame does not reach EXTI 0 through PD0. It
 prints "CAN-EDGE N". PD0 itself is held recessive (high), as on the board.
+A line "motion N" likewise makes the rising edge the accelerometer's motion
+interrupt (INT2, PE1) gives on EXTI 1, which the Renode model does not
+produce; it prints "MOTION N".
 """
 import argparse
 import os
@@ -180,6 +183,23 @@ def main():
         procs[n].stdin.flush()
         print(f"CAN-EDGE {n}", flush=True)
 
+    def motion(arg):
+        """Renode only: the LIS3DSH model does not run the motion state
+        machine and its INT2 is not wired, so the rising edge INT2 (PE1)
+        gives on EXTI 1 when the board moves is made on the EXTI line."""
+        try:
+            n = int(arg)
+        except ValueError:
+            print(f"ERROR motion: not a node number: {arg!r}", flush=True)
+            return
+        if n not in procs:
+            print(f"ERROR motion: no node {n}", flush=True)
+            return
+        procs[n].stdin.write(b"sysbus.exti OnGPIO 1 false\nsysbus.exti OnGPIO 1 true\n"
+                             b"sysbus.exti OnGPIO 1 false\n")
+        procs[n].stdin.flush()
+        print(f"MOTION {n}", flush=True)
+
     def exited():
         return [(n, p.returncode) for n, p in procs.items() if p.poll() is not None]
 
@@ -203,6 +223,8 @@ def main():
                         reset(line.split()[1])
                     elif line.split()[:1] == ["can-edge"] and len(line.split()) == 2:
                         can_edge(line.split()[1])
+                    elif line.split()[:1] == ["motion"] and len(line.split()) == 2:
+                        motion(line.split()[1])
                     elif line.strip():
                         print(f"ERROR unknown command: {line.strip()!r}", flush=True)
             else:

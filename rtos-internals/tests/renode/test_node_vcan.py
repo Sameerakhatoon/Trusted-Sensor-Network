@@ -327,10 +327,24 @@ def test_quiet_mode_stop_and_wake_on_vcan1():
         assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
         r = _uds(s, [0x31, 0x03, 0xFF, 0x02])
         assert r[:5] == bytes([0x71, 0x03, 0xFF, 0x02, 0x00]) and r[5] == 1, r  # awake, woken by CAN
+        # 3. motion wake: the LIS3DSH model has no motion state machine, so the
+        # launcher makes the rising edge INT2 gives on EXTI 1 on the board
+        assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
+        assert _uds(s, [0x31, 0x01, 0xFF, 0x02, 0x00, 0x00]) == bytes([0x71, 0x01, 0xFF, 0x02, 0x00])
+        assert status(30, "QUIET") is not None
+        assert silent_for(3.0), "node 2 woke without motion"
+        p.stdin.write("motion 2\n")
+        p.stdin.flush()
+        assert p.stdout.readline().strip() == "MOTION 2"
+        assert status(120, "RUNNING") is not None, "no wake on motion"
+        assert telemetry(30) is not None
+        assert _uds(s, [0x10, 0x03])[:2] == bytes([0x50, 0x03])
+        r = _uds(s, [0x31, 0x03, 0xFF, 0x02])
+        assert r[:5] == bytes([0x71, 0x03, 0xFF, 0x02, 0x00]) and r[5] == 2, r  # woken by motion
         end = time.time() + 60  # the logger flushes once a second of node time
         while time.time() < end:
             with open(os.path.join(d, "node2.uart"), "rb") as fh:
-                if fh.read().count(b"\x00") and _quiet_wakes(d) >= 2:
+                if fh.read().count(b"\x00") and _quiet_wakes(d) >= 3:
                     break
             time.sleep(1)
     finally:
@@ -345,7 +359,8 @@ def test_quiet_mode_stop_and_wake_on_vcan1():
     ub = open(os.path.join(d, "node2.uart"), "rb").read()
     lines, _ = logdec.decode_stream(ub.split(bytes([13, 10]), 1)[1], logdec.load_events())
     wakes = [l for l in lines if "QUIET_WAKE" in l]
-    assert len(wakes) == 2, lines
+    assert len(wakes) == 3, lines
     assert "ended by 3 after" in wakes[0] and "ended by 1 after" in wakes[1], wakes
+    assert "ended by 2 after" in wakes[2], wakes
     slept = [int(w.rsplit("after ", 1)[1].split()[0]) for w in wakes]
     assert slept[0] >= 2900 and slept[1] > 0, slept  # time in Stop, from the RTC

@@ -104,3 +104,39 @@ the port starts uxCriticalNesting at a non-zero value. The node created the
 I2C mutex before probing the BME280, which masked repo 1's interrupt-driven
 I2C at priority 5: chip ID 0 and 40 s of timeouts. Sensors are now probed
 before the first kernel call. This would have failed the same way on silicon.
+
+### E11: Renode does not route CAN or motion edges to EXTI (quiet mode)
+
+Found with quiet mode (FW-PWR-05). On the board the falling edge of a frame's
+start bit on CAN1 RX (PD0) reaches EXTI 0 while repo 1 lends it to CAN for a
+Stop, and the LIS3DSH's motion state machine drives INT2 (PE1) on EXTI 1. In
+Renode 1.17 a frame reaches the CAN controller model but never moves PD0, and
+PD0 in its alternate function does not reach EXTI 0 (repo 1's difference 31);
+the LIS3DSH model runs no motion state machine and its INT2 is not wired. The
+vcan launcher therefore makes both edges on the EXTI lines itself ("can-edge
+N", "motion N"), and the quiet-mode test says so. The timeout wake is real in
+emulation. The CAN wake through the transceiver, the motion wake and the Stop
+current are hardware tests (T-HIL-13). The launcher also holds PD0 high, the
+recessive level the transceiver holds, since repo 1's Stop reports a dominant
+RX as a wake at once.
+
+### E12: an idle Renode machine's virtual time runs ahead of the host
+
+Found by repo 4's whole-system run (M13e): the node dropped its programming
+session twice in one download without a reset. With every CPU idle, Renode by
+default advances virtual time to the next event at once; a node waiting one
+second of host time for the gateway's next TransferData could see more than
+its 5 s session timeout pass. A test with 4 s of virtual time between blocks
+shows the node's own timer is right. The launcher sets `emulation
+SetGlobalAdvanceImmediately false`, so an idle node keeps pace with the host.
+On the board there is one clock and no such effect.
+
+### E13: one accelerometer FIFO overrun every 100 ms under the vcan launcher
+
+Open. Under `tools/renode/node_vcan.py` the LIS3DSH FIFO reports one overrun
+every 100 ms of virtual time from boot, with or without the bootloader, the
+CAN hub, the SocketCAN bridge or PD0 held high, and with the emulation started
+continuously or for a fixed time; in-Renode tests without the launcher see
+none in 4 s. The cause is not yet found. Telemetry is unaffected (the filters
+keep running on the samples that arrive). On the board the FIFO's behaviour is
+measured by repo 1's HIL-ACC tests.
