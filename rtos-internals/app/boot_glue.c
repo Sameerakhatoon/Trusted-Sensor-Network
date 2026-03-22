@@ -155,6 +155,7 @@ int boot_glue_did_fd00(uint8_t out[32])
     out[25] = (uint8_t)st.key_serial_floor;
     out[26] = st.root_revoked_mask;
     out[27] = st.trial_slot != 0xFFu ? (1u << 5) : 0u;
+    out[27] |= bs_fd00_flags(&st); /* bit 6: confirm requested, committed at the next boot (repo 2 v0.2.1) */
     out[28] = (uint8_t)(st.seq >> 24);
     out[29] = (uint8_t)(st.seq >> 16);
     out[30] = (uint8_t)(st.seq >> 8);

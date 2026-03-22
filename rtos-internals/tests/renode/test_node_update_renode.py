@@ -195,6 +195,7 @@ def update_steps():
         ("wait", 0x03, 0x03, 1),   # slot B, trial boot
         ("req", [0x22, 0xFD, 0x00]),
         ("wait", 0x05, 0x05, 1),   # slot B, confirmed
+        ("req", [0x22, 0xFD, 0x00]),  # confirm requested, not yet committed
         ("req", [0x11, 0x01]),
         ("wait", 0x07, 0x05, 2),   # slot B, confirmed, no trial: committed
         ("req", [0x22, 0xFD, 0x00]),
@@ -471,3 +472,16 @@ def test_session_holds_across_4_s_gaps_between_blocks():
     assert rs[-2] == bytes([0x77]), rs[-2]
     assert rs[-1] == bytes([0x71, 0x01, 0xFF, 0x01, 0x00]), rs[-1]
     assert not [r for r in rs if r[0] == 0x7F], rs
+
+
+def test_confirm_request_bit_until_the_commit(update):
+    """Repo 2 v0.2.1: 0xFD00 byte 27 bit 6 is set while the running trial
+    slot has its confirm request pending; the slot still reads TRIAL until
+    the next boot commits it, and the bit is gone after that boot."""
+    lines, uart, log = update
+    rs = _responses(lines)
+    pending = rs[8][3:]
+    assert rs[8][:3] == bytes([0x62, 0xFD, 0x00]), rs[8]
+    assert pending[4] == 0x3C and pending[27] & 0x40, pending.hex()  # B TRIAL, confirm requested
+    final = rs[-4][3:]
+    assert final[4] == 0xA5 and not final[27] & 0x60, final.hex()   # committed, bits clear
