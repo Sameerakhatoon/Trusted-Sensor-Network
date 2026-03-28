@@ -133,10 +133,36 @@ On the board there is one clock and no such effect.
 
 ### E13: one accelerometer FIFO overrun every 100 ms under the vcan launcher
 
-Open. Under `tools/renode/node_vcan.py` the LIS3DSH FIFO reports one overrun
-every 100 ms of virtual time from boot, with or without the bootloader, the
-CAN hub, the SocketCAN bridge or PD0 held high, and with the emulation started
-continuously or for a fixed time; in-Renode tests without the launcher see
-none in 4 s. The cause is not yet found. Telemetry is unaffected (the filters
-keep running on the samples that arrive). On the board the FIFO's behaviour is
-measured by repo 1's HIL-ACC tests.
+Resolved in repo 1 ( with the FIFO drain). Repo 1's Renode
+platform had no SYSCFG EXTI multiplexer, so every port's pin 0 fed EXTI line 0
+at once: with CAN1 RX (PD0) held recessive by the vcan launcher, PE0's
+accelerometer edges were hidden behind PD0's level, and the FIFO was read only
+by repo 1's stall check, overrunning each time. The same mix-up lost received
+CAN frames: a 2050-byte TransferData over the kernel's ISO-TP socket failed on
+its first block (no flow control within N_Bs, the node logging ISOTP_ABORT),
+which is what repo 4's whole-system run saw after a reset mid-download
+(scenario 05). With repo 1's SYSCFG model, 8 blocks pass at 1 ms and at 5 ms
+between consecutive frames, with no accelerometer overruns and no CAN_RX_LOSS
+events. My earlier explanation, a periodic stall in the emulation, was wrong:
+repo 1 measured its model at exactly 400 Hz, and the evidence that pointed at a
+stall (losses under the launcher only) fits the multiplexer just as well.
+
+### E14: TransferData over vcan in the pytest harness, open at v0.3.0
+
+M13e scenario 05 (a launcher reset part-way through a download, then a new
+download) failed in repo 4's run. Measured since:
+
+- The firmware path recovers: an in-Renode tester resets the node after 3
+  blocks of a download into slot A, and a fresh download completes and passes
+  the check (`test_download_after_a_reset_mid_download`).
+- With repo 1's SYSCFG model (E13), a standalone script on the vcan launcher
+  sends 8 TransferData blocks of 2050 bytes over the kernel's ISO-TP socket at
+  1 ms and at 5 ms between consecutive frames, all accepted, with no
+  CAN_RX_LOSS or ISOTP_ABORT events.
+- The pytest version of the same exchange
+  (`test_download_on_vcan_after_a_launcher_reset_mid_download`) still gets
+  ECOMM (no flow control within N_Bs) on its first block, before any reset,
+  with or without a 30 s settle after boot. The difference between the two
+  harnesses is not found; the test is marked as an expected failure. Repo 4's
+  next whole-system round, on repo 1's fixed platform, decides whether
+  scenario 05 itself still fails.

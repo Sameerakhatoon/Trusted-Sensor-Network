@@ -364,3 +364,81 @@ def test_quiet_mode_stop_and_wake_on_vcan1():
     assert "ended by 2 after" in wakes[2], wakes
     slept = [int(w.rsplit("after ", 1)[1].split()[0]) for w in wakes]
     assert slept[0] >= 2900 and slept[1] > 0, slept  # time in Stop, from the RTC
+
+
+def _download(s, img, slot_base, stop_after=None, on_stop=None):
+    """The update over the kernel's ISO-TP socket, as the gateway does it.
+    Returns the responses; stops after stop_after blocks and calls on_stop."""
+    data = open(img, "rb").read()
+    out = [_uds(s, [0x10, 0x02]), _uds(s, [0x31, 0x01, 0xFF, 0x00], timeout=60),
+           _uds(s, [0x34, 0x00, 0x44] + list(slot_base.to_bytes(4, "big")) +
+                list(len(data).to_bytes(4, "big")))]
+    for i in range(0, len(data), 2048):
+        n = i // 2048 + 1
+        r = _uds(s, [0x36, n & 0xFF] + list(data[i:i + 2048]), timeout=30)
+        out.append(r)
+        if r is None or r[0] != 0x76:
+            return out
+        if stop_after is not None and n == stop_after:
+            on_stop()
+            return out
+    out.append(_uds(s, [0x37]))
+    out.append(_uds(s, [0x31, 0x01, 0xFF, 0x01], timeout=60))
+    return out
+
+
+@pytest.mark.skipif(subprocess.run(["ip", "link", "show", "vcan1"], capture_output=True).returncode != 0,
+                    reason="pending vcan (vcan1 missing)")
+@pytest.mark.xfail(reason="E14: in this harness the first TransferData gets ECOMM; open at v0.3.0",
+                   strict=False)
+def test_download_on_vcan_after_a_launcher_reset_mid_download():
+    """M13e round 16, scenario 05, on the gateway's path: the launcher on
+    vcan1, the update over the kernel's ISO-TP socket into slot B, the
+    launcher's "reset 2" after 3 blocks, then a fresh download that must
+    complete and pass the check."""
+    d = tempfile.mkdtemp(prefix="ri-rst-")
+    img = os.path.join(ROOT, "build", "stm32f407", "app", "node_slotB.tsn")
+    p = subprocess.Popen([sys.executable, LAUNCHER, "--vcan", "vcan1", "--node", "2", "--log-dir", d,
+                          "--seconds", "900"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    import can
+    bus = s = None
+    try:
+        assert "READY" in p.stdout.readline()
+        bus = can.Bus(interface="socketcan", channel="vcan1")
+        s = _isotp("vcan1", 2)
+
+        def running(timeout):
+            end = time.time() + timeout
+            while time.time() < end:
+                m = bus.recv(0.5)
+                if m is not None:
+                    u = nd.unpack(m.arbitration_id, bytes(m.data))
+                    if u and u["name"] == "NODE_STATUS" and u["node"] == 2 and \
+                            u["signals"]["node_state"] == "RUNNING":
+                        return True
+            return False
+
+        assert running(180)
+        time.sleep(30)  # see below: a transfer in the node's first seconds loses frames
+
+        def reset():
+            p.stdin.write("reset 2\n")
+            p.stdin.flush()
+            assert p.stdout.readline().strip() == "RESET 2"
+
+        first = _download(s, img, 0x08080000, stop_after=3, on_stop=reset)
+        assert [r[0] for r in first[3:]] == [0x76, 0x76, 0x76], first
+        assert running(180), "no NODE_STATUS RUNNING after the reset"
+        time.sleep(30)
+        second = _download(s, img, 0x08080000)
+        blocks = [r for r in second[3:-2]]
+        assert all(r is not None and r[0] == 0x76 for r in blocks), [r and r[:3] for r in blocks]
+        assert second[-2] == bytes([0x77]), second[-2]
+        assert second[-1] == bytes([0x71, 0x01, 0xFF, 0x01, 0x00]), second[-1]
+    finally:
+        if s is not None:
+            s.close()
+        if bus is not None:
+            bus.shutdown()
+        p.terminate()
+        p.wait(60)

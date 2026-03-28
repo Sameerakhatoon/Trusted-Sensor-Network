@@ -100,6 +100,7 @@ def run_step():
             st["img"] = list(bytearray(open(s[1], "rb").read()))
             st["bsc"] = 0
             st["gap"] = s[2] if len(s) > 2 else 0
+            st["reset_after"] = s[3] if len(s) > 3 else 0
             st["blocks_ok"] = 0
             log("STEP %d dl %d" % (st["i"], len(st["img"])))
             next_block()
@@ -127,6 +128,14 @@ def done(resp):
     if resp[0] == 0x76:
         if st.get("img") is not None:
             st["blocks_ok"] += 1
+            if st.get("reset_after") and st["blocks_ok"] == st["reset_after"]:
+                # a machine reset part-way through the download, as the vcan
+                # launcher's "reset N" makes (flash kept); the next step runs
+                log("RESET after %d blocks" % st["blocks_ok"])
+                st["img"] = None
+                m.RequestReset()
+                run_step()
+                return
             if st.get("gap"):  # the tester waits this long (virtual time) before the next block
                 m.ScheduleAction(TimeInterval.FromMilliseconds(st["gap"]),
                                  System.Action[TimeInterval](lambda t: next_block()))
@@ -175,7 +184,7 @@ def _py(steps):
         if s[0] == "req":
             out.append('("req", [%s])' % ", ".join(str(b) for b in s[1]))
         elif s[0] == "dl":
-            out.append('("dl", "%s", %d)' % (s[1], s[2] if len(s) > 2 else 0))
+            out.append('("dl", "%s", %d, %d)' % (s[1], s[2] if len(s) > 2 else 0, s[3] if len(s) > 3 else 0))
         else:
             out.append('("wait", %d, %d, %d)' % s[1:])
     return "[" + ", ".join(out) + "]"
@@ -485,3 +494,30 @@ def test_confirm_request_bit_until_the_commit(update):
     assert pending[4] == 0x3C and pending[27] & 0x40, pending.hex()  # B TRIAL, confirm requested
     final = rs[-4][3:]
     assert final[4] == 0xA5 and not final[27] & 0x60, final.hex()   # committed, bits clear
+
+
+def test_download_after_a_reset_mid_download():
+    """M13e round 16, scenario 05: slot B committed, a download into slot A is
+    cut by a machine reset after 3 blocks (flash kept, as the launcher's
+    "reset N"); after the reboot the node runs B, and a fresh download into
+    slot A completes and passes the check."""
+    d = tempfile.mkdtemp(prefix="ri-imgs-")
+    subprocess.run(["bash", os.path.join(ROOT, "tools", "sim", "make-update-images.sh"), "--out", d],
+                   check=True, capture_output=True)
+    img_a = os.path.join(d, "node_slotA_v3.tsn")
+    size = os.path.getsize(img_a)
+    to_a = [("req", [0x10, 0x02]),
+            ("req", [0x31, 0x01, 0xFF, 0x00]),
+            ("req", [0x34, 0x00, 0x44] + list(SLOT_A.to_bytes(4, "big")) + list(size.to_bytes(4, "big")))]
+    steps = update_steps() + to_a + [("dl", img_a, 0, 3),
+                                    ("wait", 0x07, 0x05, 2)] + to_a + [  # back on B, committed
+        ("dl", img_a),
+        ("req", [0x37]),
+        ("req", [0x31, 0x01, 0xFF, 0x01]),
+    ]
+    lines, uart, log = run_update(120, steps)
+    assert "DONE" in lines, lines[-30:]
+    assert any(l.startswith("RESET after 3") for l in lines)
+    rs = _responses(lines)
+    assert rs[-2] == bytes([0x77]), rs[-6:]
+    assert rs[-1] == bytes([0x71, 0x01, 0xFF, 0x01, 0x00]), rs[-1]
