@@ -6,7 +6,22 @@ emulation, hardware verification pending".
 
 ## [Unreleased]
 
+## [0.3.0]
+
+Stage 1 complete in emulation: the node on repo 1's drivers behind repo 2's
+real bootloader, and the whole-system run with repo 4's gateway on vcan
+(M13e). Repo 1 at v0.9.6, repo 2 at
+v0.2.2. Hardware tests are written and skipped as pending hardware.
+
 ### Added
+- Event CAN_RX_LOSS: totals of bxCAN FIFO overruns and ring drops, logged
+  when they change; the flow-control derivation (BS 8, STmin 1 ms) in
+  uds-application.md.
+- 0xFD23 layout 2 (the whole 416-byte crash record, 548 bytes), the DID
+  mirrors 0xFD01, 0xFD02 and 0xFD10, the boot OK mark, repo 2 v0.2.1's
+  confirm-requested bit.
+- Emulator differences E11 to E14 (E13 resolved by repo 1's SYSCFG model,
+  E14 open).
 - Quiet mode (FW-PWR-05, RoutineControl 0xFF02, node_state 8 QUIET): sampling
   paused, NODE_STATUS QUIET, Stop until a CAN frame, motion, console input or
   a timeout; host test and a Renode test on vcan1 (the CAN wake edge is
