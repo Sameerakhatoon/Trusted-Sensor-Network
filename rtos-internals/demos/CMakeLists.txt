@@ -27,22 +27,21 @@ endif()
 # T-RENODE-01 and following: the product image (app/) in Renode with repo 1's
 # overlay platform, driven from pytest.
 if(RENODE_TEST AND TARGET node_slotA)
-  find_program(RI_PY3 python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
   add_test(NAME renode_node
-           COMMAND ${RI_PY3} -m pytest -q ${CMAKE_SOURCE_DIR}/tests/renode/test_node_renode.py
+           COMMAND ${RI_PYTHON} -m pytest -q ${CMAKE_SOURCE_DIR}/tests/renode/test_node_renode.py
            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(renode_node PROPERTIES TIMEOUT 900 LABELS "renode")
 endif()
 if(RENODE_TEST AND TARGET node_slotA)
   add_test(NAME renode_node_vcan
-           COMMAND ${RI_PY3} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_vcan.py
+           COMMAND ${RI_PYTHON} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_vcan.py
            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(renode_node_vcan PROPERTIES TIMEOUT 600 LABELS "renode;vcan" RUN_SERIAL TRUE)
 endif()
 if(RENODE_TEST AND TARGET node_slotB_signed)
   # T-RENODE-03: needs repo 2's bootloader, built by tools/ci/repo2_boot.sh.
   add_test(NAME renode_node_update
-           COMMAND ${RI_PY3} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_update_renode.py
+           COMMAND ${RI_PYTHON} -m pytest -q -rs ${CMAKE_SOURCE_DIR}/tests/renode/test_node_update_renode.py
            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
   set_tests_properties(renode_node_update PROPERTIES TIMEOUT 1800 LABELS "renode")
 endif()

@@ -19,6 +19,14 @@ set(RI_WARNINGS -Wall -Wextra -Wshadow -Wconversion -Wno-sign-conversion -Werror
 
 include(cmake/tk.cmake)
 
+# One Python for the generators, the signing step and the pytest suites: the
+# shared venv when it exists, otherwise python3 on the PATH (CI installs
+# requirements.txt there). -DRI_PYTHON=<path> overrides both.
+find_program(RI_PYTHON NAMES python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
+if(NOT RI_PYTHON)
+  find_program(RI_PYTHON NAMES python3)
+endif()
+
 if(RI_TARGET STREQUAL "host")
   enable_testing()
   add_subdirectory(tests/host)

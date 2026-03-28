@@ -36,9 +36,8 @@ host_test(test_quiet test_quiet.c app_fakes)               # FW-PWR-05 quiet mod
 set_tests_properties(test_evlog PROPERTIES FIXTURES_SETUP evlog_stream)
 
 # T-HOST-18: the C encoder's stream decoded by the Python decoder.
-find_program(RI_PY python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
 add_test(NAME logdec_roundtrip
-         COMMAND ${RI_PY} ${CMAKE_SOURCE_DIR}/tools/logdec/logdec.py evlog_stream.bin)
+         COMMAND ${RI_PYTHON} ${CMAKE_SOURCE_DIR}/tools/logdec/logdec.py evlog_stream.bin)
 set_tests_properties(logdec_roundtrip PROPERTIES FIXTURES_REQUIRED evlog_stream LABELS "host"
   PASS_REGULAR_EXPRESSION "1.500 INFO  task 0 BOOT: boot, reset cause 2, version 01020300.*2.750 ERROR task 3 DEADLINE_MISS: task 3 missed its deadline, response 12 ms.*4.000 ERROR task 4 CAN_BUSOFF.*1 damaged frames skipped")
 host_test(test_uds_security test_uds_security.c app_fakes)

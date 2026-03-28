@@ -84,19 +84,18 @@ node_image(B 0x08080000)
 # from the same pin accepts them (T-RENODE-03). Slot B carries the higher
 # counter, as an update would.
 set(TSN_DIR ${CMAKE_SOURCE_DIR}/third_party/secure-bootloader)
-find_program(TSN_PYTHON python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
 function(node_sign slot version counter)
   set(out ${CMAKE_CURRENT_BINARY_DIR}/node_slot${slot}.tsn)
   add_custom_command(OUTPUT ${out}
     COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${TSN_DIR}/tools/tsnsign
-            ${TSN_PYTHON} -m tsnsign sign --key ${TSN_DIR}/keys/dev/dev-image-k1.pem
+            ${RI_PYTHON} -m tsnsign sign --key ${TSN_DIR}/keys/dev/dev-image-k1.pem
             --cert ${TSN_DIR}/keys/dev/dev-image-k1.kcrt --slot ${slot} --version ${version}
             --counter ${counter} --trial-deadline 120 --in $<TARGET_FILE:node_slot${slot}>
             --out ${out} --log ${CMAKE_CURRENT_BINARY_DIR}/signing-log.jsonl
     DEPENDS node_slot${slot} VERBATIM)
   add_custom_target(node_slot${slot}_signed ALL DEPENDS ${out})
 endfunction()
-if(TSN_PYTHON)
+if(RI_PYTHON)
   node_sign(A 0.2.0+1 1)
   node_sign(B 0.2.0+2 2)
 endif()

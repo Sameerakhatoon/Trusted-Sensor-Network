@@ -40,9 +40,8 @@ target_include_directories(tq12_tk_bench PRIVATE ${DEMOS}/bench)
 an386_frt_test(tq12_frt_bench SOURCES ${DEMOS}/bench/bench.c ${DEMOS}/frt_bench/bench_frt.c
                TIMEOUT 120)
 target_include_directories(tq12_frt_bench PRIVATE ${DEMOS}/bench)
-find_program(RI_PY3 python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
 add_test(NAME tq12_compare
-         COMMAND ${RI_PY3} ${CMAKE_SOURCE_DIR}/tools/bench/compare.py --qemu ${QEMU_ARM}
+         COMMAND ${RI_PYTHON} ${CMAKE_SOURCE_DIR}/tools/bench/compare.py --qemu ${QEMU_ARM}
                  --tk $<TARGET_FILE:tq12_tk_bench> --tk-map ${CMAKE_BINARY_DIR}/tq12_tk_bench.map
                  --frt $<TARGET_FILE:tq12_frt_bench> --frt-map ${CMAKE_BINARY_DIR}/tq12_frt_bench.map
                  --out ${CMAKE_BINARY_DIR}/tq12_table.md)

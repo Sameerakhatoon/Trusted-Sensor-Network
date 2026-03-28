@@ -1,8 +1,5 @@
 # Python tool tests (pytest) and the generated-file drift check, run by ctest.
-find_program(RI_PYTHON NAMES python3 HINTS $ENV{HOME}/embedded/.venv/bin NO_DEFAULT_PATH)
-if(NOT RI_PYTHON)
-  find_program(RI_PYTHON NAMES python3)
-endif()
+# RI_PYTHON comes from the top-level CMakeLists.txt.
 
 add_test(NAME pytest_tools
          COMMAND ${RI_PYTHON} -m pytest -q ${CMAKE_CURRENT_SOURCE_DIR}
