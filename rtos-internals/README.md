@@ -28,7 +28,13 @@ hardware verification is pending (stage 1 of the emulator-first plan).
 
 ## Build
 
+The Python packages (generators, pytest suites, the signing step) are in
+`requirements.txt`. CMake uses `~/embedded/.venv` when it exists and
+otherwise `python3` on the PATH, as CI does:
+
 ```bash
+git submodule update --init
+python3 -m venv ~/embedded/.venv && ~/embedded/.venv/bin/pip install -r requirements.txt
 tools/ci/build.sh host        # unit tests with sanitizers, tool tests, drift check
 tools/ci/build.sh qemu-an386  # tk on QEMU mps2-an386
 tools/ci/build.sh qemu-rv32   # tk on QEMU virt RISC-V

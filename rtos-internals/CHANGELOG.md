@@ -10,6 +10,9 @@ emulation, hardware verification pending".
 - CMake finds Python once, the shared venv first and then python3 on the
   PATH, so signing, logdec_roundtrip, tq12_compare and the Renode pytest
   suites work on a machine without ~/embedded/.venv.
+- requirements.txt with the pinned Python packages; CI installs it in every
+  job that runs Python (the firmware job installed none), checks out the
+  submodules one level deep and unpacks Renode outside the checkout.
 
 ## [0.3.0]
 

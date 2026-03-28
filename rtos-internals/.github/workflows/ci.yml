@@ -1,5 +1,8 @@
 # CI pipeline (spec 7.8). Runs once the repository is pushed. Hardware
 # tests never run here: they are marked "pending hardware" and skipped.
+# Submodules: the direct ones only (FreeRTOS-Kernel's own port submodules
+# are not used). Repo 1 and repo 2 use relative URLs, so they resolve to
+# sibling repositories of this one on the same host.
 name: ci
 on: [push, pull_request]
 
@@ -8,9 +11,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: {submodules: recursive}
+        with: {submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: sudo apt-get update && sudo apt-get install -y ninja-build cppcheck clang-format gcovr
-      - run: pip install pyyaml cantools pytest
+      - run: pip install -r requirements.txt
       - name: generated-file drift (T-SA-06) and RTA gate (T-SA-05)
         run: tools/ci/check_generated.sh python3
       - name: host tests with ASan and UBSan (T-HOST, T-FI-10)
@@ -24,9 +29,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: {submodules: recursive}
+        with: {submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: sudo apt-get update && sudo apt-get install -y ninja-build gcc-arm-none-eabi gcc-riscv64-unknown-elf qemu-system-arm qemu-system-misc
-      - name: tk on QEMU mps2-an386 (T-QEMU-01 to 11)
+      - name: tk on QEMU mps2-an386 (T-QEMU-01 to 12)
         run: tools/ci/build.sh qemu-an386
       - name: tk on QEMU virt RISC-V (T-RV-01 to 06)
         run: tools/ci/build.sh qemu-rv32
@@ -35,19 +42,25 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: {submodules: recursive}
+        with: {submodules: true}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
       - run: sudo apt-get update && sudo apt-get install -y ninja-build gcc-arm-none-eabi
-      - name: board images, map budget (T-SA-03), Renode suites
+      - run: pip install -r requirements.txt
+      - name: board images, signing, map budget (T-SA-03), Renode suites
         run: |
           wget -q https://github.com/renode/renode/releases/download/v1.17.0/renode-1.17.0.linux-portable.tar.gz
-          mkdir renode && tar xf renode-*.tar.gz -C renode --strip-components=1
-          export PATH=$PWD/renode:$PATH
+          mkdir -p "$RUNNER_TEMP/renode"
+          tar xf renode-1.17.0.linux-portable.tar.gz -C "$RUNNER_TEMP/renode" --strip-components=1
+          export PATH=$RUNNER_TEMP/renode:$PATH
           tools/ci/build.sh stm32f407
 
   hil:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: pip install pytest python-can pyserial pyyaml
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements.txt
       - name: hardware tests are collected and skipped (pending hardware)
         run: python3 -m pytest -q tests/hil -rs
