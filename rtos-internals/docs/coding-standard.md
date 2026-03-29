@@ -12,7 +12,7 @@ port code, and the documented deviations.
 | ASan and UBSan | host tests | test fails |
 | cppcheck (`warning`, `portability`) | `tools/ci/lint.sh` | CI fails |
 | cppcheck MISRA addon | `tools/ci/lint.sh --misra` when the addon rule texts are installed | advisory |
-| clang-format (`.clang-format`) | `tools/ci/lint.sh` | advisory until the tree is formatted in one commit |
+| clang-format (`.clang-format`) over `kernel/` and `app/` (not `app/generated`) | `tools/ci/lint.sh` | CI fails |
 | Coverage 90 percent lines, 80 percent branches on `kernel/tk` and `app/services` | `tools/ci/coverage.sh` | CI fails |
 | Generated files up to date, RTA schedulable | `tools/ci/check_generated.sh` | CI fails |
 

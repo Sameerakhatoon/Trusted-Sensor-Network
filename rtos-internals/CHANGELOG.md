@@ -14,6 +14,9 @@ emulation, hardware verification pending".
   job that runs Python (the firmware job installed none), checks out the
   submodules one level deep and unpacks Renode outside the checkout.
 - The tree is clang-formatted; .clang-format aligns consecutive macros.
+- lint.sh counted "warning" lines where clang-format reports "error:",
+  so it always printed 0 findings; it now counts them, checks all of
+  kernel/ and app/ except app/generated, and fails on any finding.
 
 ## [0.3.0]
 
