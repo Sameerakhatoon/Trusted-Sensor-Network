@@ -19,12 +19,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define UPD_SLOT_A_BASE 0x08020000u
-#define UPD_SLOT_B_BASE 0x08080000u
-#define UPD_SLOT_SIZE (384u * 1024u)
-#define UPD_SECTOR_SIZE (128u * 1024u)
+#define UPD_SLOT_A_BASE      0x08020000u
+#define UPD_SLOT_B_BASE      0x08080000u
+#define UPD_SLOT_SIZE        (384u * 1024u)
+#define UPD_SECTOR_SIZE      (128u * 1024u)
 #define UPD_SECTORS_PER_SLOT 3u
-#define UPD_BLOCK_DATA 2048u
+#define UPD_BLOCK_DATA       2048u
 
 /* RID 0xFF01 status bytes (docs/can/uds-application.md). */
 enum {
@@ -50,17 +50,17 @@ typedef enum {
 } upd_state_t;
 
 typedef struct {
-    int (*erase_sector)(void *ctx, uint32_t addr);  /* 0 or -1 */
+    int (*erase_sector)(void *ctx, uint32_t addr); /* 0 or -1 */
     int (*program)(void *ctx, uint32_t addr, const uint8_t *p, uint32_t n);
     int (*read)(void *ctx, uint32_t addr, uint8_t *p, uint32_t n);
     void *ctx;
 } upd_flash_if_t;
 
 typedef struct {
-    uint8_t active_slot;  /* 0 = A, 1 = B */
+    uint8_t active_slot; /* 0 = A, 1 = B */
     bool trial_unconfirmed;
     uint32_t security_floor;
-    bool lib_version_ok;  /* record-format version matches the bootloader's */
+    bool lib_version_ok; /* record-format version matches the bootloader's */
 } upd_boot_info_t;
 
 typedef struct {

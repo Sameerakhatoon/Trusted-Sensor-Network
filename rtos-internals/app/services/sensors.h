@@ -25,14 +25,14 @@ static inline float biquad_step(biquad_t *f, float x)
 }
 
 typedef struct {
-    biquad_t lp[3];      /* x, y, z low-pass at 20 Hz (fs 400 Hz) */
-    biquad_t hp;         /* magnitude high-pass at 1 Hz for vibration */
-    uint8_t phase;       /* decimation 400 Hz -> 50 Hz */
-    float out[3];        /* last decimated output, mg */
+    biquad_t lp[3]; /* x, y, z low-pass at 20 Hz (fs 400 Hz) */
+    biquad_t hp;    /* magnitude high-pass at 1 Hz for vibration */
+    uint8_t phase;  /* decimation 400 Hz -> 50 Hz */
+    float out[3];   /* last decimated output, mg */
     double sum_sq;
     float peak;
     uint16_t n;
-    uint16_t window;     /* samples per RMS window (400 = 1 s) */
+    uint16_t window; /* samples per RMS window (400 = 1 s) */
     float rms, last_peak;
     uint16_t last_n;
     bool rms_ready;
@@ -55,7 +55,7 @@ typedef struct {
 
 /* Parse the two calibration blocks: 0x88..0xA1 (26 bytes) and 0xE1..0xE7. */
 void bme280_parse_calib(const uint8_t a[26], const uint8_t b[7], bme280_calib_t *c);
-int32_t bme280_temp(const bme280_calib_t *c, int32_t adc_t, int32_t *t_fine); /* 0.01 C */
+int32_t bme280_temp(const bme280_calib_t *c, int32_t adc_t, int32_t *t_fine);  /* 0.01 C */
 uint32_t bme280_press(const bme280_calib_t *c, int32_t adc_p, int32_t t_fine); /* Q24.8 Pa */
 uint32_t bme280_hum(const bme280_calib_t *c, int32_t adc_h, int32_t t_fine);   /* Q22.10 %RH */
 

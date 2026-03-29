@@ -12,14 +12,14 @@
 
 #include "FreeRTOS.h"
 #include "bm_assert.h"
-#include "boot_dids.h"
-#include "boot_share.h"
-#include "crc32.h"
 #include "bm_crash.h"
 #include "bm_diag.h"
-#include "crash_ext.h"
 #include "bm_uart.h"
+#include "boot_dids.h"
+#include "boot_share.h"
 #include "can_frames.h"
+#include "crash_ext.h"
+#include "crc32.h"
 #include "events.h"
 #include "isotp.h"
 #include "node.h"
@@ -151,7 +151,6 @@ static int inject(uint8_t op, uint8_t task, uint32_t arg)
 }
 
 /* ---- CAN transmit path ----------------------------------------------------- */
-
 
 static uint32_t tx_dropped;
 
@@ -438,7 +437,8 @@ static int did_read(void *ctx, uint16_t did, uint8_t *o, uint16_t cap)
         static bool read_once;
         const bm_crash_record_v1 *r = bm_diag_bkp_record();
         bool valid = r != NULL && r->magic == BM_CRASH_MAGIC;
-        int n = crash_did_fd23(valid ? (const uint8_t *)r : NULL, crash_ext_bytes(), read_once, o, cap);
+        int n =
+            crash_did_fd23(valid ? (const uint8_t *)r : NULL, crash_ext_bytes(), read_once, o, cap);
         read_once = true;
         return n > 0 ? n : -(int)UDS_NRC_GENERAL_REJECT;
     }
@@ -452,7 +452,7 @@ static int did_read(void *ctx, uint16_t did, uint8_t *o, uint16_t cap)
         o[pos + 3] = (uint8_t)((t) >> 8);                                                          \
         o[pos + 4] = (uint8_t)(d);                                                                 \
         o[pos + 5] = (uint8_t)((d) >> 8);                                                          \
-        uint32_t r_ = g_mon[id].max_resp_ms * 1000u, c_ = g_mon[id].max_job_cycles / 168u;          \
+        uint32_t r_ = g_mon[id].max_resp_ms * 1000u, c_ = g_mon[id].max_job_cycles / 168u;         \
         memcpy(&o[pos + 6], &r_, 4);                                                               \
         memcpy(&o[pos + 10], &c_, 4);                                                              \
         o[pos + 14] = (uint8_t)(g_mon[id].misses > 255u ? 255u : g_mon[id].misses);                \
@@ -497,8 +497,10 @@ static int did_read(void *ctx, uint16_t did, uint8_t *o, uint16_t cap)
     case UDS_DID_EVENT_LOG_TAIL:
         return evlog_tail(&g_log, o, cap);
     case UDS_DID_POWER_STATS: {
-        uint32_t v[8] = {g_node.pwr_ms[0], g_node.pwr_ms[1], g_node.pwr_ms[2], g_node.pwr_stop_entries,
-                         g_node.pwr_stop_aborts, g_node.pwr_wake_rtc, g_node.pwr_wake_other, 0};
+        uint32_t v[8] = {g_node.pwr_ms[0],       g_node.pwr_ms[1],
+                         g_node.pwr_ms[2],       g_node.pwr_stop_entries,
+                         g_node.pwr_stop_aborts, g_node.pwr_wake_rtc,
+                         g_node.pwr_wake_other,  0};
         memcpy(o, v, 32);
         return 32;
     }
@@ -538,8 +540,9 @@ static void can_tx_task(void *arg)
         uint8_t n = g_node.node;
         if (k % 10u == 0u) {
             can_pack_acc_summary(&f, n, &g_node.acc);
-            can_e2e_seal(&f, (uint8_t)(((g_node.degraded & 1u) ? 1u : 0u) |
-                                       (g_node.acc_overrun ? 2u : 0u)), ctr[0]++);
+            can_e2e_seal(
+                &f, (uint8_t)(((g_node.degraded & 1u) ? 1u : 0u) | (g_node.acc_overrun ? 2u : 0u)),
+                ctr[0]++);
             can_out(&f);
         }
         if (k % 100u == 0u) {
@@ -547,14 +550,17 @@ static void can_tx_task(void *arg)
             can_e2e_seal(&f, (g_node.degraded & 1u) ? 1u : 0u, ctr[1]++);
             can_out(&f);
             can_pack_env(&f, n, &g_node.env);
-            can_e2e_seal(&f, (uint8_t)(((g_node.degraded & 2u) ? 1u : 0u) |
-                                       (g_node.env_stale ? 2u : 0u)), ctr[2]++);
+            can_e2e_seal(
+                &f, (uint8_t)(((g_node.degraded & 2u) ? 1u : 0u) | (g_node.env_stale ? 2u : 0u)),
+                ctr[2]++);
             can_out(&f);
         }
         if (k % 100u == 0u || g_node.status_now) { /* 1 s, or at once on a state change */
             g_node.status_now = false;
-            node_status_t st = {.state = g_node.state, .active_slot = g_node.active_slot,
-                                .trial = g_node.trial, .confirmed = g_node.confirmed,
+            node_status_t st = {.state = g_node.state,
+                                .active_slot = g_node.active_slot,
+                                .trial = g_node.trial,
+                                .confirmed = g_node.confirmed,
                                 .reset_cause = g_node.reset_cause,
                                 .uptime_min = (uint16_t)(node_ms() / 60000u),
                                 .busoff = can_sat8(hal_can_busoff_count()),
@@ -569,11 +575,13 @@ static void can_tx_task(void *arg)
                 misses += g_mon[i].misses;
                 overruns += g_mon[i].overruns;
             }
-            timing_stats_t ts = {.cpu_half_pct = 0, .min_stack_margin_pct = 0xFF,
-                                 .min_margin_task = 0xFF, .misses = can_sat8(misses),
+            timing_stats_t ts = {.cpu_half_pct = 0,
+                                 .min_stack_margin_pct = 0xFF,
+                                 .min_margin_task = 0xFF,
+                                 .misses = can_sat8(misses),
                                  .overruns = can_sat8(overruns),
-                                 .acc_worst_pct_d = can_sat8(g_mon[TASK_ACC_TASK].max_resp_ms * 100u /
-                                                             TASK_ACC_TASK_DEADLINE_MS)};
+                                 .acc_worst_pct_d = can_sat8(g_mon[TASK_ACC_TASK].max_resp_ms *
+                                                             100u / TASK_ACC_TASK_DEADLINE_MS)};
             can_pack_timing_stats(&f, n, &ts);
             can_e2e_seal(&f, 0, ctr[4]++);
             can_out(&f);
@@ -662,7 +670,8 @@ static void acc_task_fifo(void)
     uint32_t ovr_seen = acc_fifo_ovr, lost_seen = acc_lost, stalls = 0;
     acc_task_ready = true;
     for (;;) {
-        bool woke = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2u * TASK_ACC_TASK_PERIOD_MS + 10u)) != 0u;
+        bool woke =
+            ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2u * TASK_ACC_TASK_PERIOD_MS + 10u)) != 0u;
         TickType_t release;
         taskENTER_CRITICAL();
         release = acc_release_set ? acc_release : xTaskGetTickCount();
@@ -837,7 +846,8 @@ static void health_task(void *arg)
             boot_ok_marked = true;
         }
         if (g_node.trial && !g_node.confirmed) {
-            health_snapshot_t s = {.elapsed_ms = node_ms(), .good_windows = g_wdg.good_windows,
+            health_snapshot_t s = {.elapsed_ms = node_ms(),
+                                   .good_windows = g_wdg.good_windows,
                                    .heartbeat_seen = g_node.heartbeat_seen,
                                    .busoff_count = hal_can_busoff_count(),
                                    .sensors_present = (uint8_t)(~g_node.degraded & 3u),
@@ -945,7 +955,8 @@ void node_tasks_create(void)
     (void)hal_can_init((uint8_t)(g_node.node - 1u), can_rx_isr, can_wake_isr);
 
 #define MK(id, fn, nm)                                                                             \
-    create(id, fn, #nm, nm##_stack, sizeof nm##_stack / sizeof(StackType_t), id##_PRIO, id##_TRACE_ID)
+    create(id, fn, #nm, nm##_stack, sizeof nm##_stack / sizeof(StackType_t), id##_PRIO,            \
+           id##_TRACE_ID)
     MK(TASK_SUPERVISOR, supervisor_task, supervisor);
     MK(TASK_ISOTP_RX, isotp_rx_task, isotp_rx);
     MK(TASK_ACC_TASK, acc_task, acc_task);

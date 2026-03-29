@@ -29,7 +29,7 @@ void hal_leds(uint32_t set, uint32_t clear);
 /* ---- core ----------------------------------------------------------------- */
 void hal_dwt_init(void);
 uint32_t hal_cycles32(void);
-uint8_t hal_reset_cause(void);     /* reset_cause_t, latched and cleared at boot */
+uint8_t hal_reset_cause(void); /* reset_cause_t, latched and cleared at boot */
 void hal_unique_id(uint8_t out[12]);
 void hal_reset(uint8_t kind) __attribute__((noreturn)); /* 0x01 hard, 0x60 bootloader */
 bool hal_nvic_priorities_ok(void); /* FW-OS-02 boot check against the IRQ map */
@@ -55,7 +55,7 @@ uint32_t hal_can_busoff_count(void);
 void hal_can_rx_loss(uint32_t *fifo_overruns, uint32_t *ring_drops);
 
 /* ---- sensor buses, polled (interim until repo 1's DMA drivers) ------------ */
-int hal_acc_init(uint8_t *who_am_i);           /* LIS3DSH 0x3F or LIS302DL 0x3B */
+int hal_acc_init(uint8_t *who_am_i);                  /* LIS3DSH 0x3F or LIS302DL 0x3B */
 int hal_acc_read(int16_t *x, int16_t *y, int16_t *z); /* mg, the polled path */
 /* 400 Hz with the FIFO (LIS3DSH): cb gets each watermark's samples in mg in
  * interrupt context (level 8, inside the syscall band). 0 when running,

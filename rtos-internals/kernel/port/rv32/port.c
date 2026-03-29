@@ -20,20 +20,20 @@
 #include "tk_port.h"
 #include "tk_rv_board.h"
 
-#define CLINT 0x02000000u
-#define MSIP0 (*(volatile uint32_t *)(CLINT + 0x0u))
+#define CLINT       0x02000000u
+#define MSIP0       (*(volatile uint32_t *)(CLINT + 0x0u))
 #define MTIMECMP_LO (*(volatile uint32_t *)(CLINT + 0x4000u))
 #define MTIMECMP_HI (*(volatile uint32_t *)(CLINT + 0x4004u))
-#define MTIME_LO (*(volatile uint32_t *)(CLINT + 0xBFF8u))
-#define MTIME_HI (*(volatile uint32_t *)(CLINT + 0xBFFCu))
+#define MTIME_LO    (*(volatile uint32_t *)(CLINT + 0xBFF8u))
+#define MTIME_HI    (*(volatile uint32_t *)(CLINT + 0xBFFCu))
 
-#define MSTATUS_MIE (1u << 3)
-#define MSTATUS_MPIE (1u << 7)
+#define MSTATUS_MIE   (1u << 3)
+#define MSTATUS_MPIE  (1u << 7)
 #define MSTATUS_MPP_M (3u << 11)
-#define MIE_MSIE (1u << 3)
-#define MIE_MTIE (1u << 7)
-#define MIP_MSIP (1u << 3)
-#define MCAUSE_INT (1u << 31)
+#define MIE_MSIE      (1u << 3)
+#define MIE_MTIE      (1u << 7)
+#define MIP_MSIP      (1u << 3)
+#define MCAUSE_INT    (1u << 31)
 
 #define CSR_READ(csr)                                                                              \
     ({                                                                                             \
@@ -90,12 +90,12 @@ uint32_t *tk_port_stack_init(uint32_t *top, tk_entry_t entry, void *arg)
     for (uint32_t i = 3; i < 32u; i++) {
         sp[i] = 0x01010101u * i; /* x3..x31: recognisable values */
     }
-    sp[0] = (uint32_t)(uintptr_t)entry;                     /* mepc */
-    sp[1] = (uint32_t)(uintptr_t)tk_task_exit;              /* ra */
-    sp[2] = MSTATUS_MPP_M | MSTATUS_MPIE;                   /* mstatus */
-    sp[3] = (uint32_t)(uintptr_t)__global_pointer$;         /* gp */
-    sp[4] = 0u;                                             /* tp */
-    sp[10] = (uint32_t)(uintptr_t)arg;                      /* a0 */
+    sp[0] = (uint32_t)(uintptr_t)entry;             /* mepc */
+    sp[1] = (uint32_t)(uintptr_t)tk_task_exit;      /* ra */
+    sp[2] = MSTATUS_MPP_M | MSTATUS_MPIE;           /* mstatus */
+    sp[3] = (uint32_t)(uintptr_t)__global_pointer$; /* gp */
+    sp[4] = 0u;                                     /* tp */
+    sp[10] = (uint32_t)(uintptr_t)arg;              /* a0 */
     return sp;
 }
 

@@ -27,8 +27,8 @@ enum {
 typedef enum { HEALTH_PENDING = 0, HEALTH_PASS, HEALTH_FAIL } health_verdict_t;
 
 typedef struct {
-    uint32_t elapsed_ms;      /* since boot */
-    uint8_t good_windows;     /* consecutive supervisor windows with all check-ins */
+    uint32_t elapsed_ms;  /* since boot */
+    uint8_t good_windows; /* consecutive supervisor windows with all check-ins */
     bool heartbeat_seen;
     uint32_t busoff_count;
     uint8_t sensors_present;  /* bit 0 accelerometer, bit 1 BME280 */
@@ -44,8 +44,8 @@ health_verdict_t health_eval(const health_snapshot_t *s, uint32_t *why);
 /* ---- task watchdog ---------------------------------------------------- */
 #define WDG_MAX_TASKS 12u
 typedef struct {
-    uint32_t window_ms;  /* 0: not monitored */
-    bool exempt_idle;    /* sporadic: exempt while blocked on an empty queue */
+    uint32_t window_ms; /* 0: not monitored */
+    bool exempt_idle;   /* sporadic: exempt while blocked on an empty queue */
     bool idle;
     uint32_t last_checkin;
 } wdg_task_t;
@@ -61,9 +61,9 @@ typedef struct {
 typedef struct {
     wdg_task_t t[WDG_MAX_TASKS];
     uint8_t n;
-    uint32_t maint_until;   /* maintenance window end (erase), 0 if none */
+    uint32_t maint_until; /* maintenance window end (erase), 0 if none */
     bool maint;
-    bool starved;           /* latched: never kick again */
+    bool starved; /* latched: never kick again */
     wdg_breadcrumb_t crumb;
     uint8_t good_windows;
 } wdg_sup_t;
@@ -112,7 +112,8 @@ typedef struct {
 } pwr_plan_t;
 
 #define PWR_RTC_MAX_MS 32000u /* RTC wakeup counter at RTCCLK/2: 65536 / 2048 Hz */
-pwr_plan_t pwr_decide(uint32_t idle_ms, uint32_t vetoes, uint32_t threshold_ms, uint32_t iwdg_min_ms);
+pwr_plan_t pwr_decide(uint32_t idle_ms, uint32_t vetoes, uint32_t threshold_ms,
+                      uint32_t iwdg_min_ms);
 /* FW-PWR-08: battery life in hours for residencies in per mille. */
 uint32_t pwr_battery_hours(uint32_t capacity_mah, uint32_t run_ua, uint32_t sleep_ua,
                            uint32_t stop_ua, uint32_t run_pm, uint32_t sleep_pm, uint32_t stop_pm);

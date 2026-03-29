@@ -38,7 +38,7 @@ int boot_did_fd02(const boot_fd02_t *in, uint8_t *out, uint16_t cap)
     if (cap < BOOT_DID_FD02_LEN) {
         return -1;
     }
-    const uint32_t v[8] = {in->meta_seq,       in->meta_writes,    in->erase_s2, in->erase_s3,
+    const uint32_t v[8] = {in->meta_seq,       in->meta_writes,   in->erase_s2, in->erase_s3,
                            in->isotp_overruns, in->cobs_discards, in->busoff,   in->last_verify_us};
     for (unsigned i = 0; i < 8u; i++) {
         put32be(&out[4u * i], v[i]);

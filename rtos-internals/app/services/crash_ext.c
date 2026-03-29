@@ -68,7 +68,8 @@ bool crash_ext_decode(const uint8_t in[CRASH_EXT_SIZE], crash_ext_t *x)
     x->hwm_words = (uint16_t)(in[34] | (in[35] << 8));
     x->ntasks = in[36] <= CRASH_EXT_MAX_TASKS ? in[36] : (uint8_t)CRASH_EXT_MAX_TASKS;
     for (uint8_t i = 0; i < x->ntasks; i++) {
-        x->tasks[i] = (crash_task_t){in[37 + 4 * i], in[38 + 4 * i], in[39 + 4 * i], in[40 + 4 * i]};
+        x->tasks[i] =
+            (crash_task_t){in[37 + 4 * i], in[38 + 4 * i], in[39 + 4 * i], in[40 + 4 * i]};
     }
     return true;
 }

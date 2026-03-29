@@ -7,8 +7,8 @@
 
 #include <stdint.h>
 
-uint32_t tk_board_timebase_hz(void);  /* CLINT mtime rate (10 MHz on QEMU virt) */
-void tk_board_tick_hook(void);        /* called from the timer trap */
+uint32_t tk_board_timebase_hz(void); /* CLINT mtime rate (10 MHz on QEMU virt) */
+void tk_board_tick_hook(void);       /* called from the timer trap */
 void tk_board_trace_task(uint8_t id);
 void tk_board_putc(char c);
 void tk_board_fatal(void);

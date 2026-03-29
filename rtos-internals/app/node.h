@@ -19,29 +19,30 @@
 #define NODE_VERSION_MAJOR 0u
 #define NODE_VERSION_MINOR 2u
 #define NODE_VERSION_PATCH 0u
-#define NODE_VERSION ((NODE_VERSION_MAJOR << 24) | (NODE_VERSION_MINOR << 16) | (NODE_VERSION_PATCH << 8))
+#define NODE_VERSION                                                                               \
+    ((NODE_VERSION_MAJOR << 24) | (NODE_VERSION_MINOR << 16) | (NODE_VERSION_PATCH << 8))
 
 typedef struct {
-    uint8_t node;          /* 1..8 from repo 2's CONFIG record (FW-CAN-01) */
-    uint8_t state;         /* node_state_t, written by the supervisor */
+    uint8_t node;  /* 1..8 from repo 2's CONFIG record (FW-CAN-01) */
+    uint8_t state; /* node_state_t, written by the supervisor */
     uint8_t active_slot;
     bool trial;
     bool confirmed;
     uint8_t reset_cause;
-    uint8_t degraded;      /* bit 0 acc, 1 env, 2 log, 3 time */
+    uint8_t degraded; /* bit 0 acc, 1 env, 2 log, 3 time */
     uint8_t acc_part, env_part;
-    bool acc_fifo;         /* LIS3DSH at 400 Hz with the FIFO (else polled 100 Hz) */
+    bool acc_fifo;            /* LIS3DSH at 400 Hz with the FIFO (else polled 100 Hz) */
     volatile bool status_now; /* can_tx sends NODE_STATUS at its next step (quiet mode) */
-    bool heartbeat_seen;   /* written by isotp_rx on GW_HEARTBEAT */
+    bool heartbeat_seen;      /* written by isotp_rx on GW_HEARTBEAT */
     bool fault_since_boot;
-    acc_summary_t acc;     /* written by acc_task */
+    acc_summary_t acc; /* written by acc_task */
     acc_vib_t vib;
     bool acc_overrun;
-    env_frame_t env;       /* written by env_task */
+    env_frame_t env; /* written by env_task */
     bool env_stale;
-    uint32_t pwr_ms[3];    /* run, sleep, stop (DID 0xFD24) */
+    uint32_t pwr_ms[3]; /* run, sleep, stop (DID 0xFD24) */
     uint32_t pwr_stop_entries, pwr_stop_aborts, pwr_wake_rtc, pwr_wake_other;
-    uint32_t uds_vetoes;   /* PWR_VETO_* set by the diagnostic tasks */
+    uint32_t uds_vetoes; /* PWR_VETO_* set by the diagnostic tasks */
 } node_t;
 
 extern node_t g_node;

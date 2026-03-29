@@ -20,11 +20,11 @@ typedef enum { ISOTP_IDLE = 0, ISOTP_RX_WAIT_CF, ISOTP_TX_WAIT_FC, ISOTP_TX_SEND
 /* Results of isotp_on_frame and isotp_poll. */
 typedef enum {
     ISOTP_EV_NONE = 0,
-    ISOTP_EV_RX_DONE,      /* a whole message is in rx_buf[0 .. rx_len) */
-    ISOTP_EV_RX_ABORT,     /* sequence error or N_Cr timeout: message dropped */
-    ISOTP_EV_RX_OVERFLOW,  /* first frame too long: flow control Overflow sent */
+    ISOTP_EV_RX_DONE,     /* a whole message is in rx_buf[0 .. rx_len) */
+    ISOTP_EV_RX_ABORT,    /* sequence error or N_Cr timeout: message dropped */
+    ISOTP_EV_RX_OVERFLOW, /* first frame too long: flow control Overflow sent */
     ISOTP_EV_TX_DONE,
-    ISOTP_EV_TX_ABORT      /* N_Bs timeout or Overflow from the receiver */
+    ISOTP_EV_TX_ABORT /* N_Bs timeout or Overflow from the receiver */
 } isotp_event_t;
 
 typedef void (*isotp_send_fn)(void *ctx, uint16_t id, const uint8_t data[8]);
@@ -33,9 +33,9 @@ typedef struct {
     uint16_t tx_id;
     isotp_send_fn send;
     void *ctx;
-    uint8_t cfg_bs;        /* block size we advertise (FW-ISOTP-02) */
-    uint8_t cfg_stmin;     /* STmin we advertise, ms */
-    uint16_t rx_cap;       /* receive buffer capacity (<= ISOTP_BUF_SIZE) */
+    uint8_t cfg_bs;    /* block size we advertise (FW-ISOTP-02) */
+    uint8_t cfg_stmin; /* STmin we advertise, ms */
+    uint16_t rx_cap;   /* receive buffer capacity (<= ISOTP_BUF_SIZE) */
     uint16_t n_cr_ms, n_bs_ms;
 
     isotp_state_t rx_state;

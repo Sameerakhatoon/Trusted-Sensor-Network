@@ -26,7 +26,7 @@ int main(void)
 {
     /* 2. reset cause, latched before anything else can reset the flags */
     g_node.reset_cause = hal_reset_cause();
-    node_log_init(); /* 5. recover the event ring before anything logs */
+    node_log_init();            /* 5. recover the event ring before anything logs */
     node_fault_hook_register(); /* RTOS context in repo 1's crash records */
     /* 3. watchdog from here on (FW-WDG-04) */
     hal_iwdg_start();

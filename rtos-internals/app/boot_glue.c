@@ -8,18 +8,18 @@
  */
 #include <string.h>
 
+#include "FreeRTOS.h"
 #include "bm_flash.h"
+#include "boot_dids.h"
 #include "bootstate.h"
 #include "fih.h"
 #include "image.h"
 #include "node.h"
-#include "root_keys.h"
-#include "tsn_board.h"
-#include "sha256.h"
-#include "upd.h"
-#include "FreeRTOS.h"
-#include "boot_dids.h"
 #include "node_hal.h"
+#include "root_keys.h"
+#include "sha256.h"
+#include "tsn_board.h"
+#include "upd.h"
 
 static uint32_t last_verify_us;
 
@@ -155,7 +155,8 @@ int boot_glue_did_fd00(uint8_t out[32])
     out[25] = (uint8_t)st.key_serial_floor;
     out[26] = st.root_revoked_mask;
     out[27] = st.trial_slot != 0xFFu ? (1u << 5) : 0u;
-    out[27] |= bs_fd00_flags(&st); /* bit 6: confirm requested, committed at the next boot (repo 2 v0.2.1) */
+    /* bit 6: confirm requested, committed at the next boot (repo 2 v0.2.1) */
+    out[27] |= bs_fd00_flags(&st);
     out[28] = (uint8_t)(st.seq >> 24);
     out[29] = (uint8_t)(st.seq >> 16);
     out[30] = (uint8_t)(st.seq >> 8);

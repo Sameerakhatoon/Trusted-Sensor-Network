@@ -53,9 +53,9 @@ enum {
 };
 
 /* Event wait modes (TK-EVT-02); TK_EVT_CLEAR may be or-ed with either. */
-#define TK_EVT_ANY   0x00u
-#define TK_EVT_ALL   0x01u
-#define TK_EVT_CLEAR 0x02u
+#define TK_EVT_ANY         0x00u
+#define TK_EVT_ALL         0x01u
+#define TK_EVT_CLEAR       0x02u
 #define TK_EVT_USABLE_MASK 0x00FFFFFFu
 
 /* ---- lists ------------------------------------------------------------- */
@@ -82,28 +82,28 @@ typedef struct {
 struct tk_mutex;
 
 typedef struct tk_tcb {
-    uint32_t *sp;            /* MUST be first: saved stack pointer (asm uses offset 0) */
-    uint8_t base_prio;       /* assigned priority, 0..31, higher = more urgent */
-    uint8_t eff_prio;        /* effective priority after inheritance */
-    uint8_t state;           /* TK_READY, TK_RUNNING, ... */
-    uint8_t trace_id;        /* 0..7, written to the trace pins on switch-in */
+    uint32_t *sp;              /* MUST be first: saved stack pointer (asm uses offset 0) */
+    uint8_t base_prio;         /* assigned priority, 0..31, higher = more urgent */
+    uint8_t eff_prio;          /* effective priority after inheritance */
+    uint8_t state;             /* TK_READY, TK_RUNNING, ... */
+    uint8_t trace_id;          /* 0..7, written to the trace pins on switch-in */
     tk_list_node_t sched_node; /* ready list or delay list */
     tk_list_node_t wait_node;  /* wait queue of a primitive */
-    uint32_t wake_tick;      /* valid while on the delay list */
-    void *wait_obj;          /* object blocked on, for inheritance chains */
-    tk_list_t *wait_list;    /* wait queue the task sits in, for re-sorting */
-    int32_t wait_result;     /* TK_OK, TK_TIMEOUT, ... */
-    uint32_t evt_bits;       /* event request, then the bits that released it */
-    void *wait_buf;          /* queue item source or destination */
-    uint8_t evt_mode;        /* TK_EVT_ANY / ALL / CLEAR */
-    uint8_t wait_kind;       /* TK_WAIT_* */
-    uint8_t slice_left;      /* round robin ticks left */
-    uint8_t index;           /* registry index, used by the canary */
-    uint8_t q_front;         /* blocked sender wants the head of the queue */
-    uint8_t on_delay;        /* sched_node is on the delay list */
+    uint32_t wake_tick;        /* valid while on the delay list */
+    void *wait_obj;            /* object blocked on, for inheritance chains */
+    tk_list_t *wait_list;      /* wait queue the task sits in, for re-sorting */
+    int32_t wait_result;       /* TK_OK, TK_TIMEOUT, ... */
+    uint32_t evt_bits;         /* event request, then the bits that released it */
+    void *wait_buf;            /* queue item source or destination */
+    uint8_t evt_mode;          /* TK_EVT_ANY / ALL / CLEAR */
+    uint8_t wait_kind;         /* TK_WAIT_* */
+    uint8_t slice_left;        /* round robin ticks left */
+    uint8_t index;             /* registry index, used by the canary */
+    uint8_t q_front;           /* blocked sender wants the head of the queue */
+    uint8_t on_delay;          /* sched_node is on the delay list */
     uint8_t pad[2];
-    struct tk_mutex *held;   /* singly linked list of mutexes held */
-    uint32_t *stack_base;    /* lowest address */
+    struct tk_mutex *held; /* singly linked list of mutexes held */
+    uint32_t *stack_base;  /* lowest address */
     uint32_t stack_words;
     const char *name;
     tk_task_stats_t stats;
@@ -121,15 +121,15 @@ typedef struct tk_mutex {
     uint16_t recursion;
     uint8_t pi_enabled; /* 0 builds a "no inheritance" mutex for the demo */
     uint8_t pad;
-    tk_list_t waiters;  /* priority ordered */
+    tk_list_t waiters;          /* priority ordered */
     struct tk_mutex *next_held; /* owner's held list */
 } tk_mutex_t;
 
 typedef struct {
     uint8_t *buf;
     uint16_t item_size;
-    uint16_t len;   /* capacity in items */
-    uint16_t head;  /* index of the oldest item */
+    uint16_t len;  /* capacity in items */
+    uint16_t head; /* index of the oldest item */
     uint16_t count;
     tk_list_t senders;
     tk_list_t receivers;
@@ -142,14 +142,14 @@ typedef struct {
 
 /* ---- kernel-wide statistics -------------------------------------------- */
 typedef struct {
-    uint32_t sw_count;  /* PendSV switches measured */
-    uint32_t sw_min;    /* cycles from PendSV entry to bx lr (TK-MEAS-02) */
+    uint32_t sw_count; /* PendSV switches measured */
+    uint32_t sw_min;   /* cycles from PendSV entry to bx lr (TK-MEAS-02) */
     uint32_t sw_max;
     uint64_t sw_sum;
     uint32_t ticks_suppressed; /* tickless: ticks announced in bulk */
     uint32_t tickless_sleeps;
-    uint32_t tick_irqs;        /* tick interrupts actually taken */
-    uint32_t overflows;        /* stack overflows detected */
+    uint32_t tick_irqs; /* tick interrupts actually taken */
+    uint32_t overflows; /* stack overflows detected */
 } tk_kstats_t;
 
 typedef void (*tk_entry_t)(void *arg);
@@ -157,8 +157,8 @@ typedef void (*tk_putc_t)(char c);
 
 /* ---- tasks and scheduler (6.2) ----------------------------------------- */
 void tk_init(void);
-int tk_task_create(tk_tcb_t *t, const char *name, tk_entry_t entry, void *arg,
-                   uint32_t *stack, uint32_t words, uint8_t prio);
+int tk_task_create(tk_tcb_t *t, const char *name, tk_entry_t entry, void *arg, uint32_t *stack,
+                   uint32_t words, uint8_t prio);
 void tk_start(void);
 void tk_yield(void);
 void tk_suspend(tk_tcb_t *t);
@@ -212,15 +212,15 @@ void tk_evt_service_enable(void);
 void tk_evt_service_run_once(void);
 
 /* ---- stack checks (6.9) ------------------------------------------------ */
-uint32_t tk_stack_hwm(const tk_tcb_t *t);   /* minimum free words ever seen */
+uint32_t tk_stack_hwm(const tk_tcb_t *t); /* minimum free words ever seen */
 bool tk_stack_canary_ok(const tk_tcb_t *t);
-void tk_stack_set_seed(uint32_t seed);      /* per-boot random canary base */
-uint32_t tk_msp_hwm(void);                  /* TK-STK-07, port supplies the region */
+void tk_stack_set_seed(uint32_t seed); /* per-boot random canary base */
+uint32_t tk_msp_hwm(void);             /* TK-STK-07, port supplies the region */
 
 /* Called by the kernel when it finds an overflow; marks the task dead. */
 void tk_stack_overflow(tk_tcb_t *t, uint32_t how);
-#define TK_OVF_CANARY 1u
-#define TK_OVF_GUARD  2u
+#define TK_OVF_CANARY  1u
+#define TK_OVF_GUARD   2u
 #define TK_OVF_SPRANGE 3u
 
 /* Application hook called after a task is killed by an overflow (weak). */
@@ -238,11 +238,11 @@ void tk_print(tk_putc_t out, const char *fmt, ...);
 /* ---- assertions ---------------------------------------------------------- */
 void tk_assert_fail(const char *file, int line);
 #if TK_ASSERT_ENABLE
-#define TK_ASSERT(c)                                                            \
-    do {                                                                        \
-        if (!(c)) {                                                             \
-            tk_assert_fail(__FILE__, __LINE__);                                 \
-        }                                                                       \
+#define TK_ASSERT(c)                                                                               \
+    do {                                                                                           \
+        if (!(c)) {                                                                                \
+            tk_assert_fail(__FILE__, __LINE__);                                                    \
+        }                                                                                          \
     } while (0)
 #else
 #define TK_ASSERT(c) ((void)0)

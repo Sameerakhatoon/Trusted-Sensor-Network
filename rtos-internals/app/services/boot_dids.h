@@ -18,9 +18,9 @@
 
 /* 0xFD02 counters and health, repo 2's layout: eight u32, big-endian. */
 typedef struct {
-    uint32_t meta_seq;       /* sequence number of the newest boot-state record */
-    uint32_t meta_writes;    /* records written since reset */
-    uint32_t erase_s2;       /* erase counts of the two store sectors */
+    uint32_t meta_seq;    /* sequence number of the newest boot-state record */
+    uint32_t meta_writes; /* records written since reset */
+    uint32_t erase_s2;    /* erase counts of the two store sectors */
     uint32_t erase_s3;
     uint32_t isotp_overruns; /* ISO-TP receive overflows */
     uint32_t cobs_discards;  /* always 0 in the application: no COBS input */

@@ -19,7 +19,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define CRASH_EXT_SIZE 128u
+#define CRASH_EXT_SIZE      128u
 #define CRASH_EXT_MAX_TASKS 22u
 
 typedef struct {

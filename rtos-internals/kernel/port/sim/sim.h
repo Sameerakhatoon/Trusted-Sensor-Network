@@ -28,10 +28,10 @@ extern const tk_tcb_t *sim_last_guard;
 extern bool sim_echo;
 
 void sim_reset(void);
-void sim_start(void);                /* tk_start() and return to the test */
-void sim_tick(uint32_t n);           /* one tick interrupt announcing n ticks */
-void sim_isr_enter(bool prio_ok);    /* pretend to be inside an ISR */
-void sim_isr_exit(void);             /* ISR exit: take a pending switch */
+void sim_start(void);             /* tk_start() and return to the test */
+void sim_tick(uint32_t n);        /* one tick interrupt announcing n ticks */
+void sim_isr_enter(bool prio_ok); /* pretend to be inside an ISR */
+void sim_isr_exit(void);          /* ISR exit: take a pending switch */
 uint32_t sim_crit_nesting(void);
 
 #endif /* TK_SIM_H */

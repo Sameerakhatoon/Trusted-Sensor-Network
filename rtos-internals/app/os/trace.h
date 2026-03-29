@@ -18,8 +18,8 @@ void trace_switched_in(uint32_t task_number);
 void trace_switched_out(uint32_t task_number);
 void trace_tick(void);
 
-#define traceTASK_SWITCHED_IN() trace_switched_in(pxCurrentTCB->uxTaskNumber)
-#define traceTASK_SWITCHED_OUT() trace_switched_out(pxCurrentTCB->uxTaskNumber)
+#define traceTASK_SWITCHED_IN()              trace_switched_in(pxCurrentTCB->uxTaskNumber)
+#define traceTASK_SWITCHED_OUT()             trace_switched_out(pxCurrentTCB->uxTaskNumber)
 #define traceTASK_INCREMENT_TICK(xTickCount) trace_tick()
 #endif
 

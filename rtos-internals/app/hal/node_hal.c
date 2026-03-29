@@ -8,51 +8,51 @@
 #include "node_hal.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "bm_acc.h"
-#include "bm_i2c.h"
-#include "bm_sys.h"
-#include "bme280.h"
 #include "bm_can.h"
-#include "irq_prio.h"
-#include "bm_wdg.h"
 #include "bm_exti.h"
+#include "bm_i2c.h"
 #include "bm_nvic.h"
 #include "bm_pwr.h"
 #include "bm_regs.h"
 #include "bm_rtc.h"
+#include "bm_sys.h"
 #include "bm_tim.h"
 #include "bm_uart.h"
-#include <string.h>
-#include "can_ids.h"
+#include "bm_wdg.h"
+#include "bme280.h"
 #include "boot_share.h"
+#include "can_ids.h"
 #include "crc32.h"
+#include "irq_prio.h"
 
-#define R32(a) (*(volatile uint32_t *)(a))
-#define RCC 0x40023800u
-#define RCC_AHB1ENR R32(RCC + 0x30u)
-#define RCC_APB1ENR R32(RCC + 0x40u)
-#define RCC_APB2ENR R32(RCC + 0x44u)
-#define RCC_BDCR R32(RCC + 0x70u)
-#define RCC_CSR R32(RCC + 0x74u)
-#define GPIOA 0x40020000u
-#define GPIOB 0x40020400u
-#define GPIOD 0x40020C00u
-#define GPIOE 0x40021000u
-#define MODER(p) R32((p) + 0x00u)
-#define OTYPER(p) R32((p) + 0x04u)
-#define OSPEEDR(p) R32((p) + 0x08u)
-#define PUPDR(p) R32((p) + 0x0Cu)
-#define IDR(p) R32((p) + 0x10u)
-#define BSRR(p) R32((p) + 0x18u)
-#define AFR(p, n) R32((p) + 0x20u + 4u * ((n) / 8u))
+#define R32(a)       (*(volatile uint32_t *)(a))
+#define RCC          0x40023800u
+#define RCC_AHB1ENR  R32(RCC + 0x30u)
+#define RCC_APB1ENR  R32(RCC + 0x40u)
+#define RCC_APB2ENR  R32(RCC + 0x44u)
+#define RCC_BDCR     R32(RCC + 0x70u)
+#define RCC_CSR      R32(RCC + 0x74u)
+#define GPIOA        0x40020000u
+#define GPIOB        0x40020400u
+#define GPIOD        0x40020C00u
+#define GPIOE        0x40021000u
+#define MODER(p)     R32((p) + 0x00u)
+#define OTYPER(p)    R32((p) + 0x04u)
+#define OSPEEDR(p)   R32((p) + 0x08u)
+#define PUPDR(p)     R32((p) + 0x0Cu)
+#define IDR(p)       R32((p) + 0x10u)
+#define BSRR(p)      R32((p) + 0x18u)
+#define AFR(p, n)    R32((p) + 0x20u + 4u * ((n) / 8u))
 #define NVIC_ISER(n) R32(0xE000E100u + 4u * (n))
-#define NVIC_IPR(n) (*(volatile uint8_t *)(0xE000E400u + (n)))
-#define SCB_AIRCR R32(0xE000ED0Cu)
-#define SCB_SCR R32(0xE000ED10u)
-#define DEMCR R32(0xE000EDFCu)
-#define DWT_CTRL R32(0xE0001000u)
-#define DWT_CYCCNT R32(0xE0001004u)
+#define NVIC_IPR(n)  (*(volatile uint8_t *)(0xE000E400u + (n)))
+#define SCB_AIRCR    R32(0xE000ED0Cu)
+#define SCB_SCR      R32(0xE000ED10u)
+#define DEMCR        R32(0xE000EDFCu)
+#define DWT_CTRL     R32(0xE0001000u)
+#define DWT_CYCCNT   R32(0xE0001004u)
 
 static void pin_mode(uint32_t port, uint32_t pin, uint32_t mode, uint32_t af)
 {
@@ -162,8 +162,8 @@ void hal_reset(uint8_t kind)
 {
     if (kind == UDS_RESET_BOOTLOADER_RECOVERY) {
         /* The "PROG" magic in BKP0R asks repo 2's bootloader for recovery. */
-        RCC_APB1ENR |= 1u << 28; /* PWR */
-        R32(0x40007000u) |= 1u << 8; /* PWR_CR.DBP */
+        RCC_APB1ENR |= 1u << 28;        /* PWR */
+        R32(0x40007000u) |= 1u << 8;    /* PWR_CR.DBP */
         R32(0x40002850u) = 0x50524F47u; /* RTC_BKP0R */
     }
     __asm volatile("dsb");
@@ -403,7 +403,8 @@ int hal_env_init(uint8_t *chip_id, uint8_t calib_a[26], uint8_t calib_b[7])
     if (e != BM_OK) {
         return -1; /* absent, or 0x58: a BMP280 sold as a BME280 */
     }
-    if (bme_rd(&bme_addr, 0x88, calib_a, 26) != BM_OK || bme_rd(&bme_addr, 0xE1, calib_b, 7) != BM_OK) {
+    if (bme_rd(&bme_addr, 0x88, calib_a, 26) != BM_OK ||
+        bme_rd(&bme_addr, 0xE1, calib_b, 7) != BM_OK) {
         return -1;
     }
     (void)bme_wr(&bme_addr, 0xF5, 0x00); /* IIR off: filtering is done in firmware */
@@ -427,7 +428,10 @@ int hal_env_fetch(int32_t *adc_t, int32_t *adc_p, int32_t *adc_h)
     return bme280_parse_raw(d, adc_p, adc_t, adc_h) == BM_OK ? 0 : -1;
 }
 
-void hal_i2c_set_lock(void (*lock)(void), void (*unlock)(void)) { bm_i2c_set_lock_hooks(lock, unlock); }
+void hal_i2c_set_lock(void (*lock)(void), void (*unlock)(void))
+{
+    bm_i2c_set_lock_hooks(lock, unlock);
+}
 
 /* ---- RTC wakeup and Stop (repo 1: bm_rtc, bm_pwr, bm_lsi_measure) ----------
  * Repo 1 owns the RTC clock source (LSE when fitted, else the measured LSI),
@@ -570,7 +574,8 @@ static int hal_acc_quiet_locked(bool quiet, uint16_t motion_mg)
          * samples; only the motion wake on INT2 (EXTI 1) is armed. */
         hal_acc_fifo_fn cb = acc_fifo_cb;
         acc_fifo_cb = NULL;
-        if (acc_ops->enable_motion_wake == NULL || acc_ops->enable_motion_wake(motion_mg) != BM_OK) {
+        if (acc_ops->enable_motion_wake == NULL ||
+            acc_ops->enable_motion_wake(motion_mg) != BM_OK) {
             acc_fifo_cb = cb;
             return -1;
         }

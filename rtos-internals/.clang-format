@@ -6,3 +6,4 @@ AllowShortFunctionsOnASingleLine: All
 AllowShortIfStatementsOnASingleLine: Never
 PointerAlignment: Right
 SortIncludes: true
+AlignConsecutiveMacros: Consecutive

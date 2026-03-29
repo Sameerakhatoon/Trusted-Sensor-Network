@@ -20,8 +20,7 @@ bool evlog_attach(evlog_ring_t *r, evlog_crc32_fn crc, evlog_time_fn now)
 {
     crc32_fn = crc;
     time_fn = now;
-    bool ok = r->magic == EVLOG_MAGIC && r->hdr_crc == hdr_crc(r) &&
-              (int32_t)(r->wr - r->rd) >= 0;
+    bool ok = r->magic == EVLOG_MAGIC && r->hdr_crc == hdr_crc(r) && (int32_t)(r->wr - r->rd) >= 0;
     if (ok) {
         /* Records reserved but never completed before the reset stay
          * unreadable; skip past them instead of waiting forever. */

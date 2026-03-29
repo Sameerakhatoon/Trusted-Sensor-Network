@@ -15,44 +15,44 @@
 #include "tk_tickless_math.h"
 
 #define REG32(a) (*(volatile uint32_t *)(a))
-#define REG8(a) (*(volatile uint8_t *)(a))
+#define REG8(a)  (*(volatile uint8_t *)(a))
 
-#define SCB_ICSR REG32(0xE000ED04u)
-#define SCB_VTOR REG32(0xE000ED08u)
-#define SCB_AIRCR REG32(0xE000ED0Cu)
+#define SCB_ICSR         REG32(0xE000ED04u)
+#define SCB_VTOR         REG32(0xE000ED08u)
+#define SCB_AIRCR        REG32(0xE000ED0Cu)
 #define SCB_SHPR_BYTE(n) REG8(0xE000ED18u + (n)) /* n = exception number - 4 */
-#define SCB_SHPR3 REG32(0xE000ED20u)
-#define SCB_SHCSR REG32(0xE000ED24u)
-#define SCB_CFSR REG32(0xE000ED28u)
-#define SCB_MMFAR REG32(0xE000ED34u)
-#define SCB_CPACR REG32(0xE000ED88u)
-#define FPU_FPCCR REG32(0xE000EF34u)
+#define SCB_SHPR3        REG32(0xE000ED20u)
+#define SCB_SHCSR        REG32(0xE000ED24u)
+#define SCB_CFSR         REG32(0xE000ED28u)
+#define SCB_MMFAR        REG32(0xE000ED34u)
+#define SCB_CPACR        REG32(0xE000ED88u)
+#define FPU_FPCCR        REG32(0xE000EF34u)
 #define NVIC_IPR_BYTE(n) REG8(0xE000E400u + (n))
-#define SYST_CSR REG32(0xE000E010u)
-#define SYST_RVR REG32(0xE000E014u)
-#define SYST_CVR REG32(0xE000E018u)
-#define DEMCR REG32(0xE000EDFCu)
-#define DWT_CTRL REG32(0xE0001000u)
-#define DWT_CYCCNT_ADDR 0xE0001004u
-#define MPU_TYPE REG32(0xE000ED90u)
-#define MPU_CTRL REG32(0xE000ED94u)
-#define MPU_RNR REG32(0xE000ED98u)
-#define MPU_RBAR REG32(0xE000ED9Cu)
-#define MPU_RASR REG32(0xE000EDA0u)
+#define SYST_CSR         REG32(0xE000E010u)
+#define SYST_RVR         REG32(0xE000E014u)
+#define SYST_CVR         REG32(0xE000E018u)
+#define DEMCR            REG32(0xE000EDFCu)
+#define DWT_CTRL         REG32(0xE0001000u)
+#define DWT_CYCCNT_ADDR  0xE0001004u
+#define MPU_TYPE         REG32(0xE000ED90u)
+#define MPU_CTRL         REG32(0xE000ED94u)
+#define MPU_RNR          REG32(0xE000ED98u)
+#define MPU_RBAR         REG32(0xE000ED9Cu)
+#define MPU_RASR         REG32(0xE000EDA0u)
 
-#define ICSR_PENDSVSET (1u << 28)
-#define ICSR_PENDSTSET (1u << 26)
-#define ICSR_PENDSTCLR (1u << 25)
-#define SYST_ENABLE (1u << 0)
-#define SYST_TICKINT (1u << 1)
-#define SYST_CLKSOURCE (1u << 2)
-#define SYST_COUNTFLAG (1u << 16)
-#define FPCCR_ASPEN (1u << 31)
-#define FPCCR_LSPEN (1u << 30)
-#define FPCCR_LSPACT (1u << 0)
+#define ICSR_PENDSVSET    (1u << 28)
+#define ICSR_PENDSTSET    (1u << 26)
+#define ICSR_PENDSTCLR    (1u << 25)
+#define SYST_ENABLE       (1u << 0)
+#define SYST_TICKINT      (1u << 1)
+#define SYST_CLKSOURCE    (1u << 2)
+#define SYST_COUNTFLAG    (1u << 16)
+#define FPCCR_ASPEN       (1u << 31)
+#define FPCCR_LSPEN       (1u << 30)
+#define FPCCR_LSPACT      (1u << 0)
 #define SHCSR_MEMFAULTENA (1u << 16)
-#define CFSR_MSTKERR (1u << 4)
-#define CFSR_MMARVALID (1u << 7)
+#define CFSR_MSTKERR      (1u << 4)
+#define CFSR_MMARVALID    (1u << 7)
 
 /* Read by switch.S: where the cycle counter lives. The board may point it at
  * another free-running counter; the default is the DWT. */
@@ -109,17 +109,17 @@ static inline uint32_t get_basepri(void)
 uint32_t *tk_port_stack_init(uint32_t *top, tk_entry_t entry, void *arg)
 {
     uint32_t *sp = (uint32_t *)((uintptr_t)top & ~(uintptr_t)7u);
-    *--sp = 0x01000000u;                                   /* xPSR: T bit */
-    *--sp = (uint32_t)(uintptr_t)entry & ~1u;              /* PC */
-    *--sp = (uint32_t)(uintptr_t)tk_task_exit;             /* LR */
-    *--sp = 0x12121212u;                                   /* R12 */
-    *--sp = 0x03030303u;                                   /* R3 */
-    *--sp = 0x02020202u;                                   /* R2 */
-    *--sp = 0x01010101u;                                   /* R1 */
-    *--sp = (uint32_t)(uintptr_t)arg;                      /* R0 */
-    *--sp = 0xFFFFFFFDu;                                   /* EXC_RETURN */
+    *--sp = 0x01000000u;                       /* xPSR: T bit */
+    *--sp = (uint32_t)(uintptr_t)entry & ~1u;  /* PC */
+    *--sp = (uint32_t)(uintptr_t)tk_task_exit; /* LR */
+    *--sp = 0x12121212u;                       /* R12 */
+    *--sp = 0x03030303u;                       /* R3 */
+    *--sp = 0x02020202u;                       /* R2 */
+    *--sp = 0x01010101u;                       /* R1 */
+    *--sp = (uint32_t)(uintptr_t)arg;          /* R0 */
+    *--sp = 0xFFFFFFFDu;                       /* EXC_RETURN */
     for (uint32_t r = 11u; r >= 4u; r--) {
-        *--sp = r * 0x01010101u;                           /* R11 .. R4 */
+        *--sp = r * 0x01010101u; /* R11 .. R4 */
     }
     return sp;
 }
@@ -345,8 +345,8 @@ void tk_port_memfault_task(uint32_t exc_return)
 
 void tk_port_memfault_handler(uint32_t exc_return)
 {
-    tk_print(tk_port_putc, "tk: memmanage in handler mode, exc_return=%08x cfsr=%08x\n",
-             exc_return, SCB_CFSR);
+    tk_print(tk_port_putc, "tk: memmanage in handler mode, exc_return=%08x cfsr=%08x\n", exc_return,
+             SCB_CFSR);
     tk_port_fatal();
 }
 
@@ -387,8 +387,8 @@ void tk_port_start_first(void)
     SCB_SHPR3 = (SCB_SHPR3 & 0x0000FFFFu) | ((uint32_t)TK_PRIO_LOWEST_HW << 16) |
                 ((uint32_t)TK_PRIO_LOWEST_HW << 24);
     SCB_SHPR_BYTE(11u - 4u) = 0x00u;
-    TK_ASSERT((SCB_SHPR3 >> 16) == (((uint32_t)(TK_PRIO_LOWEST_HW & prio_mask) << 8) |
-                                    (TK_PRIO_LOWEST_HW & prio_mask)));
+    TK_ASSERT((SCB_SHPR3 >> 16) ==
+              (((uint32_t)(TK_PRIO_LOWEST_HW & prio_mask) << 8) | (TK_PRIO_LOWEST_HW & prio_mask)));
 
     /* TK-CTX-05: FPU full access, lazy preservation on. */
     SCB_CPACR |= (0xFu << 20);

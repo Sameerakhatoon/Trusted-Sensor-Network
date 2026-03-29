@@ -25,15 +25,15 @@ typedef struct {
 } acc_summary_t;
 
 typedef struct {
-    uint16_t rms_dmg;  /* 0.1 mg */
+    uint16_t rms_dmg; /* 0.1 mg */
     uint16_t peak_mg;
     uint16_t samples;
 } acc_vib_t;
 
 typedef struct {
-    int16_t temp_cdeg;   /* 0.01 C */
-    uint16_t rh_cpct;    /* 0.01 %RH */
-    uint16_t press_2pa;  /* 2 Pa */
+    int16_t temp_cdeg;  /* 0.01 C */
+    uint16_t rh_cpct;   /* 0.01 %RH */
+    uint16_t press_2pa; /* 2 Pa */
 } env_frame_t;
 
 typedef struct {
@@ -44,7 +44,7 @@ typedef struct {
     uint8_t reset_cause; /* reset_cause_t, 5 bits */
     uint16_t uptime_min;
     uint8_t busoff;
-    uint8_t degraded;    /* bit 0 acc, 1 env, 2 log, 3 time */
+    uint8_t degraded; /* bit 0 acc, 1 env, 2 log, 3 time */
 } node_status_t;
 
 typedef struct {

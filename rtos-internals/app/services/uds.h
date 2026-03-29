@@ -15,25 +15,25 @@
 
 #include "can_ids.h"
 
-#define UDS_PENDING (-0x1000)
-#define UDS_NO_RESPONSE (-0x2000)
+#define UDS_PENDING        (-0x1000)
+#define UDS_NO_RESPONSE    (-0x2000)
 #define UDS_SESSION_BIT(s) (1u << (s))
-#define UDS_ANY_SESSION 0x0Eu
+#define UDS_ANY_SESSION    0x0Eu
 
 /* Read one DID into out; return its length or a negative NRC. */
 typedef int (*uds_did_read_fn)(void *ctx, uint16_t did, uint8_t *out, uint16_t cap);
 
 /* Download services forwarded to the update agent (6.20). */
 typedef struct {
-    int (*session_change)(void *ctx, uint8_t from, uint8_t to);   /* NRC to refuse */
+    int (*session_change)(void *ctx, uint8_t from, uint8_t to); /* NRC to refuse */
     int (*routine)(void *ctx, uint8_t sub, uint16_t rid, const uint8_t *opt, uint16_t n,
-                   uint8_t *status, uint16_t cap);                /* len, NRC or PENDING */
+                   uint8_t *status, uint16_t cap); /* len, NRC or PENDING */
     int (*routine_continue)(void *ctx, uint8_t *status, uint16_t cap);
     int (*request_download)(void *ctx, uint8_t alfid, uint32_t addr, uint32_t size,
                             uint16_t *max_block);
     int (*transfer)(void *ctx, uint8_t bsc, const uint8_t *data, uint16_t n);
     int (*transfer_exit)(void *ctx);
-    void (*reset)(void *ctx, uint8_t kind);                       /* after the response */
+    void (*reset)(void *ctx, uint8_t kind); /* after the response */
     void *ctx;
 } uds_ops_t;
 
@@ -46,9 +46,9 @@ typedef struct {
     const uds_ops_t *ops;
     bool security_unlocked;
     uint32_t seed;
-    uint8_t pending_sid;      /* service waiting in uds_continue, 0 if none */
-    uint16_t pending_rid;     /* routine that answered UDS_PENDING */
-    uint8_t reset_kind;       /* 0 or the 0x11 sub-function to perform */
+    uint8_t pending_sid;  /* service waiting in uds_continue, 0 if none */
+    uint16_t pending_rid; /* routine that answered UDS_PENDING */
+    uint8_t reset_kind;   /* 0 or the 0x11 sub-function to perform */
     uint32_t requests, nrcs;
 } uds_server_t;
 

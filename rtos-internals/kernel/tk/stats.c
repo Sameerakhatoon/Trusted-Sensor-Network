@@ -87,8 +87,7 @@ void tk_stats_dump(tk_putc_t out)
     tk_print(out, "task          prio  state  cpu%%  switches  stack_free\n");
     for (uint32_t i = 0; i < tk_sched.ntasks; i++) {
         const tk_tcb_t *t = tk_sched.tasks[i];
-        uint32_t pct10 =
-            total != 0u ? (uint32_t)((t->stats.run_cycles * 1000u) / total) : 0u;
+        uint32_t pct10 = total != 0u ? (uint32_t)((t->stats.run_cycles * 1000u) / total) : 0u;
         tk_print(out, "%12s  %2u/%2u %6s %3u.%u  %8u  %6u\n", t->name, t->eff_prio, t->base_prio,
                  state_name(t->state), pct10 / 10u, pct10 % 10u, t->stats.switches_in,
                  tk_stack_hwm(t));

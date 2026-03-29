@@ -40,9 +40,9 @@ typedef enum {
 
 typedef struct {
     quiet_state_t state;
-    uint16_t timeout_s;   /* of the pending request */
+    uint16_t timeout_s; /* of the pending request */
     quiet_wake_t last_wake;
-    uint32_t last_ms;     /* how long the last quiet period lasted */
+    uint32_t last_ms; /* how long the last quiet period lasted */
 } quiet_t;
 
 /* The routine: sub 1 start, 2 stop, 3 results. Returns the number of status

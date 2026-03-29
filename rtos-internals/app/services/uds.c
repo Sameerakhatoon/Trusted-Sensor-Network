@@ -179,7 +179,8 @@ static int h_security(uds_server_t *s, const uint8_t *q, uint16_t n, uint8_t *r,
         return 6;
     }
     if (sub == 0x02u && n == 6u) {
-        uint32_t key = ((uint32_t)q[2] << 24) | ((uint32_t)q[3] << 16) | ((uint32_t)q[4] << 8) | q[5];
+        uint32_t key =
+            ((uint32_t)q[2] << 24) | ((uint32_t)q[3] << 16) | ((uint32_t)q[4] << 8) | q[5];
         uint32_t want = (s->seed ^ 0x5A5AA5A5u) * 0x9E3779B1u;
         if (key != want) {
             return -0x35; /* invalidKey */
@@ -203,7 +204,8 @@ static int h_routine(uds_server_t *s, const uint8_t *q, uint16_t n, uint8_t *r, 
     if (sub < 1u || sub > 3u) {
         return -(int)UDS_NRC_SUBFUNCTION_NOT_SUPPORTED;
     }
-    bool prog_rid = rid == UDS_RID_ERASE_INACTIVE_SLOT || rid == UDS_RID_CHECK_PROGRAMMING_DEPENDENCIES;
+    bool prog_rid =
+        rid == UDS_RID_ERASE_INACTIVE_SLOT || rid == UDS_RID_CHECK_PROGRAMMING_DEPENDENCIES;
     if (prog_rid && s->session != UDS_SESSION_PROGRAMMING) {
         return -(int)UDS_NRC_SERVICE_NOT_SUPPORTED_IN_SESSION;
     }
@@ -287,6 +289,9 @@ static int h_exit(uds_server_t *s, const uint8_t *q, uint16_t n, uint8_t *r, uin
     return 1;
 }
 
+/* One service per line, in SID order. clang-format would pack the rows
+ * around the #if, so the table is kept as written. */
+/* clang-format off */
 static const entry_t table[] = {
     {0x10, 2, UDS_ANY_SESSION, 1, h_session},
     {0x11, 2, UDS_ANY_SESSION, 1, h_reset},
@@ -300,6 +305,7 @@ static const entry_t table[] = {
     {0x37, 1, S_PRG, 0, h_exit},
     {0x3E, 2, UDS_ANY_SESSION, 1, h_tester},
 };
+/* clang-format on */
 
 int uds_handle(uds_server_t *s, const uint8_t *req, uint16_t len, bool functional, uint8_t *rsp,
                uint16_t cap, uint32_t now)
@@ -343,9 +349,9 @@ int uds_handle(uds_server_t *s, const uint8_t *req, uint16_t len, bool functiona
     if (rc < 0) {
         uint8_t code = (uint8_t)(-rc);
         s->nrcs++;
-        if (functional && (code == UDS_NRC_SERVICE_NOT_SUPPORTED ||
-                           code == UDS_NRC_SUBFUNCTION_NOT_SUPPORTED ||
-                           code == UDS_NRC_REQUEST_OUT_OF_RANGE)) {
+        if (functional &&
+            (code == UDS_NRC_SERVICE_NOT_SUPPORTED || code == UDS_NRC_SUBFUNCTION_NOT_SUPPORTED ||
+             code == UDS_NRC_REQUEST_OUT_OF_RANGE)) {
             return 0;
         }
         return nrc_rsp(sid, code, rsp);

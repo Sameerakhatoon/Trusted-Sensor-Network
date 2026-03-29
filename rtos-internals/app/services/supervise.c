@@ -175,7 +175,8 @@ mon_result_t mon_job_end(mon_task_t *m, uint32_t release_ms, uint32_t deadline_m
 
 /* ---- power policy (FW-PWR-01, 02, 04, FW-WDG-06) --------------------------- */
 
-pwr_plan_t pwr_decide(uint32_t idle_ms, uint32_t vetoes, uint32_t threshold_ms, uint32_t iwdg_min_ms)
+pwr_plan_t pwr_decide(uint32_t idle_ms, uint32_t vetoes, uint32_t threshold_ms,
+                      uint32_t iwdg_min_ms)
 {
     pwr_plan_t p = {PWR_NONE, 0u};
     if (idle_ms == 0u) {
@@ -193,8 +194,8 @@ pwr_plan_t pwr_decide(uint32_t idle_ms, uint32_t vetoes, uint32_t threshold_ms, 
 uint32_t pwr_battery_hours(uint32_t capacity_mah, uint32_t run_ua, uint32_t sleep_ua,
                            uint32_t stop_ua, uint32_t run_pm, uint32_t sleep_pm, uint32_t stop_pm)
 {
-    uint64_t avg_ua_x1000 = (uint64_t)run_ua * run_pm + (uint64_t)sleep_ua * sleep_pm +
-                            (uint64_t)stop_ua * stop_pm;
+    uint64_t avg_ua_x1000 =
+        (uint64_t)run_ua * run_pm + (uint64_t)sleep_ua * sleep_pm + (uint64_t)stop_ua * stop_pm;
     if (avg_ua_x1000 == 0u) {
         return UINT32_MAX;
     }

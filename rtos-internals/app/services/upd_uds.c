@@ -9,7 +9,6 @@
 
 #include "can_ids.h"
 
-
 static int session_change(void *ctx, uint8_t from, uint8_t to)
 {
     upd_uds_t *b = ctx;
@@ -44,8 +43,8 @@ static int routine(void *ctx, uint8_t sub, uint16_t rid, const uint8_t *opt, uin
         if (n != 6u) {
             return -(int)UDS_NRC_INCORRECT_LENGTH;
         }
-        uint32_t arg = ((uint32_t)opt[2] << 24) | ((uint32_t)opt[3] << 16) |
-                       ((uint32_t)opt[4] << 8) | opt[5];
+        uint32_t arg =
+            ((uint32_t)opt[2] << 24) | ((uint32_t)opt[3] << 16) | ((uint32_t)opt[4] << 8) | opt[5];
         int rc = b->inject(opt[0], opt[1], arg);
         if (rc < 0) {
             return -(int)UDS_NRC_REQUEST_OUT_OF_RANGE;

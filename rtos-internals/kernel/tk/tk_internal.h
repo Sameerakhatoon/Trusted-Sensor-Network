@@ -15,7 +15,7 @@ typedef struct {
     volatile uint32_t tick;
     bool started;
     uint32_t ntasks;
-    tk_tcb_t *tasks[TK_MAX_TASKS];        /* static registry (ADR-007) */
+    tk_tcb_t *tasks[TK_MAX_TASKS]; /* static registry (ADR-007) */
     tk_kstats_t k;
 } tk_sched_t;
 

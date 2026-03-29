@@ -139,10 +139,10 @@ void node_suppress_ticks_and_sleep(uint32_t idle_ticks)
      * (reading one watermark per rising edge) never sees another edge. Found
      * in Renode: a stall that fed itself through 50 ms idle gaps. Quiet mode
      * sleeps in Stop and restarts the FIFO on the wake. */
-    pwr_plan_t plan = pwr_decide(idle_ms, g_node.uds_vetoes |
-                                              (hal_can_tx_pending() ? PWR_VETO_CANTX : 0u) |
-                                              (hal_uart_busy() ? PWR_VETO_UART : 0u) |
-                                              (g_node.acc_fifo ? PWR_VETO_DMA : 0u),
+    pwr_plan_t plan = pwr_decide(idle_ms,
+                                 g_node.uds_vetoes | (hal_can_tx_pending() ? PWR_VETO_CANTX : 0u) |
+                                     (hal_uart_busy() ? PWR_VETO_UART : 0u) |
+                                     (g_node.acc_fifo ? PWR_VETO_DMA : 0u),
                                  TASKSET_STOP_THRESHOLD_MS, 5577u);
     if (plan.mode != PWR_STOP) {
         __asm volatile("dsb\n wfi\n isb"); /* Sleep: SysTick keeps the time */
@@ -213,10 +213,10 @@ void node_fault_hook(bm_crash_record_v1 *rec, const uint32_t *frame, uint32_t ex
         cls = FAULT_CLASS_WDG_STARVATION;
         handler = false; /* the WWDG ISR itself; the interrupted context is in frame */
     } else {
-        cls = exc_number == 4u ? FAULT_CLASS_MEMMANAGE
-            : exc_number == 5u ? FAULT_CLASS_BUSFAULT
-            : exc_number == 6u ? FAULT_CLASS_USAGEFAULT
-                               : FAULT_CLASS_HARDFAULT;
+        cls = exc_number == 4u   ? FAULT_CLASS_MEMMANAGE
+              : exc_number == 5u ? FAULT_CLASS_BUSFAULT
+              : exc_number == 6u ? FAULT_CLASS_USAGEFAULT
+                                 : FAULT_CLASS_HARDFAULT;
         handler = exc_number < 3u || exc_number > 6u;
     }
     node_crash_ext_fill(cls, handler); /* the 128-byte extension, .noinit */

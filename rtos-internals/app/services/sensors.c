@@ -126,9 +126,14 @@ uint32_t bme280_press(const bme280_calib_t *c, int32_t adc_p, int32_t t_fine)
 uint32_t bme280_hum(const bme280_calib_t *c, int32_t adc_h, int32_t t_fine)
 {
     int32_t v = t_fine - 76800;
+    /* Kept in the shape of the datasheet's code (section 4.2.3) so the two
+     * can be compared term by term; clang-format would split it by operator
+     * precedence instead. */
+    /* clang-format off */
     v = (((((adc_h << 14) - (((int32_t)c->H4) << 20) - (((int32_t)c->H5) * v)) + 16384) >> 15) *
          (((((((v * ((int32_t)c->H6)) >> 10) * (((v * ((int32_t)c->H3)) >> 11) + 32768)) >> 10) +
             2097152) * ((int32_t)c->H2) + 8192) >> 14));
+    /* clang-format on */
     v = v - (((((v >> 15) * (v >> 15)) >> 7) * ((int32_t)c->H1)) >> 4);
     v = v < 0 ? 0 : v;
     v = v > 419430400 ? 419430400 : v;

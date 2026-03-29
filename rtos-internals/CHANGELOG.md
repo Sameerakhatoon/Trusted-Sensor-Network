@@ -13,6 +13,7 @@ emulation, hardware verification pending".
 - requirements.txt with the pinned Python packages; CI installs it in every
   job that runs Python (the firmware job installed none), checks out the
   submodules one level deep and unpacks Renode outside the checkout.
+- The tree is clang-formatted; .clang-format aligns consecutive macros.
 
 ## [0.3.0]
 

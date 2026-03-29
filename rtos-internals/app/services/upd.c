@@ -36,8 +36,8 @@ void upd_init(upd_ctx_t *u, const upd_flash_if_t *f, const upd_boot_if_t *b,
 
 const char *upd_state_name(upd_state_t s)
 {
-    static const char *const n[] = {"idle",      "prog_session", "erasing",  "erased", "receiving",
-                                    "received",  "verified",     "ready",    "aborted"};
+    static const char *const n[] = {"idle",     "prog_session", "erasing", "erased", "receiving",
+                                    "received", "verified",     "ready",   "aborted"};
     return (unsigned)s < sizeof n / sizeof n[0] ? n[s] : "?";
 }
 

@@ -89,8 +89,8 @@ void tk_print(tk_putc_t out, const char *fmt, ...)
         }
         case 'u':
         case 'x': {
-            uint64_t v = longs >= 2 ? va_arg(ap, unsigned long long)
-                                    : (uint64_t)va_arg(ap, unsigned int);
+            uint64_t v =
+                longs >= 2 ? va_arg(ap, unsigned long long) : (uint64_t)va_arg(ap, unsigned int);
             out_num(out, v, *f == 'u' ? 10u : 16u, false, width, pad);
             break;
         }
