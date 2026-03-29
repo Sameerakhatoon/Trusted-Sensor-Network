@@ -17,6 +17,7 @@ emulation, hardware verification pending".
 - lint.sh counted "warning" lines where clang-format reports "error:",
   so it always printed 0 findings; it now counts them, checks all of
   kernel/ and app/ except app/generated, and fails on any finding.
+- README: 36 hardware tests, not 35.
 
 ## [0.3.0]
 

@@ -63,7 +63,7 @@ host, QEMU and Renode; hardware verification pending.
 | M12 timing analysis | model and gate (T-SA-05) on estimated budgets; T-FI-01, 02 detection in Renode | pending hardware |
 | M13 integration | whole-system emulation pending repo 4 and a vcan kernel | pending hardware |
 
-35 hardware tests are written and skipped as pending hardware (`tests/hil`).
+36 hardware tests are written and skipped as pending hardware (`tests/hil`).
 Coverage of the kernel core and protocol services: 96 percent of lines.
 
 Licence: Apache-2.0. Third-party code: see `THIRD_PARTY.md`.
