@@ -6,6 +6,15 @@ emulation, hardware verification pending".
 
 ## [Unreleased]
 
+### Added
+- test_m11_tickless_sleep_and_stop_with_rtc_wake: the M11 Me emulator test the
+  spec asks for ("enters WFI or Stop and wakes on the RTC" in Renode). It reads
+  DID 0xFD24 to show the tickless idle hook runs WFI during idle (Sleep count
+  grows, Stop entries stay 0 because 10 ms telemetry caps every idle gap below
+  the 30 ms threshold), then drives quiet mode so the node enters Stop and is
+  woken by the RTC wakeup timer, asserting the QUIET_WAKE reason and the slept
+  time read back from the RTC. Current and wake latency stay hardware (T-PWR).
+
 ### Changed
 - M13e scenario 05 rerun with vcan up: the node-reset half (reset mid-run,
   flash kept, reboot through the bootloader, back on the bus, the other node

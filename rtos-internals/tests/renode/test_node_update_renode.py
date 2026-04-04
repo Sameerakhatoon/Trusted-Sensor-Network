@@ -521,3 +521,72 @@ def test_download_after_a_reset_mid_download():
     rs = _responses(lines)
     assert rs[-2] == bytes([0x77]), rs[-6:]
     assert rs[-1] == bytes([0x71, 0x01, 0xFF, 0x01, 0x00]), rs[-1]
+
+
+def test_m11_tickless_sleep_and_stop_with_rtc_wake():
+    """M11 Me (spec 8a, "enters WFI or Stop and wakes on the RTC"): the node's
+    low-power idle observed in Renode. Two facts.
+
+    - The FreeRTOS tickless idle hook puts the core to WFI during normal idle;
+      the power statistics (DID 0xFD24, index 1) show the Sleep entry count
+      growing (the field counts Sleep entries today, not milliseconds).
+      The deep tickless PWR_STOP branch is not entered in the full task set,
+      because can_tx sends telemetry every 10 ms and keeps every idle gap below
+      TASKSET_STOP_THRESHOLD_MS (30 ms), so 0xFD24 Stop entries stay 0.
+    - Deep Stop with a wake from the RTC wakeup timer is reached through quiet
+      mode (RID 0xFF02): the node pauses sampling, enters Stop, the RTC keeps
+      wall time, and the RTC wakeup timer wakes it at the timeout. The node is
+      silent while it sleeps (no NODE_STATUS) and resumes afterwards; the
+      QUIET_WAKE event records the time slept, measured on the RTC, and the
+      timeout (reason 3) as the wake. A CAN frame does not wake the node here:
+      the first frame is dropped by design, and Renode does not route a CAN
+      edge to EXTI 0 (difference E11), so only the RTC wakeup timer wakes it.
+
+    On the board T-PWR-01 to T-PWR-05 measure the current in each mode and the
+    wake latency; this test asserts the mode transitions, not the current.
+    @verifies FW-PWR-01 FW-PWR-03 FW-PWR-04 FW-PWR-05
+    """
+    import struct
+    quiet_s = 2
+    steps = [
+        ("wait", 0x00, 0x00, 4),                           # boot and run a few seconds
+        ("req", [0x22, 0xFD, 0x24]),                       # power statistics, before
+        ("req", [0x10, 0x03]),                             # extended session
+        ("req", [0x31, 0x01, 0xFF, 0x02, 0x00, quiet_s]),  # quiet mode, 2 s timeout
+        ("wait", 0x00, 0x00, 3),                           # resumes only after the RTC wakes it
+        ("req", [0x31, 0x03, 0xFF, 0x02]),                 # quiet result: state, wake, seconds
+        ("req", [0x22, 0xFD, 0x24]),                       # power statistics, after
+    ]
+    lines, uart, log = run_update(25, steps)
+    assert "DONE" in lines, lines[-30:]
+    rs = _responses(lines)
+
+    pw = [r for r in rs if r[:3] == bytes([0x62, 0xFD, 0x24])]
+    assert len(pw) == 2, rs
+    before = struct.unpack("<8I", pw[0][3:3 + 32])
+    after = struct.unpack("<8I", pw[1][3:3 + 32])
+    # the tickless idle hook ran WFI during idle: uptime (index 0) and the
+    # Sleep entry count (index 1) are nonzero and the count does not regress
+    assert after[0] > 0 and after[1] > 0 and after[1] >= before[1], (before, after)
+    # the deep tickless PWR_STOP branch is not reached (10 ms telemetry caps idle)
+    assert before[3] == 0 and after[3] == 0, (before, after)
+
+    # quiet result: AWAKE (0), woken by the timeout / RTC (3), about quiet_s seconds
+    qr = [r for r in rs if r[:4] == bytes([0x71, 0x03, 0xFF, 0x02])]
+    assert qr, rs
+    r = qr[-1]
+    assert r[4] == 0x00 and r[5] == 3, r
+    assert (r[6] << 8 | r[7]) == quiet_s, r
+
+    # the node entered Stop and the RTC wakeup timer woke it at the timeout
+    dec, _ = logdec.decode_stream(uart, logdec.load_events())
+    wakes = [l for l in dec if "QUIET_WAKE" in l]
+    assert wakes, dec[-20:]
+    assert "ended by 3 after" in wakes[-1], wakes
+    slept = int(wakes[-1].rsplit("after ", 1)[1].split()[0])
+    assert slept >= 1900, wakes  # time in Stop, measured on the RTC calendar
+
+    # NODE_STATUS shows the state go to QUIET (08) and back to RUNNING (01)
+    states = [l.split()[1][:2] for l in lines if l.startswith("ST ")]
+    assert "08" in states, states
+    assert "01" in states[states.index("08"):], states
