@@ -7,6 +7,12 @@ emulation, hardware verification pending".
 ## [Unreleased]
 
 ### Added
+- T-SA-03, the map-file size budget gate, is now enforced. The CI step and the
+  README claimed it, but nothing failed on an over-budget image; the link only
+  printed memory usage. tools/ci/size_budget.py reads the slot images' load
+  segments and fails if flash exceeds 200 KB of the 384 KB slot or main SRAM
+  exceeds 96 KB of 128 KB, and lists CCM use; it runs as a ctest in the
+  stm32f407 preset. Current images: 69.6 KB flash, 27.2 KB SRAM, 16.1 KB CCM.
 - test_m11_tickless_sleep_and_stop_with_rtc_wake: the M11 Me emulator test the
   spec asks for ("enters WFI or Stop and wakes on the RTC" in Renode). It reads
   DID 0xFD24 to show the tickless idle hook runs WFI during idle (Sleep count

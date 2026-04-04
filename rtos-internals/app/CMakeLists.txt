@@ -100,3 +100,12 @@ if(RI_PYTHON)
   node_sign(B 0.2.0+2 2)
 endif()
 node_image(A 0x08020000 LIB node_app_dbg SUFFIX _dbg)
+
+# T-SA-03: the map-file size budget gate. Fails the build if either slot image
+# is over budget (flash under 200 KB of the 384 KB slot, main SRAM under 96 KB
+# of 128 KB; CCM is listed). Runs in ctest for the stm32f407 preset.
+if(RI_PYTHON)
+  add_test(NAME size_budget_SA03
+           COMMAND ${RI_PYTHON} ${CMAKE_SOURCE_DIR}/tools/ci/size_budget.py
+                   $<TARGET_FILE:node_slotA> $<TARGET_FILE:node_slotB>)
+endif()
