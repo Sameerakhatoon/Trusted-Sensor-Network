@@ -6,6 +6,19 @@ emulation, hardware verification pending".
 
 ## [Unreleased]
 
+### Changed
+- M13e scenario 05 rerun with vcan up: the node-reset half (reset mid-run,
+  flash kept, reboot through the bootloader, back on the bus, the other node
+  untouched) passes on real vcan1, and two nodes come up together. E14 is
+  diagnosed: the full ISO-TP download over Renode's SocketCAN bridge overruns
+  the bxCAN RX FIFO because the bridge hands wall-clock frames to the emulated
+  bxCAN in virtual-time bursts the 3-deep FIFO cannot absorb (CAN_RX_LOSS FIFO
+  overrun, then ISOTP_ABORT sequence error). Host TX STmin pacing (1, 5, 20 ms)
+  does not help; the firmware path is correct and is covered in virtual time by
+  test_download_after_a_reset_mid_download and on the board by T-HIL-04 to
+  T-HIL-06. The vcan download test keeps its expected-failure mark with the
+  precise reason; the differences log E14 entry is rewritten.
+
 ### Fixed
 - CMake finds Python once, the shared venv first and then python3 on the
   PATH, so signing, logdec_roundtrip, tq12_compare and the Renode pytest

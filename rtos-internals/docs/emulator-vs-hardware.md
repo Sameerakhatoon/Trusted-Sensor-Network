@@ -147,22 +147,45 @@ events. My earlier explanation, a periodic stall in the emulation, was wrong:
 repo 1 measured its model at exactly 400 Hz, and the evidence that pointed at a
 stall (losses under the launcher only) fits the multiplexer just as well.
 
-### E14: TransferData over vcan in the pytest harness, open at v0.3.0
+### E14: the vcan SocketCAN bridge bursts frames into the bxCAN RX FIFO (pending hardware)
 
-M13e scenario 05 (a launcher reset part-way through a download, then a new
-download) failed in repo 4's run. Measured since:
+M13e scenario 05 is a launcher reset part-way through a download, then a new
+download. With vcan0 and vcan1 up, the scenario was rerun on the v0.3.0 images
+and split into its parts.
 
-- The firmware path recovers: an in-Renode tester resets the node after 3
-  blocks of a download into slot A, and a fresh download completes and passes
-  the check (`test_download_after_a_reset_mid_download`).
-- With repo 1's SYSCFG model (E13), a standalone script on the vcan launcher
-  sends 8 TransferData blocks of 2050 bytes over the kernel's ISO-TP socket at
-  1 ms and at 5 ms between consecutive frames, all accepted, with no
-  CAN_RX_LOSS or ISOTP_ABORT events.
-- The pytest version of the same exchange
-  (`test_download_on_vcan_after_a_launcher_reset_mid_download`) still gets
-  ECOMM (no flow control within N_Bs) on its first block, before any reset,
-  with or without a 30 s settle after boot. The difference between the two
-  harnesses is not found; the test is marked as an expected failure. Repo 4's
-  next whole-system round, on repo 1's fixed platform, decides whether
-  scenario 05 itself still fails.
+What passes in emulation:
+
+- The node-reset half, the heart of E14: the launcher resets one node mid-run,
+  its flash (slots and the boot store) survives, it reboots through repo 2's
+  bootloader and comes back on the bus, and the other node never resets. This
+  runs on real vcan1 in `test_launcher_resets_one_node_and_keeps_its_flash`,
+  and two nodes come up together in
+  `test_launcher_two_nodes_through_the_bootloader_on_vcan1`.
+- The full download after a reset, paced in virtual time: an in-Renode tester
+  resets the node after 3 blocks of a download, and a fresh download completes
+  and passes the check (`test_download_after_a_reset_mid_download`). This tester
+  injects one consecutive frame per millisecond of the node's virtual time, so
+  the bxCAN never sees a burst.
+
+What does not pass, and why it is an emulation limit, not a firmware bug:
+
+- The full download over the host's kernel ISO-TP socket through Renode's
+  SocketCAN bridge (`test_download_on_vcan_after_a_launcher_reset_mid_download`)
+  loses a received consecutive frame during the transfer. The node logs
+  CAN_RX_LOSS with a bxCAN FIFO overrun (not a software ring drop) and then
+  ISOTP_ABORT event 2, a sequence error from the gap the lost frame leaves; the
+  gateway's socket returns ECOMM (no flow control within N_Bs). The gateway
+  paces frames by host wall-clock time, but the SocketCAN bridge hands them to
+  the emulated bxCAN on the node's virtual timeline, where they arrive in
+  bursts the 3-deep hardware RX FIFO cannot absorb. Forcing the host transmit
+  STmin to 1 ms, 5 ms or 20 ms does not prevent the overrun (it is burst
+  delivery, not a steady rate that exceeds the drain), and it happens with and
+  without `nice`. On the real 500 kbit/s bus a consecutive frame cannot arrive
+  before the previous one is on the wire (about 260 us at minimum), so repo 1's
+  RX ISR drains each FIFO mailbox between frames and no overrun occurs.
+
+Conclusion: the firmware recovery path and the node-reset behaviour are both
+verified in emulation; the sustained gateway-path download over vcan belongs to
+hardware (T-HIL-04 to T-HIL-06), because Renode's SocketCAN bridge cannot pace
+wall-clock frames onto the node's virtual timeline. The vcan download test is
+kept as an expected failure with this reason, not loosened.

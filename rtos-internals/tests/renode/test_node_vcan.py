@@ -389,13 +389,32 @@ def _download(s, img, slot_base, stop_after=None, on_stop=None):
 
 @pytest.mark.skipif(subprocess.run(["ip", "link", "show", "vcan1"], capture_output=True).returncode != 0,
                     reason="pending vcan (vcan1 missing)")
-@pytest.mark.xfail(reason="E14: in this harness the first TransferData gets ECOMM; open at v0.3.0",
+@pytest.mark.xfail(reason="E14 (emulation limit, pending hardware): the full ISO-TP download "
+                          "over Renode's SocketCAN bridge overruns the bxCAN RX FIFO. "
+                          "Wall-clock frames reach the emulated bxCAN in virtual-time bursts "
+                          "the 3-deep hardware FIFO cannot absorb, so a consecutive frame is "
+                          "lost (CAN_RX_LOSS FIFO overrun) and the node aborts on the sequence "
+                          "gap (ISOTP_ABORT event 2). Forcing the host TX STmin to 1, 5 or "
+                          "20 ms does not prevent it, and it is independent of nice. The "
+                          "firmware path is correct and is covered in virtual time by "
+                          "test_download_after_a_reset_mid_download, and on the board by "
+                          "T-HIL-04 to T-HIL-06.",
                    strict=False)
 def test_download_on_vcan_after_a_launcher_reset_mid_download():
     """M13e round 16, scenario 05, on the gateway's path: the launcher on
     vcan1, the update over the kernel's ISO-TP socket into slot B, the
     launcher's "reset 2" after 3 blocks, then a fresh download that must
-    complete and pass the check."""
+    complete and pass the check.
+
+    Expected to fail in emulation (E14). Renode's SocketCAN bridge delivers
+    the gateway's wall-clock-paced frames to the emulated bxCAN in bursts on
+    the node's virtual timeline, which overruns the 3-deep hardware RX FIFO
+    during a sustained multi-frame download; the real 500 kbit/s bus serialises
+    frames and the RX ISR drains the FIFO between them. The node-reset half of
+    scenario 05 (reset mid-run, flash kept, reboot) passes on vcan in
+    test_launcher_resets_one_node_and_keeps_its_flash, and the full download
+    after a reset passes in virtual time in
+    test_download_after_a_reset_mid_download."""
     d = tempfile.mkdtemp(prefix="ri-rst-")
     img = os.path.join(ROOT, "build", "stm32f407", "app", "node_slotB.tsn")
     p = subprocess.Popen([sys.executable, LAUNCHER, "--vcan", "vcan1", "--node", "2", "--log-dir", d,
@@ -419,7 +438,7 @@ def test_download_on_vcan_after_a_launcher_reset_mid_download():
             return False
 
         assert running(180)
-        time.sleep(30)  # see below: a transfer in the node's first seconds loses frames
+        time.sleep(30)  # let the node settle; does not cure the E14 FIFO overrun (see docstring)
 
         def reset():
             p.stdin.write("reset 2\n")
