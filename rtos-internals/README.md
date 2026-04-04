@@ -5,13 +5,13 @@ STM32F407G-DISC1 sensor node on a 500 kbit/s CAN bus to a BeagleBone Black
 gateway.
 
 - **Part A, `tk`:** a small preemptive kernel written from the ARMv7-M
-  Architecture Reference Manual for the Cortex-M4F, ported to RISC-V (RV32IMAC
-  on QEMU `virt`) by replacing only the port layer.
+ Architecture Reference Manual for the Cortex-M4F, ported to RISC-V (RV32IMAC
+ on QEMU `virt`) by replacing only the port layer.
 - **Part B:** the node's product firmware on FreeRTOS V11.1.0: sampling,
-  CAN telemetry, ISO-TP and UDS, the A/B update agent, supervision, logging,
-  fault capture and tickless Stop mode.
+ CAN telemetry, ISO-TP and UDS, the A/B update agent, supervision, logging,
+ fault capture and tickless Stop mode.
 - **Part C:** the timing analysis: trace pins, DWT cycle counts,
-  response-time analysis and injected overruns.
+ response-time analysis and injected overruns.
 
 Built for the STM32F407 and verified in QEMU, Renode and host tests;
 hardware verification is pending (stage 1 of the emulator-first plan).
@@ -57,11 +57,11 @@ host, QEMU and Renode; hardware verification pending.
 | M6 product skeleton | done: T-RENODE-01, T-SA-03, T-SA-06, FW-OS-02 check | pending hardware |
 | M7 sampling and telemetry | done: T-HOST-14 to 16, contract and DBC (v0.1.0); sensors interim polled | pending hardware |
 | M8 ISO-TP and UDS | done: T-HOST-11, 12, T-RENODE-02, T-FI-10 (1,000,000 cases) | pending hardware |
-| M9 update agent | host: T-HOST-13, 19; Renode: refusal without boot state; T-RENODE-03 pending repo 2's provisioned bootloader | pending hardware |
-| M10 supervision, log, faults | done: T-HOST-17, 18, 21, T-RENODE-04; T-RENODE-05 pending repo 1's fault hook | pending hardware |
-| M11 low power | logic: T-HOST-23; Stop with the RTC written, not exercised in Renode | pending hardware |
+| M9 update agent | done: T-HOST-13, 19; T-RENODE-03 (signed download, trial boot, confirm and commit through repo 2's bootloader) | pending hardware |
+| M10 supervision, log, faults | done: T-HOST-17, 18, 21, T-RENODE-04, T-RENODE-05 (RTOS context in repo 1's crash records) | pending hardware |
+| M11 low power | done: T-HOST-23 (decision and battery estimate); Stop and RTC wake exercised in Renode (test_m11_tickless_sleep_and_stop_with_rtc_wake) | pending hardware |
 | M12 timing analysis | model and gate (T-SA-05) on estimated budgets; T-FI-01, 02 detection in Renode | pending hardware |
-| M13 integration | whole-system emulation pending repo 4 and a vcan kernel | pending hardware |
+| M13 integration | done: whole-system emulation on vcan (two nodes behind the bootloader, signed update, node reset mid-run); M13e scenario 05's full download over vcan is an emulation limit (E14), covered in virtual time and pending hardware | pending hardware |
 
 36 hardware tests are written and skipped as pending hardware (`tests/hil`).
 Coverage of the kernel core and protocol services: 96 percent of lines.

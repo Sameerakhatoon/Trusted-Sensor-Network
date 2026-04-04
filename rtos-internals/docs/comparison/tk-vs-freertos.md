@@ -43,18 +43,18 @@ are not cycle times and must not be quoted as such (board: T-HIL-10).
 Reading the differences:
 
 - **Yield.** `taskYIELD` only pends PendSV; the handler saves the context,
-  runs `vTaskSwitchContext` (CLZ selection) and restores. `tk_yield` moves the
-  task to the tail of its list in C under a critical section before pending
-  PendSV, and tk's switch path updates the per-task run-time statistics
-  (`tk_stats_switch`: cycle counter, minimum, maximum and mean) and checks the
-  canary on every switch. FreeRTOS's demo build has no run-time statistics.
+ runs `vTaskSwitchContext` (CLZ selection) and restores. `tk_yield` moves the
+ task to the tail of its list in C under a critical section before pending
+ PendSV, and tk's switch path updates the per-task run-time statistics
+ (`tk_stats_switch`: cycle counter, minimum, maximum and mean) and checks the
+ canary on every switch. FreeRTOS's demo build has no run-time statistics.
 - **Semaphore and ISR.** Close: both kernels make the waiter ready and switch
-  once. tk hands the token to the waiter; FreeRTOS increments the count and
-  the woken task takes it when it runs.
+ once. tk hands the token to the waiter; FreeRTOS increments the count and
+ the woken task takes it when it runs.
 - **RAM.** Kernel objects kept in the image, from the map files. tk's figure
-  includes its idle task (TCB and stack) and the 32 ready lists; FreeRTOS's
-  idle stack and TCB are supplied by the application
-  (`vApplicationGetIdleTaskMemory`, 640 B of stack) and are not counted.
+ includes its idle task (TCB and stack) and the 32 ready lists; FreeRTOS's
+ idle stack and TCB are supplied by the application
+ (`vApplicationGetIdleTaskMemory`, 640 B of stack) and are not counted.
 
 ## Priority inversion on both kernels (TA-INV-01)
 
@@ -75,24 +75,24 @@ tk's transitive inheritance prevents.
 ## Where FreeRTOS is better for production (TK-CMP-03)
 
 1. **Task notifications.** One 32-bit value in the TCB gives a binary or
-   counting semaphore, an event group or a mailbox without an extra object.
-   The product uses them for DMA completion; tk would need a semaphore.
+ counting semaphore, an event group or a mailbox without an extra object.
+ The product uses them for DMA completion; tk would need a semaphore.
 2. **Field history and tooling.** Years of ports, errata workarounds, MISRA
-   work, SystemView and Tracealyzer integration through the trace macros,
-   and an LTS line with security fixes. tk has its test suite only.
+ work, SystemView and Tracealyzer integration through the trace macros,
+ and an LTS line with security fixes. tk has its test suite only.
 3. **A complete API surface:** software timers with a daemon, stream and
-   message buffers, queue sets, task deletion, dynamic and static creation,
-   and memory schemes for systems that need them.
+ message buffers, queue sets, task deletion, dynamic and static creation,
+ and memory schemes for systems that need them.
 4. **Portability already done:** dozens of cores, compilers and MPU ports.
 
 ## Where tk is simpler or stricter
 
 1. Inheritance drops exactly to what is still owed after each unlock,
-   rather than at the last released mutex.
+ rather than at the last released mutex.
 2. Blocking calls complete by hand-off, so the host simulation port can test
-   every blocking path without real switching.
+ every blocking path without real switching.
 3. A per-task MPU guard with a canary below it, and a test that shows the
-   large-frame gap they leave on ARMv7-M.
+ large-frame gap they leave on ARMv7-M.
 
 ## Lessons carried into the product
 

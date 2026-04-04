@@ -27,16 +27,16 @@ both (T-QEMU-04 and T-RV-04).
 ## What surprised me
 
 - A RISC-V trap saves nothing, so the "frame" is entirely the port's choice.
-  The same frame serves the first task start (fabricated), every interrupt
-  and every switch, which makes the RV switch path shorter to read than the
-  Cortex-M one, but every trap pays for 31 stores.
+ The same frame serves the first task start (fabricated), every interrupt
+ and every switch, which makes the RV switch path shorter to read than the
+ Cortex-M one, but every trap pays for 31 stores.
 - Without a priority-capable controller there is no BASEPRI: a kernel
-  critical section on this port blocks the timer too. A design that needs a
-  zero-latency interrupt on RISC-V needs the PLIC threshold or a CLIC.
+ critical section on this port blocks the timer too. A design that needs a
+ zero-latency interrupt on RISC-V needs the PLIC threshold or a CLIC.
 - QEMU's ACLINT fires at once if `mtimecmp` is already at or below `mtime`.
-  The tick handler computes the next compare from the previous compare, so a
-  late handler simply takes the next tick immediately and never drifts
-  (T-RV-05 crosses the 32-bit wrap of `mtime` with 200 ticks and 200 traps).
+ The tick handler computes the next compare from the previous compare, so a
+ late handler simply takes the next tick immediately and never drifts
+ (T-RV-05 crosses the 32-bit wrap of `mtime` with 200 ticks and 200 traps).
 
 ## Test map
 

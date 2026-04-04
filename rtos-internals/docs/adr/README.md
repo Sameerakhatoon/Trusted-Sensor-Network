@@ -20,21 +20,21 @@ the decision as built, with what changed during the build.
 ## ADR-011 (new): the update agent runs inside uds_server
 
 - Context: the spec listed a separate `upd_agent` task. Every download step
-  is synchronous with its UDS request: the tester waits for the response.
+ is synchronous with its UDS request: the tester waits for the response.
 - Decision: the agent's functions run in `uds_server`. The task set charges
-  10.5 ms per 2 KB block to `uds_server` in download mode, at most once per
-  290 ms (293 consecutive frames at STmin 1 ms).
+ 10.5 ms per 2 KB block to `uds_server` in download mode, at most once per
+ 290 ms (293 consecutive frames at STmin 1 ms).
 - Consequence: one fewer stack and hand-off. The first model, with the
-  block every 10 ms, put `uds_server` above 100 percent and made the low
-  tasks miss; the analysis caught it.
+ block every 10 ms, put `uds_server` above 100 percent and made the low
+ tasks miss; the analysis caught it.
 
 ## ADR-012 (new): interim drivers until repo 1's land
 
 - Context: repo 1 has clock, GPIO, UART, flash, CRC, MPU and
-  crash records, but no CAN, SPI, I2C, IWDG or RTC driver yet.
+ crash records, but no CAN, SPI, I2C, IWDG or RTC driver yet.
 - Decision: `app/hal/node_hal.c` holds register-level shims from RM0090
-  behind one header; nothing else touches those registers.
+ behind one header; nothing else touches those registers.
 - Consequence: polled sensor reads (no FIFO and DMA path yet), an RTC early
-  wake that is estimated, not read, and no RTOS hook in repo 1's fault
-  handler (the RTOS extension is written only on the RTOS-detected faults).
-  Each is replaced when repo 1's driver exists.
+ wake that is estimated, not read, and no RTOS hook in repo 1's fault
+ handler (the RTOS extension is written only on the RTOS-detected faults).
+ Each is replaced when repo 1's driver exists.

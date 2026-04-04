@@ -1,8 +1,8 @@
 # Python packages for the generators, the tool and Renode pytest suites, the
 # hardware tests and repo 2's tsnsign (which signs the node images). The pins
 # match the shared venv the project is verified with. gcovr comes from apt.
-#   python3 -m venv ~/embedded/.venv
-#   ~/embedded/.venv/bin/pip install -r requirements.txt
+# python3 -m venv ~/embedded/.venv
+# ~/embedded/.venv/bin/pip install -r requirements.txt
 pytest==9.2.0
 PyYAML==6.0.3
 cantools==45.1.2

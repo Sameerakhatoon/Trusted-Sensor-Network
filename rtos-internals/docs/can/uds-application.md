@@ -27,23 +27,23 @@ A received frame passes three buffers on its way to the ISO-TP layer, and a
 sender that honours the node's flow control must never overfill any of them:
 
 1. **bxCAN's receive FIFO, 3 frames.** The CAN1 RX interrupt (level 6) moves
-   each frame into repo 1's ring. A frame is lost (FOVR) only if the
-   interrupt is delayed while 3 more frames arrive. With STmin = 1 ms the
-   sender leaves at least 1 ms between consecutive frames (an 8-byte frame
-   takes about 0.25 ms on the bus at 500 kbit/s), so the interrupt may be up
-   to about 3 ms late. What can delay it is short: FreeRTOS critical sections
-   (BASEPRI 0x50, tens of microseconds), the CAN status interrupt (level 4,
-   flags only) and the I2C interrupt (level 5, a byte at a time). A flash
-   erase or program stalls the CPU for longer, but only while the node is
-   working on a request, when the sender is waiting for its response and sends
-   nothing.
+ each frame into repo 1's ring. A frame is lost (FOVR) only if the
+ interrupt is delayed while 3 more frames arrive. With STmin = 1 ms the
+ sender leaves at least 1 ms between consecutive frames (an 8-byte frame
+ takes about 0.25 ms on the bus at 500 kbit/s), so the interrupt may be up
+ to about 3 ms late. What can delay it is short: FreeRTOS critical sections
+ (BASEPRI 0x50, tens of microseconds), the CAN status interrupt (level 4,
+ flags only) and the I2C interrupt (level 5, a byte at a time). A flash
+ erase or program stalls the CPU for longer, but only while the node is
+ working on a request, when the sender is waiting for its response and sends
+ nothing.
 2. **Repo 1's ring, 64 frames.** `isotp_rx` runs at the highest application
-   priority, is woken by the ring's hook and empties it in one go. BS = 8 bounds
-   the frames in flight between two flow controls, so the ring holds at most
-   8 consecutive frames plus whatever other traffic passes the filters (the
-   gateway heartbeat and functional requests).
+ priority, is woken by the ring's hook and empties it in one go. BS = 8 bounds
+ the frames in flight between two flow controls, so the ring holds at most
+ 8 consecutive frames plus whatever other traffic passes the filters (the
+ gateway heartbeat and functional requests).
 3. **The ISO-TP reassembly buffer, 4095 bytes,** sized for the longest
-   request (TransferData: 2050 bytes).
+ request (TransferData: 2050 bytes).
 
 A larger STmin would only slow downloads on the board. Frames lost before the
 node sees them are counted: event CAN_RX_LOSS gives the totals of FIFO
@@ -78,14 +78,14 @@ response pending (sent before each sector erase and then at least every 2 s),
 1. `10 02` (programming session), keep the session alive with `3E 80`.
 2. Read `22 FD00`, pick the build linked for the inactive slot.
 3. `31 01 FF00` erase the inactive slot. Expect one `7F 31 78` per 128 KB
-   sector; each sector stalls the node's CPU for 1 to 2 s and telemetry stops
-   meanwhile (ADR-005).
+ sector; each sector stalls the node's CPU for 1 to 2 s and telemetry stops
+ meanwhile (ADR-005).
 4. `34 00 44 <addr u32 BE> <size u32 BE>`, answer `74 20 08 02`.
 5. `36 <bsc> <up to 2048 bytes>` until done, then `37`.
 6. `31 01 FF01` check: signature, security counter, slot, hardware ID. Status
-   byte 0x00 means pass; the node then requests a trial boot.
+ byte 0x00 means pass; the node then requests a trial boot.
 7. `11 01`. The bootloader trial-boots the new slot; the application confirms
-   within 120 s after its health checks, otherwise the bootloader rolls back.
+ within 120 s after its health checks, otherwise the bootloader rolls back.
 
 ## DID layouts
 
@@ -98,12 +98,12 @@ unchanged). Lengths are maximums for the variable DIDs.
 - 0xF180 (16): bootloader version string from repo 2, NUL padded.
 - 0xF186 (1): active session 0x01, 0x02 or 0x03.
 - 0xF18C (12): the STM32F407 96-bit unique ID, bytes in address order from
-  0x1FFF7A10.
+ 0x1FFF7A10.
 - 0xF189 (8): major, minor, patch, build (u8 each), then the first 4 bytes of
-  the git commit hash.
+ the git commit hash.
 - 0xF191 (4): board revision letter (ASCII), accelerometer WHO_AM_I (0x3F
-  LIS3DSH, 0x3B LIS302DL, 0x00 absent), BME280 chip ID (0x60, or 0x58 for a
-  BMP280), reserved 0.
+ LIS3DSH, 0x3B LIS302DL, 0x00 absent), BME280 chip ID (0x60, or 0x58 for a
+ BMP280), reserved 0.
 
 ### 0xFD00, 0xFD01, 0xFD02, 0xFD10 (the bootloader's DIDs, mirrored)
 
@@ -113,17 +113,17 @@ conflict 1), so a tester uses one parser whichever side answers. Multi-byte
 fields here are big-endian, as in repo 2.
 
 - 0xFD10 (1): execution mode, `0x00` in the application. The bootloader
-  answers `0x01` in recovery and `0x02` in programming, so `22 FD10` tells a
-  tester which side it is talking to.
+ answers `0x01` in recovery and `0x02` in programming, so `22 FD10` tells a
+ tester which side it is talking to.
 - 0xFD00 (32): boot state from `bs_read()` (layout in repo 2's contract);
-  byte 0 mode is `0x00`, byte 2 the slot the application runs from.
+ byte 0 mode is `0x00`, byte 2 the slot the application runs from.
 - 0xFD01 (200): the first 200 bytes of the boot share at `0x2001F800`, or
-  zeros when no valid share is present (no bootloader ran).
+ zeros when no valid share is present (no bootloader ran).
 - 0xFD02 (32): eight u32: boot-state record sequence, records written since
-  reset, erase counts of S2 and S3, ISO-TP receive overflows, COBS discards
-  (always 0 in the application, which takes no COBS input), CAN bus-off
-  count, duration of the last image check in us (RID 0xFF01 since this
-  reset, 0 if none).
+ reset, erase counts of S2 and S3, ISO-TP receive overflows, COBS discards
+ (always 0 in the application, which takes no COBS input), CAN bus-off
+ count, duration of the last image check in us (RID 0xFF01 since this
+ reset, 0 if none).
 
 ### 0xFD20 task timing (up to 2 + 16 x 24 = 386 bytes)
 
@@ -202,39 +202,39 @@ NODE_STATUS), u8 uptime before that reset in units of 10 minutes (254 means
 ## Routines
 
 - 0xFF00 erase the inactive slot: status record `71 01 FF00` after the last
-  sector; NRC 0x78 before each sector.
+ sector; NRC 0x78 before each sector.
 - 0xFF01 check programming dependencies: NRC 0x78 first (the check runs past
-  P2), then `71 01 FF01 <status>`; status 0x00 pass, 0x01 signature, 0x02
-  security counter, 0x03 wrong slot or load address, 0x04 hardware ID, 0x05
-  digest, 0x06 bootloader library version mismatch.
+ P2), then `71 01 FF01 <status>`; status 0x00 pass, 0x01 signature, 0x02
+ security counter, 0x03 wrong slot or load address, 0x04 hardware ID, 0x05
+ digest, 0x06 bootloader library version mismatch.
 - 0xFF02 quiet mode (FW-PWR-05, extended session, application only; shared
-  contract 00-index.md):
-  - `31 01 FF02 <timeout s, u16 BE>` start, 0 meaning until woken: answers
-    `71 01 FF02 00`, then the node sends NODE_STATUS with node_state 8 QUIET,
-    pauses sampling and sleeps in Stop. It wakes on a CAN frame (that first
-    frame is lost: it only wakes the core), motion on the accelerometer, console
-    input or the timeout, resumes sampling and sends NODE_STATUS with its
-    previous state at once. Kernel time (and the uptime in NODE_STATUS) does
-    not advance while it sleeps; the RTC does.
-  - `31 02 FF02` stop: cancels a start not entered yet; `71 02 FF02 <state>`.
-  - `31 03 FF02` results: `71 03 FF02 <state> <last wake> <last quiet s, u16
-    BE>`; state 0 awake, 1 start pending; last wake 0 none, 1 CAN, 2 motion,
-    3 timeout, 4 console, 5 Stop could not be entered.
-  - A tester talking to a quiet node sends one frame to wake it, waits for
-    NODE_STATUS (about 10 ms on the board), then talks normally.
-  - Quiet mode is bus-wide. In Stop the CAN controller has no clock; what
-    wakes the core is the falling edge of a frame's start bit on the RX pin
-    through EXTI 0, before any identifier has been received. So any frame from
-    any sender wakes the node, and it cannot wake only for its own IDs. The
-    gateway quiets every node and pauses its own heartbeat (0x010, which would
-    otherwise wake every node each second), and resumes it to wake them.
-    Quieting a single node on a busy bus is allowed but pointless: the next
-    frame wakes it.
-  - Whatever woke it (CAN, motion, console or the timeout), the node stays
-    awake, sends NODE_STATUS at once and does not try to judge the waking
-    frame. Nothing in the node faults on a missing heartbeat: the heartbeat is
-    only needed once to confirm a trial image, and kernel time (with the 120 s
-    trial window) does not advance while the node is quiet.
+ contract 00-index.md):
+ - `31 01 FF02 <timeout s, u16 BE>` start, 0 meaning until woken: answers
+ `71 01 FF02 00`, then the node sends NODE_STATUS with node_state 8 QUIET,
+ pauses sampling and sleeps in Stop. It wakes on a CAN frame (that first
+ frame is lost: it only wakes the core), motion on the accelerometer, console
+ input or the timeout, resumes sampling and sends NODE_STATUS with its
+ previous state at once. Kernel time (and the uptime in NODE_STATUS) does
+ not advance while it sleeps; the RTC does.
+ - `31 02 FF02` stop: cancels a start not entered yet; `71 02 FF02 <state>`.
+ - `31 03 FF02` results: `71 03 FF02 <state> <last wake> <last quiet s, u16
+ BE>`; state 0 awake, 1 start pending; last wake 0 none, 1 CAN, 2 motion,
+ 3 timeout, 4 console, 5 Stop could not be entered.
+ - A tester talking to a quiet node sends one frame to wake it, waits for
+ NODE_STATUS (about 10 ms on the board), then talks normally.
+ - Quiet mode is bus-wide. In Stop the CAN controller has no clock; what
+ wakes the core is the falling edge of a frame's start bit on the RX pin
+ through EXTI 0, before any identifier has been received. So any frame from
+ any sender wakes the node, and it cannot wake only for its own IDs. The
+ gateway quiets every node and pauses its own heartbeat (0x010, which would
+ otherwise wake every node each second), and resumes it to wake them.
+ Quieting a single node on a busy bus is allowed but pointless: the next
+ frame wakes it.
+ - Whatever woke it (CAN, motion, console or the timeout), the node stays
+ awake, sends NODE_STATUS at once and does not try to judge the waking
+ frame. Nothing in the node faults on a missing heartbeat: the heartbeat is
+ only needed once to confirm a trial image, and kernel time (with the 120 s
+ trial window) does not advance while the node is quiet.
 - 0xF0F0 fault injection (debug builds, extended session): `31 01 F0F0 <op>
-  <task index in taskset.yaml order> <u32 BE argument>`; op 0x01 inflate job time by argument us,
-  0x02 stop check-ins, 0x03 clear injections.
+ <task index in taskset.yaml order> <u32 BE argument>`; op 0x01 inflate job time by argument us,
+ 0x02 stop check-ins, 0x03 clear injections.

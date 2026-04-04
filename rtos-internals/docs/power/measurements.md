@@ -27,8 +27,8 @@ figure comes from the residencies in DID 0xFD24 and measured currents
 ## Procedure
 
 1. Remove JP1, put the DMM (uA or mA range) in series; detach the ST-LINK
-   session and clear DBGMCU_CR DBG_STOP.
+ session and clear DBGMCU_CR DBG_STOP.
 2. Flash the node image built for measurement (all unused pins analog).
 3. Run: read with the application active; Sleep: hold the node in WFI;
-   Stop: block every task for 60 s; average: 60 s of normal operation.
+ Stop: block every task for 60 s; average: 60 s of normal operation.
 4. Record each value with its conditions in `measurements.yaml`.

@@ -38,11 +38,11 @@ the same bands (`TK_BASEPRI_MAX` 0x50, PendSV and SysTick 0xF0).
 Notes:
 
 - CAN1_SCE sits above BASEPRI on purpose: bus-off must stop transmission
-  even inside a critical section. Its handler touches only the driver's
-  flags, which keeps ADR-003's rule (nothing above 0x50 calls the kernel).
+ even inside a critical section. Its handler touches only the driver's
+ flags, which keeps ADR-003's rule (nothing above 0x50 calls the kernel).
 - I2C1 at 5 is masked by BASEPRI 0x50. Any FreeRTOS call before
-  `vTaskStartScheduler` leaves BASEPRI at 0x50, so a blocking I2C transfer
-  made after such a call never completes; the node probes the BME280 before
-  creating any kernel object (E10 in `docs/emulator-vs-hardware.md`).
+ `vTaskStartScheduler` leaves BASEPRI at 0x50, so a blocking I2C transfer
+ made after such a call never completes; the node probes the BME280 before
+ creating any kernel object (E10 in `docs/emulator-vs-hardware.md`).
 - The DMA2 concurrent-access erratum (ES0182 2.2.19) is reviewed before a
-  second DMA2 stream is enabled.
+ second DMA2 stream is enabled.
