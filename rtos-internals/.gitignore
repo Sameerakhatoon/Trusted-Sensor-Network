@@ -1,0 +1,9 @@
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+/out/
+robot_output.xml
+log.html
+report.html
+logs/

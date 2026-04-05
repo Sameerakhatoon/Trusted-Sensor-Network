@@ -1,0 +1,51 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "host",
+      "inherits": "base",
+      "displayName": "Host unit tests (sim port, ASan, UBSan, gcov)",
+      "cacheVariables": {"RI_TARGET": "host", "CMAKE_BUILD_TYPE": "Debug"}
+    },
+    {
+      "name": "qemu-an386",
+      "inherits": "base",
+      "displayName": "tk on QEMU mps2-an386 (Cortex-M4F)",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {"RI_TARGET": "qemu-an386", "CMAKE_BUILD_TYPE": "MinSizeRel"}
+    },
+    {
+      "name": "qemu-rv32",
+      "inherits": "base",
+      "displayName": "tk on QEMU virt (RV32IMAC)",
+      "toolchainFile": "${sourceDir}/cmake/riscv32.cmake",
+      "cacheVariables": {"RI_TARGET": "qemu-rv32", "CMAKE_BUILD_TYPE": "MinSizeRel"}
+    },
+    {
+      "name": "stm32f407",
+      "inherits": "base",
+      "displayName": "STM32F407G-DISC1: tk demos and the FreeRTOS product",
+      "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake",
+      "cacheVariables": {"RI_TARGET": "stm32f407", "CMAKE_BUILD_TYPE": "MinSizeRel"}
+    }
+  ],
+  "buildPresets": [
+    {"name": "host", "configurePreset": "host"},
+    {"name": "qemu-an386", "configurePreset": "qemu-an386"},
+    {"name": "qemu-rv32", "configurePreset": "qemu-rv32"},
+    {"name": "stm32f407", "configurePreset": "stm32f407"}
+  ],
+  "testPresets": [
+    {"name": "host", "configurePreset": "host", "output": {"outputOnFailure": true}},
+    {"name": "qemu-an386", "configurePreset": "qemu-an386", "output": {"outputOnFailure": true}},
+    {"name": "qemu-rv32", "configurePreset": "qemu-rv32", "output": {"outputOnFailure": true}},
+    {"name": "stm32f407", "configurePreset": "stm32f407", "output": {"outputOnFailure": true}}
+  ]
+}

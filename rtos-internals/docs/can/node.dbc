@@ -1,0 +1,610 @@
+VERSION "rtos-internals contract 1"
+
+NS_ :
+
+BS_:
+
+BU_: GATEWAY NODE1 NODE2 NODE3 NODE4 NODE5 NODE6 NODE7 NODE8
+
+BO_ 16 GW_HEARTBEAT: 8 GATEWAY
+ SG_ gw_time_s : 0|32@1+ (1,0) [0|4294967294] "s" NODE1,NODE2,NODE3,NODE4,NODE5,NODE6,NODE7,NODE8
+ SG_ gw_state : 32|8@1+ (1,0) [0|255] "" NODE1,NODE2,NODE3,NODE4,NODE5,NODE6,NODE7,NODE8
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" NODE1,NODE2,NODE3,NODE4,NODE5,NODE6,NODE7,NODE8
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" NODE1,NODE2,NODE3,NODE4,NODE5,NODE6,NODE7,NODE8
+
+BO_ 129 NODE_FAULT_N1: 8 NODE1
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 130 NODE_FAULT_N2: 8 NODE2
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 131 NODE_FAULT_N3: 8 NODE3
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 132 NODE_FAULT_N4: 8 NODE4
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 133 NODE_FAULT_N5: 8 NODE5
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 134 NODE_FAULT_N6: 8 NODE6
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 135 NODE_FAULT_N7: 8 NODE7
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 136 NODE_FAULT_N8: 8 NODE8
+ SG_ fault_class : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ task_id : 8|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ pc : 16|32@1+ (1,0) [0|4294967294] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 257 ACC_SUMMARY_N1: 8 NODE1
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 258 ACC_SUMMARY_N2: 8 NODE2
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 259 ACC_SUMMARY_N3: 8 NODE3
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 260 ACC_SUMMARY_N4: 8 NODE4
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 261 ACC_SUMMARY_N5: 8 NODE5
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 262 ACC_SUMMARY_N6: 8 NODE6
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 263 ACC_SUMMARY_N7: 8 NODE7
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 264 ACC_SUMMARY_N8: 8 NODE8
+ SG_ ax : 0|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ ay : 16|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ az : 32|16@1- (1,0) [-32768|32766] "mg" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ acc_overrun : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 321 ACC_VIB_N1: 8 NODE1
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 322 ACC_VIB_N2: 8 NODE2
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 323 ACC_VIB_N3: 8 NODE3
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 324 ACC_VIB_N4: 8 NODE4
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 325 ACC_VIB_N5: 8 NODE5
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 326 ACC_VIB_N6: 8 NODE6
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 327 ACC_VIB_N7: 8 NODE7
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 328 ACC_VIB_N8: 8 NODE8
+ SG_ vib_rms : 0|16@1+ (0.1,0) [0.0|6553.400000000001] "mg" GATEWAY
+ SG_ vib_peak : 16|16@1+ (1,0) [0|65534] "mg" GATEWAY
+ SG_ vib_samples : 32|16@1+ (1,0) [0|65534] "" GATEWAY
+ SG_ acc_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 385 ENV_N1: 8 NODE1
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 386 ENV_N2: 8 NODE2
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 387 ENV_N3: 8 NODE3
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 388 ENV_N4: 8 NODE4
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 389 ENV_N5: 8 NODE5
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 390 ENV_N6: 8 NODE6
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 391 ENV_N7: 8 NODE7
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 392 ENV_N8: 8 NODE8
+ SG_ temperature : 0|16@1- (0.01,0) [-327.68|327.66] "degC" GATEWAY
+ SG_ humidity : 16|16@1+ (0.01,0) [0.0|655.34] "%RH" GATEWAY
+ SG_ pressure : 32|16@1+ (2,0) [0|131068] "Pa" GATEWAY
+ SG_ env_degraded : 52|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ env_stale : 53|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 513 NODE_STATUS_N1: 8 NODE1
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 514 NODE_STATUS_N2: 8 NODE2
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 515 NODE_STATUS_N3: 8 NODE3
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 516 NODE_STATUS_N4: 8 NODE4
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 517 NODE_STATUS_N5: 8 NODE5
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 518 NODE_STATUS_N6: 8 NODE6
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 519 NODE_STATUS_N7: 8 NODE7
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 520 NODE_STATUS_N8: 8 NODE8
+ SG_ node_state : 0|8@1+ (1,0) [0|255] "" GATEWAY
+ SG_ active_slot : 8|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ trial_boot : 9|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ confirmed : 10|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ reset_cause : 11|5@1+ (1,0) [0|31] "" GATEWAY
+ SG_ uptime_min : 16|16@1+ (1,0) [0|65534] "min" GATEWAY
+ SG_ busoff_count : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ degraded_acc : 40|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_env : 41|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_log : 42|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ degraded_time : 43|1@1+ (1,0) [0|1] "" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 641 TIMING_STATS_N1: 8 NODE1
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 642 TIMING_STATS_N2: 8 NODE2
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 643 TIMING_STATS_N3: 8 NODE3
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 644 TIMING_STATS_N4: 8 NODE4
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 645 TIMING_STATS_N5: 8 NODE5
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 646 TIMING_STATS_N6: 8 NODE6
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 647 TIMING_STATS_N7: 8 NODE7
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+BO_ 648 TIMING_STATS_N8: 8 NODE8
+ SG_ cpu_load : 0|8@1+ (0.5,0) [0.0|127.0] "%" GATEWAY
+ SG_ min_stack_margin : 8|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ min_margin_task : 16|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ deadline_misses : 24|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ overruns : 32|8@1+ (1,0) [0|254] "" GATEWAY
+ SG_ acc_worst_pct_d : 40|8@1+ (1,0) [0|254] "%" GATEWAY
+ SG_ e2e_counter : 48|4@1+ (1,0) [0|15] "" GATEWAY
+ SG_ e2e_crc : 56|8@1+ (1,0) [0|255] "" GATEWAY
+
+CM_ "Generated by tools/candefs/gen.py from app/config/can_ids.yaml. Byte 7 is CRC-8 0x1D init 0xFF xorout 0xFF over [id_hi, id_lo, b0..b6].";
+CM_ SG_ 16 gw_time_s "gateway UTC seconds";
+CM_ BO_ 16 "Gateway time and state; the node's health check needs at least one.";
+CM_ SG_ 129 pc "faulting PC or assert line";
+CM_ BO_ 129 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 130 pc "faulting PC or assert line";
+CM_ BO_ 130 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 131 pc "faulting PC or assert line";
+CM_ BO_ 131 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 132 pc "faulting PC or assert line";
+CM_ BO_ 132 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 133 pc "faulting PC or assert line";
+CM_ BO_ 133 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 134 pc "faulting PC or assert line";
+CM_ BO_ 134 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 135 pc "faulting PC or assert line";
+CM_ BO_ 135 "One frame per crash record, at boot and on new faults.";
+CM_ SG_ 136 pc "faulting PC or assert line";
+CM_ BO_ 136 "One frame per crash record, at boot and on new faults.";
+CM_ BO_ 257 "Decimated, filtered acceleration.";
+CM_ BO_ 258 "Decimated, filtered acceleration.";
+CM_ BO_ 259 "Decimated, filtered acceleration.";
+CM_ BO_ 260 "Decimated, filtered acceleration.";
+CM_ BO_ 261 "Decimated, filtered acceleration.";
+CM_ BO_ 262 "Decimated, filtered acceleration.";
+CM_ BO_ 263 "Decimated, filtered acceleration.";
+CM_ BO_ 264 "Decimated, filtered acceleration.";
+CM_ BO_ 321 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 322 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 323 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 324 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 325 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 326 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 327 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 328 "Vibration RMS of the high-passed magnitude over 1 s, and the peak.";
+CM_ BO_ 385 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 386 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 387 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 388 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 389 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 390 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 391 "BME280 temperature, humidity and pressure after filtering.";
+CM_ BO_ 392 "BME280 temperature, humidity and pressure after filtering.";
+CM_ SG_ 513 active_slot "0 slot A";
+CM_ SG_ 513 uptime_min "saturating";
+CM_ SG_ 513 busoff_count "saturating";
+CM_ BO_ 513 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 514 active_slot "0 slot A";
+CM_ SG_ 514 uptime_min "saturating";
+CM_ SG_ 514 busoff_count "saturating";
+CM_ BO_ 514 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 515 active_slot "0 slot A";
+CM_ SG_ 515 uptime_min "saturating";
+CM_ SG_ 515 busoff_count "saturating";
+CM_ BO_ 515 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 516 active_slot "0 slot A";
+CM_ SG_ 516 uptime_min "saturating";
+CM_ SG_ 516 busoff_count "saturating";
+CM_ BO_ 516 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 517 active_slot "0 slot A";
+CM_ SG_ 517 uptime_min "saturating";
+CM_ SG_ 517 busoff_count "saturating";
+CM_ BO_ 517 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 518 active_slot "0 slot A";
+CM_ SG_ 518 uptime_min "saturating";
+CM_ SG_ 518 busoff_count "saturating";
+CM_ BO_ 518 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 519 active_slot "0 slot A";
+CM_ SG_ 519 uptime_min "saturating";
+CM_ SG_ 519 busoff_count "saturating";
+CM_ BO_ 519 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 520 active_slot "0 slot A";
+CM_ SG_ 520 uptime_min "saturating";
+CM_ SG_ 520 busoff_count "saturating";
+CM_ BO_ 520 "State machine, slot, health counters; the node's heartbeat.";
+CM_ SG_ 641 deadline_misses "saturating";
+CM_ SG_ 641 overruns "saturating";
+CM_ SG_ 641 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 641 "CPU load, stack margin and deadline health.";
+CM_ SG_ 642 deadline_misses "saturating";
+CM_ SG_ 642 overruns "saturating";
+CM_ SG_ 642 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 642 "CPU load, stack margin and deadline health.";
+CM_ SG_ 643 deadline_misses "saturating";
+CM_ SG_ 643 overruns "saturating";
+CM_ SG_ 643 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 643 "CPU load, stack margin and deadline health.";
+CM_ SG_ 644 deadline_misses "saturating";
+CM_ SG_ 644 overruns "saturating";
+CM_ SG_ 644 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 644 "CPU load, stack margin and deadline health.";
+CM_ SG_ 645 deadline_misses "saturating";
+CM_ SG_ 645 overruns "saturating";
+CM_ SG_ 645 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 645 "CPU load, stack margin and deadline health.";
+CM_ SG_ 646 deadline_misses "saturating";
+CM_ SG_ 646 overruns "saturating";
+CM_ SG_ 646 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 646 "CPU load, stack margin and deadline health.";
+CM_ SG_ 647 deadline_misses "saturating";
+CM_ SG_ 647 overruns "saturating";
+CM_ SG_ 647 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 647 "CPU load, stack margin and deadline health.";
+CM_ SG_ 648 deadline_misses "saturating";
+CM_ SG_ 648 overruns "saturating";
+CM_ SG_ 648 acc_worst_pct_d "worst acc_task response as percent of D";
+CM_ BO_ 648 "CPU load, stack margin and deadline health.";
+VAL_ 16 gw_state 0 "STARTING" 1 "RUNNING" 2 "UPDATING" 3 "DEGRADED" ;
+VAL_ 129 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 130 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 131 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 132 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 133 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 134 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 135 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 136 fault_class 1 "HARDFAULT" 2 "MEMMANAGE" 3 "BUSFAULT" 4 "USAGEFAULT" 5 "ASSERT" 6 "STACK_OVERFLOW" 7 "WDG_STARVATION" 8 "DEADLINE_ESCALATION" ;
+VAL_ 513 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 513 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 514 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 514 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 515 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 515 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 516 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 516 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 517 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 517 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 518 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 518 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 519 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 519 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;
+VAL_ 520 node_state 0 "BOOT" 1 "RUNNING" 2 "TRIAL" 3 "DEGRADED" 4 "UPDATE_RX" 5 "UPDATE_ERASE" 6 "UPDATE_READY" 7 "FAULT" 8 "QUIET" ;
+VAL_ 520 reset_cause 0 "POWER_ON" 1 "PIN" 2 "IWDG" 3 "WWDG" 4 "SOFTWARE" 5 "BROWN_OUT" 6 "LOW_POWER" 7 "LOCKUP_VIA_FAULT" 31 "UNKNOWN" ;

@@ -1,0 +1,22 @@
+# measurements.yaml - current per mode through JP1 (FW-PWR-06, T-PWR-01..05).
+# Datasheet typicals from DS8626 (STM32F405/407, Rev 4) tables 20 to 24 and
+# 28. "measured" stays null until the board is on the bench; the T-PWR tests
+# read this file. Conditions to record with every value: supply voltage,
+# temperature, debugger detached and DBG_STOP clear (spec 4.3), unused pins
+# analog, CS43L22 in reset, firmware commit.
+datasheet:
+  run_ma: 87.0          # 168 MHz, all peripherals enabled
+  sleep_ma: 59.0        # WFI at 168 MHz, all peripherals enabled
+  stop_main_reg_ma: 0.45
+  stop_lp_reg_ma: 0.31  # product choice
+  stop_lp_deep_pd_ma: 0.28
+  standby_ua: 3.0
+  stop_wakeup_us: 17    # low-power regulator, flash in Stop
+measured:
+  run_ma: null
+  sleep_ma: null
+  stop_ma: null
+  average_ma: null      # 60 s of the real duty cycle
+  wake_latency_us: null # RTC wakeup edge to first task instruction (T-PWR-05)
+  toggles: null         # T-PWR-04: transceiver standby, CS43L22 reset, analog pins
+conditions: null
