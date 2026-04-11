@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Gateway status LED and button, plus the latency trace pin (BSP-DT-03).
+ *
+ * P8.11 gpmc_ad13 -> gpio1_13, LED through 330 ohm, active high
+ * P8.12 gpmc_ad12 -> gpio1_12, button to GND, active low, pull-up
+ * P8.14 gpmc_ad10 -> gpio0_26, trace pin for the logic analyzer
+ *
+ * None of these pads is a SYSBOOT strap, the eMMC (gpmc_ad0..7) or the
+ * HDMI framer (lcd_data pads). The "portfolio," vendor prefix is not
+ * registered upstream: this is a teaching driver (ADR-10), and dtbs_check
+ * reports that one expected warning.
+ */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/pinctrl/am33xx.h>
+#include <dt-bindings/gpio/gpio.h>
+
+&am33xx_pinmux {
+	gw_status_pins: gw-status-pins {
+		pinctrl-single,pins = <
+			/* P8.11: gpmc_ad13 pad, mode 7 = gpio1_13, LED */
+			AM33XX_PADCONF(AM335X_PIN_GPMC_AD13, PIN_OUTPUT, MUX_MODE7)
+			/* P8.12: gpmc_ad12 pad, mode 7 = gpio1_12, button */
+			AM33XX_PADCONF(AM335X_PIN_GPMC_AD12, PIN_INPUT_PULLUP, MUX_MODE7)
+			/* P8.14: gpmc_ad10 pad, mode 7 = gpio0_26, trace pin */
+			AM33XX_PADCONF(AM335X_PIN_GPMC_AD10, PIN_OUTPUT, MUX_MODE7)
+		>;
+	};
+};
+
+&{/} {
+	gw-status {
+		compatible = "portfolio,gw-status";
+		pinctrl-names = "default";
+		pinctrl-0 = <&gw_status_pins>;
+		led-gpios = <&gpio1 13 GPIO_ACTIVE_HIGH>;
+		button-gpios = <&gpio1 12 GPIO_ACTIVE_LOW>;
+		debounce-interval-ms = <20>;
+	};
+};
