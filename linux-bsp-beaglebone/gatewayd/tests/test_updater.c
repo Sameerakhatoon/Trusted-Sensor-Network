@@ -1,0 +1,387 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * T-HOST-11 to T-HOST-17 and T-HOST-22: the UDS engine and the update
+ * state machine against a scripted node, on a fake clock. Timings are the
+ * real ones (P2 50 ms, P2* 5,000 ms, TesterPresent 2 s): the fake clock
+ * jumps instead of the test waiting.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "fake_node.h"
+#include "imgverify.h"
+#include "unity.h"
+#include "updater.h"
+
+static uint64_t t_ns;
+static uint64_t fake_now(void) { return t_ns; }
+
+static struct loop L;
+static struct fake_node FN;
+static struct isotp_port P;
+static struct keyset KS;
+static struct updater U;
+static int done_calls;
+static uint8_t *img_a, *img_b, *img_bad;
+static size_t len_a, len_b, len_bad;
+
+static uint8_t *load(const char *name, size_t *len)
+{
+	char path[512];
+	FILE *f;
+	uint8_t *b;
+
+	snprintf(path, sizeof(path), VECTORS "/images/%s", name);
+	f = fopen(path, "rb");
+	TEST_ASSERT_NOT_NULL_MESSAGE(f, path);
+	b = malloc(512 * 1024);
+	*len = fread(b, 1, 512 * 1024, f);
+	fclose(f);
+	return b;
+}
+
+static void on_done(void *ctx, struct updater *u)
+{
+	(void)ctx;
+	(void)u;
+	done_calls++;
+}
+
+/* Deliver due responses and timers, advancing the clock in small steps. */
+static void run_for(uint64_t ns)
+{
+	uint64_t end = t_ns + ns;
+
+	while (t_ns < end) {
+		updater_on_event(&U, 1u /* EPOLLIN */);
+		(void)loop_run_timers(&L);
+		updater_on_event(&U, 1u);
+		t_ns += 1000000;   /* 1 ms */
+	}
+}
+
+static void run_until_done(uint64_t limit_ns)
+{
+	uint64_t end = t_ns + limit_ns;
+
+	while (done_calls == 0 && t_ns < end)
+		run_for(10000000);
+}
+
+void setUp(void)
+{
+	char hex[80];
+	FILE *f = fopen(VECTORS "/images/root0.pub", "r");
+
+	t_ns = 1000000000ull;
+	TEST_ASSERT_EQUAL_INT(0, loop_init(&L, fake_now));
+	fake_node_init(&FN, fake_now);
+	memset(&P, 0, sizeof(P));
+	P.ops = &fake_isotp_ops;
+	P.impl = &FN;
+	P.sock = -1;
+	memset(&KS, 0, sizeof(KS));
+	TEST_ASSERT_NOT_NULL(f);
+	TEST_ASSERT_NOT_NULL(fgets(hex, sizeof(hex), f));
+	fclose(f);
+	TEST_ASSERT_EQUAL_INT(0, keyset_add_hex(&KS, 0, hex));
+	KS.board_rev = 1;
+	KS.flash_kb = 1024;
+	done_calls = 0;
+	img_a = load("v130-a.simg", &len_a);
+	img_b = load("v130-b.simg", &len_b);
+	img_bad = NULL;
+}
+
+void tearDown(void)
+{
+	loop_close(&L);
+	free(img_a);
+	free(img_b);
+	free(img_bad);
+}
+
+static void start_both(void)
+{
+	const uint8_t *imgs[2] = { img_a, img_b };
+	size_t lens[2] = { len_a, len_b };
+
+	TEST_ASSERT_EQUAL_INT(0, updater_start(&U, 1, &L, &P, &KS, imgs, lens, 2, 150, on_done,
+					       NULL));
+}
+
+/* T-HOST-11: the happy path, request by request */
+static void test_happy_path(void)
+{
+	static const uint8_t want_first[][4] = {
+		{ 0x22, 0xFD, 0x10 }, { 0x22, 0xFD, 0x00 }, { 0x10, 0x02 },
+		{ 0x22, 0xFD, 0x10 }, { 0x31, 0x01, 0xFF, 0x00 }, { 0x34, 0x00, 0x44 },
+	};
+
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	for (unsigned int i = 0; i < 6; i++)
+		TEST_ASSERT_EQUAL_HEX8_ARRAY(want_first[i], FN.log[i].d,
+					     want_first[i][0] == 0x10 ? 2 : (i == 4 ? 4 : 3));
+	/* the node runs slot A, so the slot B build is the one sent */
+	TEST_ASSERT_EQUAL_UINT8(1, U.target_slot);
+	TEST_ASSERT_EQUAL_UINT32(U.sum.image_len, FN.written);
+	TEST_ASSERT_EQUAL_MEMORY(img_b, FN.flash, U.sum.image_len);
+	/* 0x34 carries the slot B base (the image starts with its header) */
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x08, 0x00, 0x00 }), &FN.log[5].d[3], 4);
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x37));
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x31));   /* erase, check */
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
+	/* repo 3's application form: erase without address and size */
+	TEST_ASSERT_EQUAL_size_t(4, FN.log[4].n);
+}
+
+/* repo 2's bootloader form when the node is the bootloader after 10 02 */
+static void test_bootloader_server_erase_form(void)
+{
+	FN.switch_to_bootloader = true;
+	FN.reply_crc_on_exit = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_TRUE(U.bootloader_server);
+	TEST_ASSERT_EQUAL_size_t(13, FN.log[4].n);
+	TEST_ASSERT_EQUAL_HEX8(0x44, FN.log[4].d[4]);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x08, 0x00, 0x00, 0x00, 0x06, 0x00,
+						    0x00 }), &FN.log[4].d[5], 8);
+}
+
+/* T-HOST-12: NRC 0x78 extends the wait to P2* each time */
+static void test_response_pending_extends(void)
+{
+	FN.erase_78_count = 4;
+	FN.erase_78_gap_ns = 4500ull * 1000000ull;   /* under P2* = 5 s */
+	start_both();
+	run_until_done(300ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT32(4, U.uds.st.pending_78);
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x31) - 1);   /* erase sent once */
+}
+
+/* T-HOST-12: a gap longer than P2* after a 0x78 is a timeout */
+static void test_pending_gap_over_p2star_times_out(void)
+{
+	FN.erase_78_count = 1;
+	FN.erase_78_gap_ns = 5200ull * 1000000ull;
+	start_both();
+	run_for(5100ull * 1000000ull + 200000000ull);
+	TEST_ASSERT_GREATER_OR_EQUAL_UINT32(1, U.uds.st.timeouts);
+	TEST_ASSERT_GREATER_OR_EQUAL_UINT(2, fake_node_count(&FN, 0x31));   /* retried */
+}
+
+/* T-HOST-12: P2 is the node's 50 ms; silence means retries, then abort */
+static void test_silent_node_retries_then_resets(void)
+{
+	FN.silent = true;
+	start_both();
+	run_until_done(5ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(1 + UPD_MAX_RETRIES, fake_node_count(&FN, 0x22));
+	/* T-HOST-17: the abort path always sends 11 01 */
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_EQUAL_HEX8(0x01, FN.log[FN.n_log - 1].d[1]);
+	/* first retry about 50 ms after the request (P2) */
+	TEST_ASSERT_UINT64_WITHIN(5000000, 50000000, FN.log[1].at_ns - FN.log[0].at_ns);
+}
+
+/* T-HOST-13: TesterPresent every 2 s in a non-default session, not while busy */
+static void test_tester_present_cadence(void)
+{
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+
+	uds_init(&c, &P, &L);
+	uds_set_session_active(&c, true);
+	run_for(6100ull * 1000000ull);
+	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
+	FN.silent = true;
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, NULL, NULL));
+	/* busy: the pending request keeps the session alive; no 3E */
+	(void)loop_run_timers(&L);
+	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
+	uds_set_session_active(&c, false);
+	uds_stop(&c);
+	run_for(4100ull * 1000000ull);
+	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
+}
+
+/* T-HOST-14: block length from maxNumberOfBlockLength, capped at 4093 */
+static void test_block_sizing(void)
+{
+	FN.max_block_len = 0x1000;   /* would be 4094 data bytes */
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT32(UPD_MAX_BLOCK, U.block_len);
+	tearDown();
+	setUp();
+	FN.max_block_len = 0x0802;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_UINT32(2048, U.block_len);
+	TEST_ASSERT_EQUAL_UINT32((U.sum.image_len + 2047) / 2048, U.blocks_total);
+}
+
+/* T-HOST-15: bsc runs 01..FF, 00, 01 ...; a lost reply resends the same bsc */
+static void test_bsc_wrap_and_resend(void)
+{
+	FN.max_block_len = 18;   /* 16 data bytes: 4868 / 16 = 305 blocks */
+	FN.drop_block = 10;
+	start_both();
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_HEX8(0x01, FN.bsc_seen[0]);
+	TEST_ASSERT_EQUAL_HEX8(FN.bsc_seen[10], FN.bsc_seen[11]);   /* resent */
+	/* after the resend, 0xFF is followed by 0x00 */
+	for (unsigned int i = 12; i + 1 < FN.n_bsc; i++)
+		TEST_ASSERT_EQUAL_HEX8((uint8_t)(FN.bsc_seen[i] + 1), FN.bsc_seen[i + 1]);
+	TEST_ASSERT_GREATER_THAN(256, FN.n_bsc);
+	TEST_ASSERT_EQUAL_MEMORY(img_b, FN.flash, U.sum.image_len);
+}
+
+/* T-HOST-16: the NRC table */
+static void test_nrc_table(void)
+{
+	static const uint8_t abort_nrcs[] = { 0x10, 0x11, 0x12, 0x13, 0x22, 0x24, 0x31, 0x33,
+					      0x70, 0x71, 0x72, 0x73, 0x7E, 0x7F, 0x93 };
+
+	for (unsigned int i = 0; i < sizeof(abort_nrcs); i++)
+		TEST_ASSERT_EQUAL_INT(NRC_ABORT, upd_nrc_action(abort_nrcs[i]));
+	TEST_ASSERT_EQUAL_INT(NRC_RETRY_BUSY, upd_nrc_action(0x21));
+	TEST_ASSERT_EQUAL_INT(NRC_WAIT, upd_nrc_action(0x78));
+}
+
+/* T-HOST-16: 0x21 busy is retried after 100 ms */
+static void test_busy_retried(void)
+{
+	FN.nrc_on_sid = 0x34;
+	FN.nrc_value = 0x21;
+	FN.nrc_times = 2;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(3, fake_node_count(&FN, 0x34));
+}
+
+/* T-HOST-16/17: 0x73 aborts, records the NRC and resets the node */
+static void test_wrong_bsc_aborts(void)
+{
+	FN.nrc_on_sid = 0x36;
+	FN.nrc_value = 0x73;
+	FN.nrc_times = -1;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_HEX8(0x73, U.last_nrc);
+	TEST_ASSERT_EQUAL_HEX8(0x11, FN.log[FN.n_log - 1].d[0]);
+}
+
+/* the node's own check fails: abort and reset */
+static void test_check_routine_failure(void)
+{
+	FN.check_status = 0x01;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_HEX8(0x01, U.check_status);
+}
+
+/* the new image fails its trial: rolled_back */
+static void test_rollback_detected(void)
+{
+	FN.roll_back = true;
+	FN.polls_until_confirm = 3;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("rolled_back", upd_result_name(U.result));
+}
+
+/* T-HOST-22: a rejected image produces zero sends */
+static void test_tampered_image_no_traffic(void)
+{
+	const uint8_t *imgs[1];
+	size_t lens[1];
+
+	img_bad = load("tampered-a.simg", &len_bad);
+	imgs[0] = img_bad;
+	lens[0] = len_bad;
+	TEST_ASSERT_EQUAL_INT(0, updater_start(&U, 1, &L, &P, &KS, imgs, lens, 1, 150, on_done,
+					       NULL));
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_STRING("rejected", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, FN.n_log);
+}
+
+static void test_unknown_key_no_traffic(void)
+{
+	const uint8_t *imgs[1];
+	size_t lens[1];
+
+	img_bad = load("unknown-key-a.simg", &len_bad);
+	imgs[0] = img_bad;
+	lens[0] = len_bad;
+	(void)updater_start(&U, 1, &L, &P, &KS, imgs, lens, 1, 150, on_done, NULL);
+	TEST_ASSERT_EQUAL_STRING("rejected", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, FN.n_log);
+}
+
+/* GW-IMG-03: below the node's floor, rejected before any session change */
+static void test_low_counter_rejected_without_session(void)
+{
+	const uint8_t *imgs[1];
+	size_t lens[1];
+
+	FN.running_slot = 1;   /* slot A is the inactive one */
+	img_bad = load("low-counter-a.simg", &len_bad);
+	imgs[0] = img_bad;
+	lens[0] = len_bad;
+	(void)updater_start(&U, 1, &L, &P, &KS, imgs, lens, 1, 150, on_done, NULL);
+	run_until_done(5ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("rejected", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x10));
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x22));
+}
+
+/* only the slot A build given, but the node runs A: wrong build, no session */
+static void test_wrong_slot_build_rejected(void)
+{
+	const uint8_t *imgs[1] = { img_a };
+	size_t lens[1] = { len_a };
+
+	(void)updater_start(&U, 1, &L, &P, &KS, imgs, lens, 1, 150, on_done, NULL);
+	run_until_done(5ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("rejected", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x10));
+}
+
+int main(void)
+{
+	UNITY_BEGIN();
+	RUN_TEST(test_happy_path);
+	RUN_TEST(test_bootloader_server_erase_form);
+	RUN_TEST(test_response_pending_extends);
+	RUN_TEST(test_pending_gap_over_p2star_times_out);
+	RUN_TEST(test_silent_node_retries_then_resets);
+	RUN_TEST(test_tester_present_cadence);
+	RUN_TEST(test_block_sizing);
+	RUN_TEST(test_bsc_wrap_and_resend);
+	RUN_TEST(test_nrc_table);
+	RUN_TEST(test_busy_retried);
+	RUN_TEST(test_wrong_bsc_aborts);
+	RUN_TEST(test_check_routine_failure);
+	RUN_TEST(test_rollback_detected);
+	RUN_TEST(test_tampered_image_no_traffic);
+	RUN_TEST(test_unknown_key_no_traffic);
+	RUN_TEST(test_low_counter_rejected_without_session);
+	RUN_TEST(test_wrong_slot_build_rejected);
+	return UNITY_END();
+}
