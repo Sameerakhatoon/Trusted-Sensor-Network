@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# /data is outside both A/B slots (OTA-AB-09); create the daemon's
+# directory there on first boot. Keys in it are 0600 (spec 5.6).
+d /data/gatewayd 0750 gatewayd gatewayd -
+d /data/rauc 0755 root root -

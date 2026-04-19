@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Health check that keeps or rejects a trial boot (OTA-AB-05, OTA-AB-06).
+# FailureAction=reboot turns an unhealthy trial into another failed boot;
+# U-Boot's boot counter does the rest.
+[Unit]
+Description=Gateway health check and RAUC mark-good
+After=gatewayd.service rauc.service
+Requires=gatewayd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/gw-health --timeout 120
+ExecStartPost=/usr/bin/rauc status mark-good
+FailureAction=reboot
+TimeoutStartSec=150
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
