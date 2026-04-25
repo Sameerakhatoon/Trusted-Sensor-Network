@@ -1,0 +1,341 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 4/6] iio: light: as7341: add threshold events
+
+The device compares one ADC against a low and a high threshold and raises
+its spectral interrupt after a configurable number of consecutive
+integrations out of range (APERS). Expose that on the Clear channel, which
+is on ADC4 in both SMUX phases: rising and falling threshold values, and
+an either-direction enable and period. The period is the persistence count
+times the integration time; a write picks the shortest persistence that
+covers it.
+
+Events keep the measurement running, so a direct read while they are
+enabled leaves SP_EN set. The data-ready trigger and the threshold
+interrupt share the one spectral interrupt (APERS = 0 means every
+integration), so enabling events while the buffer runs on the device's
+own trigger returns -EBUSY, and the reverse too. With an hrtimer or sysfs
+trigger both work together. This is one of the questions for review.
+
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ drivers/iio/light/as7341.c | 208 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 203 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
+index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c7df9609e 100644
+--- a/drivers/iio/light/as7341.c
++++ b/drivers/iio/light/as7341.c
+@@ -22,6 +22,7 @@
+ #include <linux/i2c.h>
+ #include <linux/interrupt.h>
+ #include <linux/iio/buffer.h>
++#include <linux/iio/events.h>
+ #include <linux/iio/iio.h>
+ #include <linux/iio/iio-gts-helper.h>
+ #include <linux/iio/trigger.h>
+@@ -46,6 +47,8 @@
+ #define AS7341_ENABLE_SP_EN	BIT(1)
+ #define AS7341_ENABLE_SMUXEN	BIT(4)
+ #define AS7341_REG_ATIME	0x81
++#define AS7341_REG_SP_TH_L	0x84	/* 16 bits, little endian */
++#define AS7341_REG_SP_TH_H	0x86
+ #define AS7341_REG_ID		0x92
+ #define AS7341_ID_MASK		GENMASK(7, 2)
+ #define AS7341_ID		0x09
+@@ -55,6 +58,9 @@
+ #define AS7341_ASTATUS_ASAT	BIT(7)
+ #define AS7341_REG_CH0_DATA_L	0x95
+ #define AS7341_REG_STATUS2	0xA3
++#define AS7341_REG_STATUS3	0xA4
++#define AS7341_STATUS3_INT_SP_H	BIT(5)
++#define AS7341_STATUS3_INT_SP_L	BIT(4)
+ #define AS7341_STATUS2_AVALID	BIT(6)
+ #define AS7341_STATUS2_ASAT_DIG	BIT(4)
+ #define AS7341_STATUS2_ASAT_ANA	BIT(3)
+@@ -64,6 +70,8 @@
+ #define AS7341_REG_CFG6		0xAF
+ #define AS7341_CFG6_SMUX_CMD	GENMASK(4, 3)
+ #define AS7341_SMUX_CMD_WRITE	2
++#define AS7341_REG_CFG12	0xB5
++#define AS7341_CFG12_SP_TH_CH	GENMASK(2, 0)
+ #define AS7341_REG_PERS		0xBD
+ #define AS7341_PERS_APERS	GENMASK(3, 0)
+ #define AS7341_REG_ASTEP_L	0xCA
+@@ -77,6 +85,13 @@
+ #define AS7341_AGAIN_DEFAULT	8	/* 128x */
+ 
+ #define AS7341_SMUX_TIMEOUT_US	(100 * USEC_PER_MSEC)
++/* Clear is on ADC4 in both phases, so thresholds watch ADC4 */
++#define AS7341_TH_ADC		4
++
++/* APERS: consecutive out-of-range integrations before an interrupt */
++static const u8 as7341_apers_count[] = {
++	0, 1, 2, 3, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60,
++};
+ 
+ /*
+  * Gains run from 0.5x to 512x in eleven steps. The GTS helpers need
+@@ -178,6 +193,8 @@ EXPORT_SYMBOL_IF_KUNIT(as7341_saturation_count);
+  * @phase_valid: false until the first SMUX write, and after a power cycle
+  * @trig: data-ready trigger, NULL when no interrupt is described
+  * @own_running: the buffer runs on @trig and the IRQ thread drives phases
++ * @events_on: Clear channel threshold events are enabled
++ * @apers: persistence setting for events (APERS)
+  * @scan: one full scan, filled across both phases, plus its timestamp
+  */
+ struct as7341_data {
+@@ -189,6 +206,8 @@ struct as7341_data {
+ 	bool phase_valid;
+ 	struct iio_trigger *trig;
+ 	bool own_running;
++	bool events_on;
++	u8 apers;
+ 	struct {
+ 		__le16 chan[AS7341_NUM_CHAN];
+ 		aligned_s64 timestamp;
+@@ -214,6 +233,22 @@ struct as7341_data {
+  * channels with labels; mapping them onto red, green and blue would be
+  * wrong. Clear and NIR use the existing light modifiers.
+  */
++static const struct iio_event_spec as7341_events[] = {
++	{
++		.type = IIO_EV_TYPE_THRESH,
++		.dir = IIO_EV_DIR_RISING,
++		.mask_separate = BIT(IIO_EV_INFO_VALUE),
++	}, {
++		.type = IIO_EV_TYPE_THRESH,
++		.dir = IIO_EV_DIR_FALLING,
++		.mask_separate = BIT(IIO_EV_INFO_VALUE),
++	}, {
++		.type = IIO_EV_TYPE_THRESH,
++		.dir = IIO_EV_DIR_EITHER,
++		.mask_separate = BIT(IIO_EV_INFO_ENABLE) | BIT(IIO_EV_INFO_PERIOD),
++	},
++};
++
+ static const struct iio_chan_spec as7341_channels[] = {
+ 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 0, .address = 0, .scan_index = 0 },
+ 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 1, .address = 1, .scan_index = 1 },
+@@ -224,7 +259,8 @@ static const struct iio_chan_spec as7341_channels[] = {
+ 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 6, .address = 6, .scan_index = 6 },
+ 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 7, .address = 7, .scan_index = 7 },
+ 	{ AS7341_CHAN_COMMON, .modified = 1, .channel2 = IIO_MOD_LIGHT_CLEAR,
+-	  .address = 8, .scan_index = 8 },
++	  .address = 8, .scan_index = 8,
++	  .event_spec = as7341_events, .num_event_specs = ARRAY_SIZE(as7341_events) },
+ 	{ AS7341_CHAN_COMMON, .modified = 1, .channel2 = IIO_MOD_LIGHT_IR,
+ 	  .address = 9, .scan_index = 9 },
+ 	IIO_CHAN_SOFT_TIMESTAMP(AS7341_NUM_CHAN),
+@@ -313,7 +349,9 @@ static int as7341_measure(struct as7341_data *data, __le16 out[AS7341_NUM_ADC],
+ 		return ret == -ETIMEDOUT ? -EIO : ret;
+ 	}
+ 	ret = regmap_bulk_read(data->regmap, AS7341_REG_ASTATUS, buf, sizeof(buf));
+-	regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	/* threshold events need the measurement to keep running */
++	if (!data->events_on)
++		regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
+ 	if (ret)
+ 		return ret;
+ 	memcpy(out, &buf[1], sizeof(buf) - 1);
+@@ -596,7 +634,29 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
+ 		return IRQ_NONE;
+ 	regmap_write(data->regmap, AS7341_REG_STATUS, status);	/* write 1 to clear */
+ 
+-	if (!(status & AS7341_STATUS_AINT) || !READ_ONCE(data->own_running))
++	if (!(status & AS7341_STATUS_AINT))
++		return IRQ_HANDLED;
++
++	if (READ_ONCE(data->events_on) && !READ_ONCE(data->own_running)) {
++		unsigned int st3;
++		s64 ts = iio_get_time_ns(indio_dev);
++
++		if (regmap_read(data->regmap, AS7341_REG_STATUS3, &st3))
++			return IRQ_HANDLED;
++		if (st3 & AS7341_STATUS3_INT_SP_H)
++			iio_push_event(indio_dev,
++				       IIO_MOD_EVENT_CODE(IIO_INTENSITY, 0, IIO_MOD_LIGHT_CLEAR,
++							  IIO_EV_TYPE_THRESH, IIO_EV_DIR_RISING),
++				       ts);
++		if (st3 & AS7341_STATUS3_INT_SP_L)
++			iio_push_event(indio_dev,
++				       IIO_MOD_EVENT_CODE(IIO_INTENSITY, 0, IIO_MOD_LIGHT_CLEAR,
++							  IIO_EV_TYPE_THRESH, IIO_EV_DIR_FALLING),
++				       ts);
++		return IRQ_HANDLED;
++	}
++
++	if (!READ_ONCE(data->own_running))
+ 		return IRQ_HANDLED;
+ 
+ 	scoped_guard(mutex, &data->lock) {
+@@ -628,6 +688,9 @@ static int as7341_buffer_postenable(struct iio_dev *indio_dev)
+ 		return 0;
+ 
+ 	guard(mutex)(&data->lock);
++	/* the data-ready interrupt and the threshold interrupt are one line */
++	if (data->events_on)
++		return -EBUSY;
+ 	/* APERS = 0: an interrupt at the end of every integration */
+ 	ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, 0);
+ 	if (ret)
+@@ -653,6 +716,132 @@ static int as7341_buffer_predisable(struct iio_dev *indio_dev)
+ 	guard(mutex)(&data->lock);
+ 	data->own_running = false;
+ 	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	if (ret)
++		return ret;
++	ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS,
++				 data->apers);
++	if (ret)
++		return ret;
++	return regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++}
++
++static int as7341_read_event_value(struct iio_dev *indio_dev,
++				   const struct iio_chan_spec *chan,
++				   enum iio_event_type type, enum iio_event_direction dir,
++				   enum iio_event_info info, int *val, int *val2)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	unsigned int atime;
++	__le16 th;
++	u32 period_us;
++	int ret;
++
++	guard(mutex)(&data->lock);
++	switch (info) {
++	case IIO_EV_INFO_VALUE:
++		ret = regmap_bulk_read(data->regmap, dir == IIO_EV_DIR_RISING ?
++				       AS7341_REG_SP_TH_H : AS7341_REG_SP_TH_L, &th, sizeof(th));
++		if (ret)
++			return ret;
++		*val = le16_to_cpu(th);
++		return IIO_VAL_INT;
++	case IIO_EV_INFO_PERIOD:
++		ret = as7341_get_atime(data, &atime);
++		if (ret)
++			return ret;
++		period_us = as7341_apers_count[data->apers] *
++			    as7341_integration_us(atime, AS7341_ASTEP_DEFAULT);
++		*val = period_us / MICRO;
++		*val2 = period_us % MICRO;
++		return IIO_VAL_INT_PLUS_MICRO;
++	default:
++		return -EINVAL;
++	}
++}
++
++static int as7341_write_event_value(struct iio_dev *indio_dev,
++				    const struct iio_chan_spec *chan,
++				    enum iio_event_type type, enum iio_event_direction dir,
++				    enum iio_event_info info, int val, int val2)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	unsigned int atime, i;
++	u64 want_us, t_us;
++	__le16 th;
++	int ret;
++
++	guard(mutex)(&data->lock);
++	switch (info) {
++	case IIO_EV_INFO_VALUE:
++		if (val < 0 || val > U16_MAX)
++			return -EINVAL;
++		th = cpu_to_le16(val);
++		return regmap_bulk_write(data->regmap, dir == IIO_EV_DIR_RISING ?
++					 AS7341_REG_SP_TH_H : AS7341_REG_SP_TH_L, &th, sizeof(th));
++	case IIO_EV_INFO_PERIOD:
++		if (val < 0 || val2 < 0)
++			return -EINVAL;
++		ret = as7341_get_atime(data, &atime);
++		if (ret)
++			return ret;
++		want_us = (u64)val * MICRO + val2;
++		t_us = as7341_integration_us(atime, AS7341_ASTEP_DEFAULT);
++		/* the shortest persistence that covers the requested period */
++		for (i = 1; i < ARRAY_SIZE(as7341_apers_count) - 1; i++)
++			if (as7341_apers_count[i] * t_us >= want_us)
++				break;
++		data->apers = i;
++		return regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, i);
++	default:
++		return -EINVAL;
++	}
++}
++
++static int as7341_read_event_config(struct iio_dev *indio_dev,
++				    const struct iio_chan_spec *chan,
++				    enum iio_event_type type, enum iio_event_direction dir)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++
++	return READ_ONCE(data->events_on);
++}
++
++static int as7341_write_event_config(struct iio_dev *indio_dev,
++				     const struct iio_chan_spec *chan,
++				     enum iio_event_type type, enum iio_event_direction dir,
++				     bool state)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	int ret;
++
++	if (!data->trig)
++		return -EOPNOTSUPP;	/* no interrupt described */
++	guard(mutex)(&data->lock);
++	if (data->own_running)
++		return -EBUSY;
++	if (state == data->events_on)
++		return 0;
++	if (state) {
++		ret = regmap_update_bits(data->regmap, AS7341_REG_CFG12, AS7341_CFG12_SP_TH_CH,
++					 AS7341_TH_ADC);
++		if (ret)
++			return ret;
++		ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS,
++					 data->apers);
++		if (ret)
++			return ret;
++		ret = regmap_set_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++		if (ret)
++			return ret;
++		data->events_on = true;
++		/* Clear is in both phases, so the current phase will do */
++		ret = as7341_start(data, data->phase_valid ? data->phase : AS7341_PHASE_LO);
++		if (ret)
++			data->events_on = false;
++		return ret;
++	}
++	data->events_on = false;
++	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
+ 	if (ret)
+ 		return ret;
+ 	return regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
+@@ -673,6 +862,10 @@ static const struct iio_info as7341_info = {
+ 	.write_raw_get_fmt = as7341_write_raw_get_fmt,
+ 	.read_avail = as7341_read_avail,
+ 	.read_label = as7341_read_label,
++	.read_event_value = as7341_read_event_value,
++	.write_event_value = as7341_write_event_value,
++	.read_event_config = as7341_read_event_config,
++	.write_event_config = as7341_write_event_config,
+ };
+ 
+ /* Register map: bank 1 (0x60 to 0x74) is never used, so it is excluded. */
+@@ -777,8 +970,13 @@ static int as7341_chip_init(struct as7341_data *data)
+ 	ret = regmap_write(data->regmap, AS7341_REG_ASTEP_L + 1, AS7341_ASTEP_DEFAULT >> 8);
+ 	if (ret)
+ 		return ret;
+-	return regmap_write(data->regmap, AS7341_REG_CFG1,
+-			    FIELD_PREP(AS7341_CFG1_AGAIN, AS7341_AGAIN_DEFAULT));
++	ret = regmap_write(data->regmap, AS7341_REG_CFG1,
++			   FIELD_PREP(AS7341_CFG1_AGAIN, AS7341_AGAIN_DEFAULT));
++	if (ret)
++		return ret;
++	data->apers = 2;	/* two integrations out of range */
++	return regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS,
++				  data->apers);
+ }
+ 
+ static int as7341_probe(struct i2c_client *client)

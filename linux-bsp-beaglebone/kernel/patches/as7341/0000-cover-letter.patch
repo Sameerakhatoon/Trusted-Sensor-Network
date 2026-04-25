@@ -1,0 +1,70 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 0/6] iio: light: add support for ams AS7341 spectral sensor
+
+The ams AS7341 is an 11-channel spectral sensor on I2C: eight visible
+channels from 415 nm to 680 nm, clear, near infrared and a flicker
+photodiode, read through six 16-bit ADCs. A switch matrix (SMUX) connects
+photodiodes to ADCs, so a full spectrum needs two integrations with
+different SMUX settings. That makes the buffer, the locking and the ABI
+less obvious than for a plain RGB sensor, which is why this is a new
+driver: as73211.c covers a different (XYZ) part, and no other driver or
+pending series covers an SMUX-based multi-ADC sensor. I checked mainline
+drivers/iio, drivers/hwmon, the bindings and the linux-iio patchwork
+before writing it.
+
+The series:
+  1. dt-bindings for the part
+  2. the driver: regmap, direct reads with the SMUX loaded per phase, and
+     scale and integration time through the gain-time-scale helpers
+  3. a triggered buffer, with the device's own data-ready trigger when an
+     interrupt is described
+  4. threshold events on the Clear channel (used here as an enclosure
+     tamper alarm)
+  5. runtime PM with autosuspend; configuration restored from the cache
+  6. KUnit tests for the conversion helpers (happy to drop this one if
+     the maintainers prefer)
+
+Questions for review:
+
+  - ABI for the eight narrowband channels. IIO has no wavelength
+    modifier, and mapping F1 to F8 onto red, green and blue would be
+    wrong. I used indexed in_intensityN_raw with in_intensityN_label
+    (for example F4_515nm). Would a per-channel wavelength attribute be
+    preferred?
+  - Saturation is logged (rate-limited) and the raw value returned. Is an
+    event or an ext_info attribute the better way to tell user space?
+  - The data-ready trigger and the threshold interrupt share one spectral
+    interrupt, so with the device's own trigger running, enabling events
+    returns -EBUSY (and the reverse). Is that acceptable?
+
+Testing: built with W=1 and checked with checkpatch --strict and
+kernel-doc; dt_binding_check and sparse runs are recorded in the cover
+of the next version. Exercised on QEMU with i2c-stub for the register
+sequences and the ABI, and KUnit under QEMU. Hardware results on a
+BeagleBone Black with the Adafruit breakout will follow before this is
+sent.
+
+Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
+
+Sameerakhatoon (6):
+  dt-bindings: iio: light: add ams AS7341
+  iio: light: add driver for ams AS7341
+  iio: light: as7341: add triggered buffer support
+  iio: light: as7341: add threshold events
+  iio: light: as7341: add runtime PM support
+  iio: light: as7341: add KUnit tests for the helpers
+
+ .../bindings/iio/light/ams,as7341.yaml        |   54 +
+ MAINTAINERS                                   |    7 +
+ drivers/iio/light/Kconfig                     |   24 +
+ drivers/iio/light/Makefile                    |    2 +
+ drivers/iio/light/as7341.c                    | 1157 +++++++++++++++++
+ drivers/iio/light/as7341.h                    |   35 +
+ drivers/iio/light/as7341_kunit.c              |   94 ++
+ 7 files changed, 1373 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
+ create mode 100644 drivers/iio/light/as7341.c
+ create mode 100644 drivers/iio/light/as7341.h
+ create mode 100644 drivers/iio/light/as7341_kunit.c
+

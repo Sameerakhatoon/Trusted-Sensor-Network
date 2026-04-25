@@ -1,0 +1,815 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 2/6] iio: light: add driver for ams AS7341
+
+The AS7341 has eight visible channels from 415 nm to 680 nm, clear and
+near infrared, but only six ADCs. A switch matrix (SMUX) connects
+photodiodes to ADCs, so the driver works in two phases: F1 to F4 with
+clear and NIR, and F5 to F8 with clear and NIR. A direct read loads the
+phase that holds the channel into the SMUX RAM, commits it with the SMUX
+write command, runs one integration and reads the six data words in one
+burst that starts at ASTATUS, which latches them so they come from the
+same integration.
+
+F1 to F8 are indexed intensity channels with labels, because IIO has no
+wavelength modifier and mapping them onto red, green and blue would be
+wrong; clear and NIR use the existing light modifiers.
+
+Gain (0.5x to 512x) and integration time (ATIME with ASTEP fixed at 999,
+2.78 ms steps) are handled with the gain-time-scale helpers, following
+the pattern of bh1745.c. The doubled gain table keeps 0.5x an integer.
+
+Register access goes through regmap with a maple-tree cache. ENABLE is
+volatile because SMUXEN clears itself, the SMUX RAM is write-only and
+volatile, and the FIFO data registers are precious. Bank 1 (0x60 to
+0x74) is never used and is left out of the tables, so the bank bit is
+never touched.
+
+The conversion helpers are visible to KUnit through VISIBLE_IF_KUNIT.
+
+Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ MAINTAINERS                |   1 +
+ drivers/iio/light/Kconfig  |  12 +
+ drivers/iio/light/Makefile |   1 +
+ drivers/iio/light/as7341.c | 680 +++++++++++++++++++++++++++++++++++++
+ drivers/iio/light/as7341.h |  35 ++
+ 5 files changed, 729 insertions(+)
+ create mode 100644 drivers/iio/light/as7341.c
+ create mode 100644 drivers/iio/light/as7341.h
+
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 3e66ab734a0addc41266e4060f51dfab8a4a7ad1..aa5b165ad25e1d7a3aaefc8525a6f874c35ead8f 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -1452,6 +1452,7 @@ M:	Sameera Khatoon <sameerakhatoon05@gmail.com>
+ L:	linux-iio@vger.kernel.org
+ S:	Maintained
+ F:	Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
++F:	drivers/iio/light/as7341*
+ 
+ AMS AS73211 DRIVER
+ M:	Christian Eggers <ceggers@arri.de>
+diff --git a/drivers/iio/light/Kconfig b/drivers/iio/light/Kconfig
+index f23bbce12c72c7333897b5e640cd9e29c3f16b57..a08567cdae4aae6778ffdb27d972465fdce67d03 100644
+--- a/drivers/iio/light/Kconfig
++++ b/drivers/iio/light/Kconfig
+@@ -136,6 +136,18 @@ config APDS9999
+ 	  To compile this driver as a module, choose M here: the
+ 	  module will be called apds9999.
+ 
++config AS7341
++	tristate "ams AS7341 spectral sensor"
++	depends on I2C
++	select REGMAP_I2C
++	select IIO_GTS_HELPER
++	help
++	  Say Y here to build support for the ams AS7341 11-channel
++	  spectral light sensor (eight visible channels, clear and NIR).
++
++	  To compile this driver as a module, choose M here: the module
++	  will be called as7341.
++
+ config AS73211
+ 	tristate "AMS AS73211 XYZ color sensor and AMS AS7331 UV sensor"
+ 	depends on I2C
+diff --git a/drivers/iio/light/Makefile b/drivers/iio/light/Makefile
+index 64e354c49ed8d7f4291b39137ba3a16848ebb70c..da9029fdeca1513c596e29cb65e94e04c6df0843 100644
+--- a/drivers/iio/light/Makefile
++++ b/drivers/iio/light/Makefile
+@@ -15,6 +15,7 @@ obj-$(CONFIG_APDS9300)		+= apds9300.o
+ obj-$(CONFIG_APDS9306)		+= apds9306.o
+ obj-$(CONFIG_APDS9960)		+= apds9960.o
+ obj-$(CONFIG_APDS9999)		+= apds9999.o
++obj-$(CONFIG_AS7341)		+= as7341.o
+ obj-$(CONFIG_AS73211)		+= as73211.o
+ obj-$(CONFIG_BH1745)		+= bh1745.o
+ obj-$(CONFIG_BH1750)		+= bh1750.o
+diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..aa049aaefcdc6003c8a95b7cc799bafa25425870
+--- /dev/null
++++ b/drivers/iio/light/as7341.c
+@@ -0,0 +1,680 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * ams AS7341 11-channel spectral sensor
++ *
++ * Eight visible channels (F1 to F8, 415 nm to 680 nm), clear and near
++ * infrared are read through six ADCs. A switch matrix (SMUX) connects
++ * photodiodes to ADCs, so the driver measures in two phases: F1 to F4 and
++ * F5 to F8, each with clear and NIR.
++ *
++ * Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
++ *
++ * Copyright (C) Sameera Khatoon <sameerakhatoon05@gmail.com>
++ */
++
++#include <linux/array_size.h>
++#include <linux/bitfield.h>
++#include <linux/bits.h>
++#include <linux/cleanup.h>
++#include <linux/delay.h>
++#include <linux/device.h>
++#include <linux/err.h>
++#include <linux/i2c.h>
++#include <linux/iio/iio.h>
++#include <linux/iio/iio-gts-helper.h>
++#include <linux/math64.h>
++#include <linux/mod_devicetable.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/regmap.h>
++#include <linux/regulator/consumer.h>
++#include <linux/types.h>
++#include <linux/units.h>
++
++#include <asm/byteorder.h>
++
++#include "as7341.h"
++
++#define AS7341_REG_SMUX_RAM	0x00	/* 20 bytes, write-only */
++#define AS7341_REG_ENABLE	0x80
++#define AS7341_ENABLE_PON	BIT(0)
++#define AS7341_ENABLE_SP_EN	BIT(1)
++#define AS7341_ENABLE_SMUXEN	BIT(4)
++#define AS7341_REG_ATIME	0x81
++#define AS7341_REG_ID		0x92
++#define AS7341_ID_MASK		GENMASK(7, 2)
++#define AS7341_ID		0x09
++#define AS7341_REG_STATUS	0x93
++#define AS7341_REG_ASTATUS	0x94
++#define AS7341_ASTATUS_ASAT	BIT(7)
++#define AS7341_REG_CH0_DATA_L	0x95
++#define AS7341_REG_STATUS2	0xA3
++#define AS7341_STATUS2_AVALID	BIT(6)
++#define AS7341_STATUS2_ASAT_DIG	BIT(4)
++#define AS7341_STATUS2_ASAT_ANA	BIT(3)
++#define AS7341_REG_CFG0		0xA9
++#define AS7341_REG_CFG1		0xAA
++#define AS7341_CFG1_AGAIN	GENMASK(4, 0)
++#define AS7341_REG_CFG6		0xAF
++#define AS7341_CFG6_SMUX_CMD	GENMASK(4, 3)
++#define AS7341_SMUX_CMD_WRITE	2
++#define AS7341_REG_ASTEP_L	0xCA
++#define AS7341_REG_FDATA_H	0xFF
++
++/* ASTEP = 999 makes one ATIME step 1000 x 2.78 us = 2.78 ms */
++#define AS7341_ASTEP_DEFAULT	999
++#define AS7341_ATIME_DEFAULT	17	/* 18 x 2.78 ms = 50.04 ms */
++#define AS7341_AGAIN_DEFAULT	8	/* 128x */
++
++#define AS7341_SMUX_TIMEOUT_US	(100 * USEC_PER_MSEC)
++
++/*
++ * Gains run from 0.5x to 512x in eleven steps. The GTS helpers need
++ * integers, so every gain is doubled: selector n means a gain of 2^n / 2.
++ */
++static const struct iio_gain_sel_pair as7341_gains[] = {
++	GAIN_SCALE_GAIN(1, 0),		/* 0.5x */
++	GAIN_SCALE_GAIN(2, 1),
++	GAIN_SCALE_GAIN(4, 2),
++	GAIN_SCALE_GAIN(8, 3),
++	GAIN_SCALE_GAIN(16, 4),
++	GAIN_SCALE_GAIN(32, 5),
++	GAIN_SCALE_GAIN(64, 6),
++	GAIN_SCALE_GAIN(128, 7),
++	GAIN_SCALE_GAIN(256, 8),
++	GAIN_SCALE_GAIN(512, 9),
++	GAIN_SCALE_GAIN(1024, 10),	/* 512x */
++};
++
++/*
++ * Integration time is (ATIME + 1) x (ASTEP + 1) x 2.78 us. ASTEP stays at
++ * 999, ATIME is the selector, and the counts grow linearly with ATIME + 1.
++ */
++static const struct iio_itime_sel_mul as7341_itimes[] = {
++	GAIN_SCALE_ITIME_US(400320, 143, 144),
++	GAIN_SCALE_ITIME_US(200160, 71, 72),
++	GAIN_SCALE_ITIME_US(100080, 35, 36),
++	GAIN_SCALE_ITIME_US(50040, 17, 18),
++	GAIN_SCALE_ITIME_US(22240, 7, 8),
++	GAIN_SCALE_ITIME_US(11120, 3, 4),
++	GAIN_SCALE_ITIME_US(5560, 1, 2),
++	GAIN_SCALE_ITIME_US(2780, 0, 1),
++};
++
++/*
++ * SMUX RAM images for the two phases. Values from the ams SMUX
++ * application note; the order of the ADCs they select is the order of the
++ * data registers: F1 F2 F3 F4 Clear NIR, and F5 F6 F7 F8 Clear NIR.
++ */
++static const u8 as7341_smux_lo[AS7341_SMUX_BYTES] = {
++	0x30, 0x01, 0x00, 0x00, 0x00, 0x42, 0x00, 0x00, 0x50, 0x00,
++	0x00, 0x00, 0x20, 0x04, 0x00, 0x30, 0x01, 0x50, 0x00, 0x06,
++};
++
++static const u8 as7341_smux_hi[AS7341_SMUX_BYTES] = {
++	0x00, 0x00, 0x00, 0x40, 0x02, 0x00, 0x10, 0x03, 0x50, 0x10,
++	0x03, 0x00, 0x00, 0x00, 0x24, 0x00, 0x00, 0x50, 0x00, 0x06,
++};
++
++VISIBLE_IF_KUNIT const u8 *as7341_smux_table(enum as7341_phase phase)
++{
++	return phase == AS7341_PHASE_HI ? as7341_smux_hi : as7341_smux_lo;
++}
++EXPORT_SYMBOL_IF_KUNIT(as7341_smux_table);
++
++VISIBLE_IF_KUNIT int as7341_chan_map(unsigned int chan, enum as7341_phase cur,
++				     enum as7341_phase *phase, unsigned int *adc)
++{
++	if (chan < 4) {			/* F1 to F4 */
++		*phase = AS7341_PHASE_LO;
++		*adc = chan;
++	} else if (chan < 8) {		/* F5 to F8 */
++		*phase = AS7341_PHASE_HI;
++		*adc = chan - 4;
++	} else if (chan < AS7341_NUM_CHAN) {
++		/* Clear and NIR are wired in both phases: keep the current one */
++		*phase = cur;
++		*adc = chan - 4;
++	} else {
++		return -EINVAL;
++	}
++	return 0;
++}
++EXPORT_SYMBOL_IF_KUNIT(as7341_chan_map);
++
++/* Integration time in microseconds, rounded down. */
++VISIBLE_IF_KUNIT u32 as7341_integration_us(unsigned int atime, unsigned int astep)
++{
++	return div_u64((u64)(atime + 1) * (astep + 1) * 2780, 1000);
++}
++EXPORT_SYMBOL_IF_KUNIT(as7341_integration_us);
++
++/* Full-scale count: the ADC counts one per step, up to 16 bits. */
++VISIBLE_IF_KUNIT u32 as7341_saturation_count(unsigned int atime, unsigned int astep)
++{
++	u64 steps = (u64)(atime + 1) * (astep + 1);
++
++	return steps > U16_MAX ? U16_MAX : (u32)steps;
++}
++EXPORT_SYMBOL_IF_KUNIT(as7341_saturation_count);
++
++/**
++ * struct as7341_data - driver state
++ * @regmap: register map (8-bit address, 8-bit value)
++ * @dev: parent device, for logging
++ * @lock: serialises SMUX writes, measurements and configuration
++ * @gts: gain-time-scale helper state
++ * @phase: which SMUX phase is configured
++ * @phase_valid: false until the first SMUX write, and after a power cycle
++ */
++struct as7341_data {
++	struct regmap *regmap;
++	struct device *dev;
++	struct mutex lock; /* SMUX, measurements and configuration */
++	struct iio_gts gts;
++	enum as7341_phase phase;
++	bool phase_valid;
++};
++
++#define AS7341_CHAN_COMMON						\
++	.type = IIO_INTENSITY,						\
++	.info_mask_separate = BIT(IIO_CHAN_INFO_RAW),			\
++	.info_mask_shared_by_all = BIT(IIO_CHAN_INFO_SCALE) |		\
++				   BIT(IIO_CHAN_INFO_INT_TIME),		\
++	.info_mask_shared_by_all_available = BIT(IIO_CHAN_INFO_SCALE) |	\
++					     BIT(IIO_CHAN_INFO_INT_TIME), \
++	.scan_type = {							\
++		.sign = 'u',						\
++		.realbits = 16,						\
++		.storagebits = 16,					\
++		.endianness = IIO_LE,					\
++	}
++
++/*
++ * IIO has no wavelength modifier, so F1 to F8 are indexed intensity
++ * channels with labels; mapping them onto red, green and blue would be
++ * wrong. Clear and NIR use the existing light modifiers.
++ */
++static const struct iio_chan_spec as7341_channels[] = {
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 0, .address = 0, .scan_index = 0 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 1, .address = 1, .scan_index = 1 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 2, .address = 2, .scan_index = 2 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 3, .address = 3, .scan_index = 3 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 4, .address = 4, .scan_index = 4 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 5, .address = 5, .scan_index = 5 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 6, .address = 6, .scan_index = 6 },
++	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 7, .address = 7, .scan_index = 7 },
++	{ AS7341_CHAN_COMMON, .modified = 1, .channel2 = IIO_MOD_LIGHT_CLEAR,
++	  .address = 8, .scan_index = 8 },
++	{ AS7341_CHAN_COMMON, .modified = 1, .channel2 = IIO_MOD_LIGHT_IR,
++	  .address = 9, .scan_index = 9 },
++};
++
++static const char * const as7341_labels[AS7341_NUM_CHAN] = {
++	"F1_415nm", "F2_445nm", "F3_480nm", "F4_515nm",
++	"F5_555nm", "F6_590nm", "F7_630nm", "F8_680nm",
++	"Clear", "NIR",
++};
++
++static int as7341_smux_write(struct as7341_data *data, enum as7341_phase phase)
++{
++	unsigned int val;
++	int ret;
++
++	if (data->phase_valid && data->phase == phase)
++		return 0;
++
++	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	if (ret)
++		return ret;
++	ret = regmap_bulk_write(data->regmap, AS7341_REG_SMUX_RAM,
++				as7341_smux_table(phase), AS7341_SMUX_BYTES);
++	if (ret)
++		return ret;
++	ret = regmap_write(data->regmap, AS7341_REG_CFG6,
++			   FIELD_PREP(AS7341_CFG6_SMUX_CMD, AS7341_SMUX_CMD_WRITE));
++	if (ret)
++		return ret;
++	ret = regmap_set_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SMUXEN);
++	if (ret)
++		return ret;
++	/* SMUXEN clears itself once the matrix has been loaded */
++	ret = regmap_read_poll_timeout(data->regmap, AS7341_REG_ENABLE, val,
++				       !(val & AS7341_ENABLE_SMUXEN),
++				       USEC_PER_MSEC, AS7341_SMUX_TIMEOUT_US);
++	if (ret) {
++		data->phase_valid = false;
++		dev_err_ratelimited(data->dev, "SMUX command timed out\n");
++		return ret;
++	}
++	data->phase = phase;
++	data->phase_valid = true;
++	return 0;
++}
++
++static int as7341_get_atime(struct as7341_data *data, unsigned int *atime)
++{
++	return regmap_read(data->regmap, AS7341_REG_ATIME, atime);
++}
++
++/*
++ * Run one integration of the configured phase and read all six ADCs.
++ * ASTATUS is read in the same burst, first: reading it latches the data
++ * registers, so the six words come from one integration.
++ */
++static int as7341_measure(struct as7341_data *data, __le16 out[AS7341_NUM_ADC],
++			  bool *saturated)
++{
++	u8 buf[1 + 2 * AS7341_NUM_ADC];
++	unsigned int atime, status2;
++	u32 timeout_us;
++	int ret;
++
++	ret = as7341_get_atime(data, &atime);
++	if (ret)
++		return ret;
++	timeout_us = 2 * as7341_integration_us(atime, AS7341_ASTEP_DEFAULT) +
++		     20 * USEC_PER_MSEC;
++
++	ret = regmap_set_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	if (ret)
++		return ret;
++	ret = regmap_read_poll_timeout(data->regmap, AS7341_REG_STATUS2, status2,
++				       status2 & AS7341_STATUS2_AVALID,
++				       USEC_PER_MSEC, timeout_us);
++	if (ret) {
++		regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++		return ret == -ETIMEDOUT ? -EIO : ret;
++	}
++	ret = regmap_bulk_read(data->regmap, AS7341_REG_ASTATUS, buf, sizeof(buf));
++	regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	if (ret)
++		return ret;
++	memcpy(out, &buf[1], sizeof(buf) - 1);
++	*saturated = (buf[0] & AS7341_ASTATUS_ASAT) ||
++		     (status2 & (AS7341_STATUS2_ASAT_DIG | AS7341_STATUS2_ASAT_ANA));
++	/* a word at full scale is saturated whatever the flags say */
++	for (unsigned int i = 0; i < AS7341_NUM_ADC; i++)
++		if (le16_to_cpu(out[i]) >= as7341_saturation_count(atime, AS7341_ASTEP_DEFAULT))
++			*saturated = true;
++	if (*saturated)
++		dev_warn_ratelimited(data->dev, "measurement saturated\n");
++	return 0;
++}
++
++static int as7341_read_channel(struct as7341_data *data, unsigned int chan, int *val)
++{
++	__le16 words[AS7341_NUM_ADC];
++	enum as7341_phase phase;
++	unsigned int adc;
++	bool saturated;
++	int ret;
++
++	guard(mutex)(&data->lock);
++	ret = as7341_chan_map(chan, data->phase, &phase, &adc);
++	if (ret)
++		return ret;
++	ret = as7341_smux_write(data, phase);
++	if (ret)
++		return ret;
++	ret = as7341_measure(data, words, &saturated);
++	if (ret)
++		return ret;
++	*val = le16_to_cpu(words[adc]);
++	return IIO_VAL_INT;
++}
++
++static int as7341_get_gain_time(struct as7341_data *data, int *gain, int *time_us)
++{
++	unsigned int cfg1, atime;
++	int ret;
++
++	ret = regmap_read(data->regmap, AS7341_REG_CFG1, &cfg1);
++	if (ret)
++		return ret;
++	ret = as7341_get_atime(data, &atime);
++	if (ret)
++		return ret;
++	*gain = iio_gts_find_gain_by_sel(&data->gts, FIELD_GET(AS7341_CFG1_AGAIN, cfg1));
++	*time_us = iio_gts_find_int_time_by_sel(&data->gts, atime);
++	if (*gain < 0)
++		return *gain;
++	return *time_us < 0 ? *time_us : 0;
++}
++
++static int as7341_read_raw(struct iio_dev *indio_dev,
++			   struct iio_chan_spec const *chan,
++			   int *val, int *val2, long mask)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	int gain, time_us, ret;
++
++	switch (mask) {
++	case IIO_CHAN_INFO_RAW:
++		if (!iio_device_claim_direct(indio_dev))
++			return -EBUSY;
++		ret = as7341_read_channel(data, chan->address, val);
++		iio_device_release_direct(indio_dev);
++		return ret;
++	case IIO_CHAN_INFO_SCALE:
++		scoped_guard(mutex, &data->lock)
++			ret = as7341_get_gain_time(data, &gain, &time_us);
++		if (ret)
++			return ret;
++		ret = iio_gts_get_scale(&data->gts, gain, time_us, val, val2);
++		return ret ? ret : IIO_VAL_INT_PLUS_NANO;
++	case IIO_CHAN_INFO_INT_TIME:
++		scoped_guard(mutex, &data->lock)
++			ret = as7341_get_gain_time(data, &gain, &time_us);
++		if (ret)
++			return ret;
++		*val = 0;
++		*val2 = time_us;
++		return IIO_VAL_INT_PLUS_MICRO;
++	default:
++		return -EINVAL;
++	}
++}
++
++static int as7341_set_scale(struct as7341_data *data, int val, int val2)
++{
++	unsigned int atime;
++	int gain_sel, ret;
++
++	ret = as7341_get_atime(data, &atime);
++	if (ret)
++		return ret;
++	/* keep the integration time; change the gain only */
++	ret = iio_gts_find_gain_sel_for_scale_using_time(&data->gts, atime, val, val2,
++							 &gain_sel);
++	if (ret)
++		return -EINVAL;
++	return regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
++				  FIELD_PREP(AS7341_CFG1_AGAIN, gain_sel));
++}
++
++static int as7341_set_int_time(struct as7341_data *data, int val, int val2)
++{
++	int new_time = val * MICRO + val2;
++	int gain, time_us, new_gain, sel, ret;
++
++	if (!iio_gts_valid_time(&data->gts, new_time))
++		return -EINVAL;
++	ret = as7341_get_gain_time(data, &gain, &time_us);
++	if (ret)
++		return ret;
++	/* keep the scale where a gain allows it, as the GTS helper defines */
++	ret = iio_gts_find_new_gain_by_old_gain_time(&data->gts, gain, time_us,
++						     new_time, &new_gain);
++	if (new_gain < 0)
++		return -EINVAL;
++	if (ret) {
++		bool in_range;
++
++		new_gain = iio_find_closest_gain_low(&data->gts, new_gain, &in_range);
++		if (new_gain < 0)
++			new_gain = iio_gts_get_min_gain(&data->gts);
++	}
++	sel = iio_gts_find_sel_by_gain(&data->gts, new_gain);
++	if (sel < 0)
++		return sel;
++	ret = regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
++				 FIELD_PREP(AS7341_CFG1_AGAIN, sel));
++	if (ret)
++		return ret;
++	sel = iio_gts_find_sel_by_int_time(&data->gts, new_time);
++	if (sel < 0)
++		return sel;
++	return regmap_write(data->regmap, AS7341_REG_ATIME, sel);
++}
++
++static int as7341_write_raw(struct iio_dev *indio_dev,
++			    struct iio_chan_spec const *chan,
++			    int val, int val2, long mask)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	int ret;
++
++	if (!iio_device_claim_direct(indio_dev))
++		return -EBUSY;
++	scoped_guard(mutex, &data->lock) {
++		switch (mask) {
++		case IIO_CHAN_INFO_SCALE:
++			ret = as7341_set_scale(data, val, val2);
++			break;
++		case IIO_CHAN_INFO_INT_TIME:
++			ret = val ? -EINVAL : as7341_set_int_time(data, val, val2);
++			break;
++		default:
++			ret = -EINVAL;
++		}
++	}
++	iio_device_release_direct(indio_dev);
++	return ret;
++}
++
++static int as7341_write_raw_get_fmt(struct iio_dev *indio_dev,
++				    struct iio_chan_spec const *chan, long mask)
++{
++	switch (mask) {
++	case IIO_CHAN_INFO_SCALE:
++		return IIO_VAL_INT_PLUS_NANO;
++	case IIO_CHAN_INFO_INT_TIME:
++		return IIO_VAL_INT_PLUS_MICRO;
++	default:
++		return -EINVAL;
++	}
++}
++
++static int as7341_read_avail(struct iio_dev *indio_dev,
++			     struct iio_chan_spec const *chan,
++			     const int **vals, int *type, int *length, long mask)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++
++	switch (mask) {
++	case IIO_CHAN_INFO_INT_TIME:
++		return iio_gts_avail_times(&data->gts, vals, type, length);
++	case IIO_CHAN_INFO_SCALE:
++		return iio_gts_all_avail_scales(&data->gts, vals, type, length);
++	default:
++		return -EINVAL;
++	}
++}
++
++static int as7341_read_label(struct iio_dev *indio_dev,
++			     struct iio_chan_spec const *chan, char *label)
++{
++	return sysfs_emit(label, "%s\n", as7341_labels[chan->address]);
++}
++
++static const struct iio_info as7341_info = {
++	.read_raw = as7341_read_raw,
++	.write_raw = as7341_write_raw,
++	.write_raw_get_fmt = as7341_write_raw_get_fmt,
++	.read_avail = as7341_read_avail,
++	.read_label = as7341_read_label,
++};
++
++/* Register map: bank 1 (0x60 to 0x74) is never used, so it is excluded. */
++static const struct regmap_range as7341_readable_ranges[] = {
++	regmap_reg_range(AS7341_REG_ENABLE, 0x87),
++	regmap_reg_range(0x90, 0xA0),
++	regmap_reg_range(AS7341_REG_STATUS2, 0xA7),
++	regmap_reg_range(AS7341_REG_CFG0, AS7341_REG_CFG1),
++	regmap_reg_range(0xAC, 0xAC),
++	regmap_reg_range(AS7341_REG_CFG6, AS7341_REG_CFG6),
++	regmap_reg_range(0xB1, 0xB3),
++	regmap_reg_range(0xB5, 0xB5),
++	regmap_reg_range(0xBD, 0xBE),
++	regmap_reg_range(AS7341_REG_ASTEP_L, 0xCB),
++	regmap_reg_range(0xCF, 0xCF),
++	regmap_reg_range(0xD6, 0xD8),
++	regmap_reg_range(0xDA, 0xDB),
++	regmap_reg_range(0xF9, 0xFA),
++	regmap_reg_range(0xFC, AS7341_REG_FDATA_H),
++};
++
++static const struct regmap_range as7341_writeable_ranges[] = {
++	regmap_reg_range(AS7341_REG_SMUX_RAM, AS7341_REG_SMUX_RAM + AS7341_SMUX_BYTES - 1),
++	regmap_reg_range(AS7341_REG_ENABLE, 0x87),
++	regmap_reg_range(AS7341_REG_STATUS, AS7341_REG_STATUS),
++	regmap_reg_range(AS7341_REG_CFG0, AS7341_REG_CFG1),
++	regmap_reg_range(0xAC, 0xAC),
++	regmap_reg_range(AS7341_REG_CFG6, AS7341_REG_CFG6),
++	regmap_reg_range(0xB1, 0xB3),
++	regmap_reg_range(0xB5, 0xB5),
++	regmap_reg_range(0xBD, 0xBE),
++	regmap_reg_range(AS7341_REG_ASTEP_L, 0xCB),
++	regmap_reg_range(0xCF, 0xCF),
++	regmap_reg_range(0xD6, 0xD8),
++	regmap_reg_range(0xDA, 0xDA),
++	regmap_reg_range(0xF9, 0xFA),
++	regmap_reg_range(0xFC, 0xFC),
++};
++
++static const struct regmap_range as7341_volatile_ranges[] = {
++	/* SMUX RAM is write-only and uncached */
++	regmap_reg_range(AS7341_REG_SMUX_RAM, AS7341_REG_SMUX_RAM + AS7341_SMUX_BYTES - 1),
++	/* ENABLE: SMUXEN clears itself, never cache it */
++	regmap_reg_range(AS7341_REG_ENABLE, AS7341_REG_ENABLE),
++	regmap_reg_range(AS7341_REG_STATUS, 0xA0),
++	regmap_reg_range(AS7341_REG_STATUS2, 0xA7),
++	regmap_reg_range(AS7341_REG_CFG6, AS7341_REG_CFG6),
++	regmap_reg_range(0xDB, 0xDB),
++	regmap_reg_range(0xFA, 0xFA),
++	regmap_reg_range(0xFD, AS7341_REG_FDATA_H),
++};
++
++static const struct regmap_range as7341_precious_ranges[] = {
++	/* FIFO data pops on read */
++	regmap_reg_range(0xFE, AS7341_REG_FDATA_H),
++};
++
++static const struct regmap_access_table as7341_readable_table = {
++	.yes_ranges = as7341_readable_ranges,
++	.n_yes_ranges = ARRAY_SIZE(as7341_readable_ranges),
++};
++
++static const struct regmap_access_table as7341_writeable_table = {
++	.yes_ranges = as7341_writeable_ranges,
++	.n_yes_ranges = ARRAY_SIZE(as7341_writeable_ranges),
++};
++
++static const struct regmap_access_table as7341_volatile_table = {
++	.yes_ranges = as7341_volatile_ranges,
++	.n_yes_ranges = ARRAY_SIZE(as7341_volatile_ranges),
++};
++
++static const struct regmap_access_table as7341_precious_table = {
++	.yes_ranges = as7341_precious_ranges,
++	.n_yes_ranges = ARRAY_SIZE(as7341_precious_ranges),
++};
++
++static const struct regmap_config as7341_regmap_config = {
++	.reg_bits = 8,
++	.val_bits = 8,
++	.max_register = AS7341_REG_FDATA_H,
++	.cache_type = REGCACHE_MAPLE,
++	.rd_table = &as7341_readable_table,
++	.wr_table = &as7341_writeable_table,
++	.volatile_table = &as7341_volatile_table,
++	.precious_table = &as7341_precious_table,
++};
++
++static int as7341_chip_init(struct as7341_data *data)
++{
++	int ret;
++
++	ret = regmap_write(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_PON);
++	if (ret)
++		return ret;
++	ret = regmap_write(data->regmap, AS7341_REG_ATIME, AS7341_ATIME_DEFAULT);
++	if (ret)
++		return ret;
++	ret = regmap_write(data->regmap, AS7341_REG_ASTEP_L, AS7341_ASTEP_DEFAULT & 0xff);
++	if (ret)
++		return ret;
++	ret = regmap_write(data->regmap, AS7341_REG_ASTEP_L + 1, AS7341_ASTEP_DEFAULT >> 8);
++	if (ret)
++		return ret;
++	return regmap_write(data->regmap, AS7341_REG_CFG1,
++			    FIELD_PREP(AS7341_CFG1_AGAIN, AS7341_AGAIN_DEFAULT));
++}
++
++static int as7341_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct as7341_data *data;
++	struct iio_dev *indio_dev;
++	unsigned int id;
++	int ret;
++
++	indio_dev = devm_iio_device_alloc(dev, sizeof(*data));
++	if (!indio_dev)
++		return -ENOMEM;
++	data = iio_priv(indio_dev);
++	data->dev = dev;
++
++	ret = devm_mutex_init(dev, &data->lock);
++	if (ret)
++		return ret;
++
++	ret = devm_regulator_get_enable(dev, "vdd");
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to enable vdd supply\n");
++
++	data->regmap = devm_regmap_init_i2c(client, &as7341_regmap_config);
++	if (IS_ERR(data->regmap))
++		return dev_err_probe(dev, PTR_ERR(data->regmap), "regmap init failed\n");
++
++	ret = regmap_read(data->regmap, AS7341_REG_ID, &id);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to read ID\n");
++	if (FIELD_GET(AS7341_ID_MASK, id) != AS7341_ID)
++		return dev_err_probe(dev, -ENODEV, "unexpected ID 0x%02x\n", id);
++
++	ret = devm_iio_init_iio_gts(dev, 1, 0, as7341_gains, ARRAY_SIZE(as7341_gains),
++				    as7341_itimes, ARRAY_SIZE(as7341_itimes), &data->gts);
++	if (ret)
++		return dev_err_probe(dev, ret, "GTS init failed\n");
++
++	ret = as7341_chip_init(data);
++	if (ret)
++		return dev_err_probe(dev, ret, "failed to configure the device\n");
++
++	indio_dev->name = "as7341";
++	indio_dev->info = &as7341_info;
++	indio_dev->modes = INDIO_DIRECT_MODE;
++	indio_dev->channels = as7341_channels;
++	indio_dev->num_channels = ARRAY_SIZE(as7341_channels);
++
++	return devm_iio_device_register(dev, indio_dev);
++}
++
++static const struct of_device_id as7341_of_match[] = {
++	{ .compatible = "ams,as7341" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, as7341_of_match);
++
++static const struct i2c_device_id as7341_id[] = {
++	{ "as7341" },
++	{ }
++};
++MODULE_DEVICE_TABLE(i2c, as7341_id);
++
++static struct i2c_driver as7341_driver = {
++	.driver = {
++		.name = "as7341",
++		.of_match_table = as7341_of_match,
++	},
++	.probe = as7341_probe,
++	.id_table = as7341_id,
++};
++module_i2c_driver(as7341_driver);
++
++MODULE_AUTHOR("Sameera Khatoon <sameerakhatoon05@gmail.com>");
++MODULE_DESCRIPTION("ams AS7341 spectral sensor driver");
++MODULE_LICENSE("GPL");
++MODULE_IMPORT_NS("IIO_GTS_HELPER");
+diff --git a/drivers/iio/light/as7341.h b/drivers/iio/light/as7341.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..4bf9e5ba00398b2add9cae01b11fdaddc7bd0f9c
+--- /dev/null
++++ b/drivers/iio/light/as7341.h
+@@ -0,0 +1,35 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++/*
++ * ams AS7341 spectral sensor: helpers shared with the KUnit tests.
++ *
++ * Copyright (C) Sameera Khatoon <sameerakhatoon05@gmail.com>
++ */
++#ifndef _AS7341_H_
++#define _AS7341_H_
++
++#include <linux/types.h>
++#include <kunit/visibility.h>
++
++#define AS7341_NUM_ADC		6
++#define AS7341_NUM_CHAN		10	/* F1-F8, Clear, NIR */
++#define AS7341_SMUX_BYTES	20
++
++/**
++ * enum as7341_phase - SMUX configuration
++ * @AS7341_PHASE_LO: F1 to F4, Clear and NIR on ADC0 to ADC5
++ * @AS7341_PHASE_HI: F5 to F8, Clear and NIR on ADC0 to ADC5
++ */
++enum as7341_phase {
++	AS7341_PHASE_LO,
++	AS7341_PHASE_HI,
++};
++
++#if IS_ENABLED(CONFIG_KUNIT)
++const u8 *as7341_smux_table(enum as7341_phase phase);
++int as7341_chan_map(unsigned int chan, enum as7341_phase cur,
++		    enum as7341_phase *phase, unsigned int *adc);
++u32 as7341_integration_us(unsigned int atime, unsigned int astep);
++u32 as7341_saturation_count(unsigned int atime, unsigned int astep);
++#endif
++
++#endif /* _AS7341_H_ */

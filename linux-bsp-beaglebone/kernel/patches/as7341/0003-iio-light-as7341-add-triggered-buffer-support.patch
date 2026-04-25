@@ -1,0 +1,317 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 3/6] iio: light: as7341: add triggered buffer support
+
+Spectral logging wants all ten channels taken close together with one
+timestamp, continuously, without ten sysfs reads per sample that each pay
+for an SMUX reload. Add a triggered buffer whose scans always hold every
+channel plus the timestamp.
+
+When an interrupt is described, the device provides its own data-ready
+trigger. With APERS = 0 the spectral interrupt fires at the end of every
+integration: the IRQ thread stores phase LO, loads phase HI and restarts;
+after phase HI the scan is complete, the trigger fires and phase LO starts
+again. Clear and NIR come from the phase HI integration. INT is open drain
+and level triggered, so the thread clears the status before returning
+(IRQF_ONESHOT keeps the line masked until then).
+
+Any other trigger works too: the trigger handler then measures both
+phases itself, which caps the rate at 1 / (2 x integration time + SMUX
+overhead).
+
+Direct reads already claim direct mode, so they return -EBUSY while the
+buffer runs.
+
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ drivers/iio/light/Kconfig  |   2 +
+ drivers/iio/light/as7341.c | 204 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 206 insertions(+)
+
+diff --git a/drivers/iio/light/Kconfig b/drivers/iio/light/Kconfig
+index a08567cdae4aae6778ffdb27d972465fdce67d03..d92bafb78f089ef046b5acc1c518f292f4035e79 100644
+--- a/drivers/iio/light/Kconfig
++++ b/drivers/iio/light/Kconfig
+@@ -141,6 +141,8 @@ config AS7341
+ 	depends on I2C
+ 	select REGMAP_I2C
+ 	select IIO_GTS_HELPER
++	select IIO_BUFFER
++	select IIO_TRIGGERED_BUFFER
+ 	help
+ 	  Say Y here to build support for the ams AS7341 11-channel
+ 	  spectral light sensor (eight visible channels, clear and NIR).
+diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
+index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd410fe372f7 100644
+--- a/drivers/iio/light/as7341.c
++++ b/drivers/iio/light/as7341.c
+@@ -20,8 +20,13 @@
+ #include <linux/device.h>
+ #include <linux/err.h>
+ #include <linux/i2c.h>
++#include <linux/interrupt.h>
++#include <linux/iio/buffer.h>
+ #include <linux/iio/iio.h>
+ #include <linux/iio/iio-gts-helper.h>
++#include <linux/iio/trigger.h>
++#include <linux/iio/trigger_consumer.h>
++#include <linux/iio/triggered_buffer.h>
+ #include <linux/math64.h>
+ #include <linux/mod_devicetable.h>
+ #include <linux/module.h>
+@@ -45,6 +50,7 @@
+ #define AS7341_ID_MASK		GENMASK(7, 2)
+ #define AS7341_ID		0x09
+ #define AS7341_REG_STATUS	0x93
++#define AS7341_STATUS_AINT	BIT(3)
+ #define AS7341_REG_ASTATUS	0x94
+ #define AS7341_ASTATUS_ASAT	BIT(7)
+ #define AS7341_REG_CH0_DATA_L	0x95
+@@ -58,7 +64,11 @@
+ #define AS7341_REG_CFG6		0xAF
+ #define AS7341_CFG6_SMUX_CMD	GENMASK(4, 3)
+ #define AS7341_SMUX_CMD_WRITE	2
++#define AS7341_REG_PERS		0xBD
++#define AS7341_PERS_APERS	GENMASK(3, 0)
+ #define AS7341_REG_ASTEP_L	0xCA
++#define AS7341_REG_INTENAB	0xF9
++#define AS7341_INTENAB_SP_IEN	BIT(3)
+ #define AS7341_REG_FDATA_H	0xFF
+ 
+ /* ASTEP = 999 makes one ATIME step 1000 x 2.78 us = 2.78 ms */
+@@ -166,6 +176,9 @@ EXPORT_SYMBOL_IF_KUNIT(as7341_saturation_count);
+  * @gts: gain-time-scale helper state
+  * @phase: which SMUX phase is configured
+  * @phase_valid: false until the first SMUX write, and after a power cycle
++ * @trig: data-ready trigger, NULL when no interrupt is described
++ * @own_running: the buffer runs on @trig and the IRQ thread drives phases
++ * @scan: one full scan, filled across both phases, plus its timestamp
+  */
+ struct as7341_data {
+ 	struct regmap *regmap;
+@@ -174,6 +187,12 @@ struct as7341_data {
+ 	struct iio_gts gts;
+ 	enum as7341_phase phase;
+ 	bool phase_valid;
++	struct iio_trigger *trig;
++	bool own_running;
++	struct {
++		__le16 chan[AS7341_NUM_CHAN];
++		aligned_s64 timestamp;
++	} scan;
+ };
+ 
+ #define AS7341_CHAN_COMMON						\
+@@ -208,6 +227,13 @@ static const struct iio_chan_spec as7341_channels[] = {
+ 	  .address = 8, .scan_index = 8 },
+ 	{ AS7341_CHAN_COMMON, .modified = 1, .channel2 = IIO_MOD_LIGHT_IR,
+ 	  .address = 9, .scan_index = 9 },
++	IIO_CHAN_SOFT_TIMESTAMP(AS7341_NUM_CHAN),
++};
++
++/* Both phases are always measured: a scan holds every channel. */
++static const unsigned long as7341_scan_masks[] = {
++	GENMASK(AS7341_NUM_CHAN - 1, 0),
++	0
+ };
+ 
+ static const char * const as7341_labels[AS7341_NUM_CHAN] = {
+@@ -302,6 +328,29 @@ static int as7341_measure(struct as7341_data *data, __le16 out[AS7341_NUM_ADC],
+ 	return 0;
+ }
+ 
++/* Copy one phase's six words to their places in the scan. */
++static void as7341_scan_store(struct as7341_data *data, enum as7341_phase phase,
++			      const __le16 words[AS7341_NUM_ADC])
++{
++	unsigned int first = phase == AS7341_PHASE_LO ? 0 : 4;
++
++	memcpy(&data->scan.chan[first], words, 4 * sizeof(words[0]));
++	/* Clear and NIR: the phase HI integration, the later of the two */
++	if (phase == AS7341_PHASE_HI) {
++		data->scan.chan[8] = words[4];
++		data->scan.chan[9] = words[5];
++	}
++}
++
++static int as7341_start(struct as7341_data *data, enum as7341_phase phase)
++{
++	int ret = as7341_smux_write(data, phase);
++
++	if (ret)
++		return ret;
++	return regmap_set_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++}
++
+ static int as7341_read_channel(struct as7341_data *data, unsigned int chan, int *val)
+ {
+ 	__le16 words[AS7341_NUM_ADC];
+@@ -488,6 +537,136 @@ static int as7341_read_label(struct iio_dev *indio_dev,
+ 	return sysfs_emit(label, "%s\n", as7341_labels[chan->address]);
+ }
+ 
++/*
++ * Trigger handler. With the device's own trigger the IRQ thread has already
++ * filled both halves of the scan; with any other trigger (hrtimer, sysfs)
++ * both phases are measured here, so the highest rate is then
++ * 1 / (2 x integration time + SMUX overhead).
++ */
++static irqreturn_t as7341_trigger_handler(int irq, void *p)
++{
++	struct iio_poll_func *pf = p;
++	struct iio_dev *indio_dev = pf->indio_dev;
++	struct as7341_data *data = iio_priv(indio_dev);
++	__le16 words[AS7341_NUM_ADC];
++	bool own = iio_trigger_using_own(indio_dev);
++	s64 ts = own ? iio_get_time_ns(indio_dev) : pf->timestamp;
++	bool saturated;
++	int ret;
++
++	if (!own) {
++		guard(mutex)(&data->lock);
++		ret = as7341_smux_write(data, AS7341_PHASE_LO);
++		if (!ret)
++			ret = as7341_measure(data, words, &saturated);
++		if (ret)
++			goto done;
++		as7341_scan_store(data, AS7341_PHASE_LO, words);
++		ret = as7341_smux_write(data, AS7341_PHASE_HI);
++		if (!ret)
++			ret = as7341_measure(data, words, &saturated);
++		if (ret)
++			goto done;
++		as7341_scan_store(data, AS7341_PHASE_HI, words);
++	}
++	iio_push_to_buffers_with_ts(indio_dev, &data->scan, sizeof(data->scan), ts);
++done:
++	iio_trigger_notify_done(indio_dev->trig);
++	return IRQ_HANDLED;
++}
++
++/*
++ * Data-ready interrupt in buffered mode. With APERS = 0 the device raises
++ * its spectral interrupt at the end of every integration. After phase LO
++ * the thread loads phase HI and restarts; after phase HI the scan is
++ * complete, the trigger fires and phase LO starts again. INT is open drain
++ * and level triggered, so the status is cleared before returning.
++ */
++static irqreturn_t as7341_irq_thread(int irq, void *priv)
++{
++	struct iio_dev *indio_dev = priv;
++	struct as7341_data *data = iio_priv(indio_dev);
++	u8 buf[1 + 2 * AS7341_NUM_ADC];
++	enum as7341_phase done_phase;
++	unsigned int status;
++	int ret;
++
++	ret = regmap_read(data->regmap, AS7341_REG_STATUS, &status);
++	if (ret || !status)
++		return IRQ_NONE;
++	regmap_write(data->regmap, AS7341_REG_STATUS, status);	/* write 1 to clear */
++
++	if (!(status & AS7341_STATUS_AINT) || !READ_ONCE(data->own_running))
++		return IRQ_HANDLED;
++
++	scoped_guard(mutex, &data->lock) {
++		if (!data->own_running)
++			return IRQ_HANDLED;
++		ret = regmap_bulk_read(data->regmap, AS7341_REG_ASTATUS, buf, sizeof(buf));
++		if (ret)
++			return IRQ_HANDLED;
++		done_phase = data->phase;
++		as7341_scan_store(data, done_phase, (const __le16 *)&buf[1]);
++		if (done_phase == AS7341_PHASE_LO) {
++			as7341_start(data, AS7341_PHASE_HI);
++			return IRQ_HANDLED;
++		}
++	}
++	iio_trigger_poll_nested(data->trig);
++	scoped_guard(mutex, &data->lock)
++		if (data->own_running)
++			as7341_start(data, AS7341_PHASE_LO);
++	return IRQ_HANDLED;
++}
++
++static int as7341_buffer_postenable(struct iio_dev *indio_dev)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	int ret;
++
++	if (!iio_trigger_using_own(indio_dev))
++		return 0;
++
++	guard(mutex)(&data->lock);
++	/* APERS = 0: an interrupt at the end of every integration */
++	ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, 0);
++	if (ret)
++		return ret;
++	ret = regmap_set_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++	if (ret)
++		return ret;
++	data->own_running = true;
++	ret = as7341_start(data, AS7341_PHASE_LO);
++	if (ret)
++		data->own_running = false;
++	return ret;
++}
++
++static int as7341_buffer_predisable(struct iio_dev *indio_dev)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++	int ret;
++
++	if (!iio_trigger_using_own(indio_dev))
++		return 0;
++
++	guard(mutex)(&data->lock);
++	data->own_running = false;
++	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
++	if (ret)
++		return ret;
++	return regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++}
++
++static const struct iio_buffer_setup_ops as7341_buffer_ops = {
++	.postenable = as7341_buffer_postenable,
++	.predisable = as7341_buffer_predisable,
++};
++
++static const struct iio_trigger_ops as7341_trigger_ops = {
++	.validate_device = iio_trigger_validate_own_device,
++};
++
+ static const struct iio_info as7341_info = {
+ 	.read_raw = as7341_read_raw,
+ 	.write_raw = as7341_write_raw,
+@@ -648,6 +827,31 @@ static int as7341_probe(struct i2c_client *client)
+ 	indio_dev->modes = INDIO_DIRECT_MODE;
+ 	indio_dev->channels = as7341_channels;
+ 	indio_dev->num_channels = ARRAY_SIZE(as7341_channels);
++	indio_dev->available_scan_masks = as7341_scan_masks;
++
++	ret = devm_iio_triggered_buffer_setup(dev, indio_dev, iio_pollfunc_store_time,
++					      as7341_trigger_handler, &as7341_buffer_ops);
++	if (ret)
++		return dev_err_probe(dev, ret, "triggered buffer setup failed\n");
++
++	if (client->irq > 0) {
++		data->trig = devm_iio_trigger_alloc(dev, "%s-dev%d", indio_dev->name,
++						    iio_device_id(indio_dev));
++		if (!data->trig)
++			return -ENOMEM;
++		data->trig->ops = &as7341_trigger_ops;
++		iio_trigger_set_drvdata(data->trig, indio_dev);
++		ret = devm_iio_trigger_register(dev, data->trig);
++		if (ret)
++			return dev_err_probe(dev, ret, "trigger registration failed\n");
++		indio_dev->trig = iio_trigger_get(data->trig);
++
++		/* INT is open drain and level triggered (see the binding) */
++		ret = devm_request_threaded_irq(dev, client->irq, NULL, as7341_irq_thread,
++						IRQF_ONESHOT, dev_name(dev), indio_dev);
++		if (ret)
++			return dev_err_probe(dev, ret, "failed to request irq\n");
++	}
+ 
+ 	return devm_iio_device_register(dev, indio_dev);
+ }
