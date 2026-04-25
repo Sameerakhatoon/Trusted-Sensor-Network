@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Started by udev on a long press of the status button (KUI-ST-08,
+# T-HIL-26): blink fast and log, so an operator on site gets a visible,
+# recorded acknowledgement. A field recovery action would go here.
+[Unit]
+Description=Gateway long-press recovery action
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo fast > /sys/class/misc/gw-status/pattern; logger -t gw-recovery "long press: recovery requested"'

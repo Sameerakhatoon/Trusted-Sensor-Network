@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# /dev/gw-status for the gwadmin group, and the long-press recovery hook
+# (KUI-ST-08): the driver sends KOBJ_CHANGE with GW_BUTTON=long.
+KERNEL=="gw-status", SUBSYSTEM=="misc", GROUP="gwadmin", MODE="0660"
+ACTION=="change", SUBSYSTEM=="misc", KERNEL=="gw-status", ENV{GW_BUTTON}=="long", \
+	TAG+="systemd", ENV{SYSTEMD_WANTS}+="gw-recovery.service"
