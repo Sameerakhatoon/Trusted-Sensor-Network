@@ -1,0 +1,29 @@
+# RAUC system configuration (OTA-AB-01, OTA-AB-02, OTA-AB-08).
+# @COMPATIBLE@ is replaced by post-build.sh: gateway-bbb or gateway-qemu.
+[system]
+compatible=@COMPATIBLE@
+bootloader=custom
+bundle-formats=-plain
+# data-directory implies the central status file /data/rauc/central.raucs;
+# RAUC 1.15 refuses it combined with statusfile=per-slot
+data-directory=/data/rauc
+
+[handlers]
+bootloader-custom-backend=/usr/lib/rauc/uboot-backend.sh
+pre-install=/usr/lib/rauc/check-version.sh
+
+[keyring]
+path=/etc/rauc/keyring.pem
+check-crl=false
+
+# The SD card is MBR partitioned, so there are no part labels; the device
+# nodes are stable because both boards boot from mmcblk0.
+[slot.rootfs.0]
+device=/dev/mmcblk0p2
+type=ext4
+bootname=A
+
+[slot.rootfs.1]
+device=/dev/mmcblk0p3
+type=ext4
+bootname=B

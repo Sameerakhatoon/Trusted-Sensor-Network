@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Configure the AS7341 triggered buffer as root, so gatewayd can stay
+# sandboxed with a read-only /sys (GW-SYS-02, GW-TEL-07): enable every
+# scan element, select the device's own data-ready trigger when it has
+# one (an INT line in the devicetree), else an hrtimer trigger at 10 Hz.
+set -eu
+name=${1:-as7341}
+for d in /sys/bus/iio/devices/iio:device*; do
+	[ "$(cat "$d/name" 2>/dev/null)" = "$name" ] || continue
+	echo 0 >"$d/buffer/enable" 2>/dev/null || true
+	for e in "$d"/scan_elements/*_en; do echo 1 >"$e"; done
+	trig=""
+	for t in /sys/bus/iio/devices/trigger*; do
+		case "$(cat "$t/name" 2>/dev/null)" in "$name"-*) trig=$(cat "$t/name") ;; esac
+	done
+	if [ -z "$trig" ]; then
+		mkdir -p /sys/kernel/config/iio/triggers/hrtimer/gw-10hz 2>/dev/null || true
+		for t in /sys/bus/iio/devices/trigger*; do
+			if [ "$(cat "$t/name" 2>/dev/null)" = gw-10hz ]; then
+				echo 10 >"$t/sampling_frequency"
+				trig=gw-10hz
+			fi
+		done
+	fi
+	[ -n "$trig" ] && echo "$trig" >"$d/trigger/current_trigger"
+	echo 64 >"$d/buffer/length"
+	echo 1 >"$d/buffer/enable"
+	echo "gw-iio-setup: $d buffer on, trigger ${trig:-none}"
+	exit 0
+done
+echo "gw-iio-setup: no $name device" >&2
+exit 0

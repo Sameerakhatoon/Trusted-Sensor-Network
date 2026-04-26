@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Bring a CAN interface up with the gateway's bit timing (CAN-LNK-01).
+# 500 kbit/s with an 87.5 % sample point: from the BBB's 24 MHz DCAN clock
+# that is BRP 3, 16 tq (1 + 13 + 2); the kernel's calculator picks it and
+# `ip -details link show` reports what it chose (CAN-LNK-02). Interfaces
+# without bit timing (vcan, and QEMU's emulated controllers ignore it)
+# only need to be set up.
+set -eu
+dev=${1:-can0}
+for i in $(seq 1 50); do
+	ip link show "$dev" >/dev/null 2>&1 && break
+	sleep 0.2
+done
+ip link set "$dev" down 2>/dev/null || true
+if ip -details link show "$dev" | grep -q "link/can"; then
+	ip link set "$dev" type can bitrate 500000 sample-point 0.875 restart-ms 100 \
+		berr-reporting on 2>/dev/null ||
+		ip link set "$dev" type can bitrate 500000 restart-ms 100
+fi
+ip link set "$dev" txqueuelen 128
+ip link set "$dev" up
+ip -details -statistics link show "$dev"

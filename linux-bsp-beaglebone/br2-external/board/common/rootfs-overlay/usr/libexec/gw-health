@@ -1,0 +1,75 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Decide whether a trial boot is healthy (OTA-AB-05, OTA-AB-06).
+#
+# Only a trial boot (upgrade_available=1) is judged: healthy runs
+# "rauc status mark-good", unhealthy exits non-zero so systemd reboots
+# (FailureAction=reboot) and U-Boot's boot counter decides. A normal boot
+# of a good slot exits 0 at once: it never writes the environment (ADR-04),
+# and an unplugged sensor or CAN bus on a good slot cannot cause a reboot
+# loop, because uncounted reboots would never end in a rollback.
+#
+# Checks, all within --timeout seconds of starting:
+#   - gatewayd answers on its control socket and reports ready
+#   - can0 is up and ERROR-ACTIVE (skipped for interfaces without state)
+#   - the AS7341 IIO device exists (unless REQUIRE_IIO=0 in health.conf)
+#   - /data is mounted read-write
+#   - the MQTT session is up, if the uplink is enabled
+#   - a debug image is never marked good while the production keyring is
+#     installed (spec 6.12)
+set -u
+
+timeout=120
+[ "${1:-}" = --timeout ] && timeout=${2:-120}
+FW_PRINTENV=${FW_PRINTENV:-fw_printenv}
+if [ "$($FW_PRINTENV -n upgrade_available 2>/dev/null)" != 1 ]; then
+	echo "gw-health: not a trial boot, nothing to decide"
+	exit 0
+fi
+REQUIRE_IIO=1
+REQUIRE_MQTT=auto
+CAN_IF=can0
+[ -f /etc/gatewayd/health.conf ] && . /etc/gatewayd/health.conf
+
+log() { echo "gw-health: $*"; }
+
+if [ -e /etc/gateway-debug-image ] && [ -e /etc/rauc/keyring-production ]; then
+	log "debug image with the production keyring: refusing to mark it good"
+	exit 1
+fi
+
+deadline=$(( $(cut -d. -f1 /proc/uptime) + timeout ))
+while :; do
+	ok=1
+	why=""
+	status=$(gwctl status 2>/dev/null) || { ok=0; why="gatewayd not answering"; }
+	if [ $ok = 1 ]; then
+		if ip -details link show "$CAN_IF" 2>/dev/null | grep -q "can state"; then
+			ip -details link show "$CAN_IF" | grep -q "state ERROR-ACTIVE" ||
+				{ ok=0; why="$CAN_IF not ERROR-ACTIVE"; }
+		fi
+		ip link show "$CAN_IF" 2>/dev/null | grep -q "state UP\|,UP" ||
+			{ ok=0; why="$CAN_IF not up"; }
+	fi
+	if [ $ok = 1 ] && [ "$REQUIRE_IIO" = 1 ]; then
+		grep -qx as7341 /sys/bus/iio/devices/*/name 2>/dev/null ||
+			{ ok=0; why="AS7341 IIO device missing"; }
+	fi
+	if [ $ok = 1 ]; then
+		findmnt -n -o OPTIONS /data 2>/dev/null | grep -q '^rw' ||
+			{ ok=0; why="/data not mounted read-write"; }
+	fi
+	if [ $ok = 1 ] && echo "$status" | grep -q '"mqtt":"down"'; then
+		[ "$REQUIRE_MQTT" = no ] || { ok=0; why="MQTT session not established"; }
+	fi
+	if [ $ok = 1 ]; then
+		log "healthy: $status"
+		exec rauc status mark-good
+	fi
+	if [ "$(cut -d. -f1 /proc/uptime)" -ge "$deadline" ]; then
+		log "unhealthy after ${timeout}s: $why"
+		exit 1
+	fi
+	sleep 2
+done
