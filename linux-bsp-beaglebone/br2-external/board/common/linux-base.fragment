@@ -1,0 +1,65 @@
+# Kernel options shared by every gateway image, on top of
+# omap2plus_defconfig (BSP-BR-02, BSP-BR-08). Board fragments add only
+# what the board's own hardware needs.
+
+# SocketCAN, ISO-TP and the virtual CAN driver used by the tests
+CONFIG_CAN=y
+CONFIG_CAN_RAW=y
+CONFIG_CAN_BCM=m
+CONFIG_CAN_GW=m
+CONFIG_CAN_ISOTP=m
+CONFIG_CAN_VCAN=m
+CONFIG_CAN_DEV=m
+CONFIG_CAN_NETLINK=y
+CONFIG_CAN_CALC_BITTIMING=y
+
+# IIO core, buffers and software triggers for the AS7341 driver
+CONFIG_IIO=y
+CONFIG_IIO_BUFFER=y
+CONFIG_IIO_KFIFO_BUF=m
+CONFIG_IIO_TRIGGERED_BUFFER=m
+CONFIG_IIO_TRIGGER=y
+CONFIG_IIO_CONFIGFS=m
+CONFIG_IIO_SW_TRIGGER=m
+CONFIG_IIO_HRTIMER_TRIGGER=m
+CONFIG_IIO_SYSFS_TRIGGER=m
+CONFIG_IIO_GTS_HELPER=m
+CONFIG_AS7341=m
+CONFIG_REGMAP_I2C=y
+CONFIG_I2C_CHARDEV=y
+# i2c-stub stands in for the sensor in QEMU tests; harmless on the board
+CONFIG_I2C_STUB=m
+
+# Status driver support
+CONFIG_GPIOLIB=y
+CONFIG_GPIO_CDEV=y
+
+# Watchdog owned by systemd (RuntimeWatchdogSec)
+CONFIG_WATCHDOG=y
+CONFIG_WATCHDOG_NOWAYOUT=y
+CONFIG_WATCHDOG_SYSFS=y
+
+# RAUC verity bundles and the read-only root
+CONFIG_BLK_DEV_LOOP=y
+CONFIG_MD=y
+CONFIG_BLK_DEV_DM=y
+CONFIG_DM_VERITY=y
+CONFIG_SQUASHFS=y
+CONFIG_SQUASHFS_XZ=y
+CONFIG_SQUASHFS_ZSTD=y
+CONFIG_EXT4_FS=y
+CONFIG_VFAT_FS=y
+
+# Devicetree overlays applied by U-Boot from the FIT
+CONFIG_OF_OVERLAY=y
+
+# Timing and preemption baseline (RT-LAT-01 records what this produces)
+CONFIG_HZ_1000=y
+CONFIG_HIGH_RES_TIMERS=y
+
+# KUnit, for the AS7341 helper suite
+CONFIG_KUNIT=m
+
+# Tracing support used by the measurement tools (cheap when idle)
+CONFIG_FTRACE=y
+CONFIG_DEBUG_FS=y

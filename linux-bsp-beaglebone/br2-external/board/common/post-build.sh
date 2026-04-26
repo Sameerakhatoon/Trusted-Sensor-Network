@@ -1,0 +1,101 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+#
+# Buildroot post-build script, shared by every board (BSP-BR-03).
+#   $1      target directory
+#   $2      board: bbb or qemu (BR2_ROOTFS_POST_SCRIPT_ARGS)
+# Environment from Buildroot: BINARIES_DIR, BUILD_DIR, HOST_DIR, BR2_CONFIG,
+# BR2_EXTERNAL_GATEWAY_PATH. Keys come from the environment (BSP-BR-07):
+#   GW_FIT_KEY_DIR, GW_FIT_KEY_NAME   FIT signing key (required)
+#   GW_RAUC_KEYRING                   RAUC CA keyring (required)
+# tools/br-make.sh sets them from ~/.gw-keys; a missing key fails the build.
+set -eu
+
+target=$1
+board=$2
+ext=$BR2_EXTERNAL_GATEWAY_PATH
+common=$ext/board/common
+bdir=$ext/board/$board
+
+die() { echo "post-build: $*" >&2; exit 1; }
+cfg() { grep -q "^$1=y" "$BR2_CONFIG"; }
+
+# 1. Version: /etc/os-release VERSION_ID from git describe
+version=$(git -C "$ext" describe --tags --dirty --always 2>/dev/null || echo unknown)
+version=${version#v}
+sed -i '/^VERSION_ID=/d; /^VERSION=/d; /^GATEWAY_BOARD=/d' "$target/usr/lib/os-release"
+{
+	echo "VERSION_ID=$version"
+	echo "VERSION=\"$version ($board)\""
+	echo "GATEWAY_BOARD=$board"
+} >>"$target/usr/lib/os-release"
+echo "$version" >"$BINARIES_DIR/gateway-version"
+
+# 2. U-Boot environment location, identical on both boards because the
+#    QEMU SD card mirrors the BeagleBone SD card layout
+install -m 0644 "$common/fw_env.config" "$target/etc/fw_env.config"
+
+# 3. Mount points: / read-only, /data read-write outside both slots
+mkdir -p "$target/data"
+sed -i '\#[[:space:]]/data[[:space:]]#d' "$target/etc/fstab"
+echo "/dev/mmcblk0p4	/data	ext4	rw,noatime,nosuid,nodev,x-systemd.growfs	0	2" >>"$target/etc/fstab"
+
+# 4. RAUC: board compatible string and the CA keyring
+compatible="gateway-$board"
+sed "s/@COMPATIBLE@/$compatible/" "$common/rauc/system.conf.in" >"$target/etc/rauc/system.conf"
+[ -n "${GW_RAUC_KEYRING:-}" ] && [ -f "$GW_RAUC_KEYRING" ] || die "GW_RAUC_KEYRING not set or missing"
+install -D -m 0644 "$GW_RAUC_KEYRING" "$target/etc/rauc/keyring.pem"
+echo "$compatible" >"$BINARIES_DIR/gateway-compatible"
+
+# 5. Debug images announce themselves
+if grep -q 'linux-debug.fragment' "$BR2_CONFIG"; then
+	printf '\n*** DEBUG KERNEL: not for production ***\n\n' >>"$target/etc/issue"
+	touch "$target/etc/gateway-debug-image"
+fi
+
+# 6. Signed FIT into /boot of this slot image (VB-FIT-01)
+[ -n "${GW_FIT_KEY_DIR:-}" ] && [ -f "$GW_FIT_KEY_DIR/${GW_FIT_KEY_NAME:-gw-fit-2026}.key" ] \
+	|| die "GW_FIT_KEY_DIR/GW_FIT_KEY_NAME not set or key missing"
+keyname=${GW_FIT_KEY_NAME:-gw-fit-2026}
+fitwork=$BUILD_DIR/gateway-fit
+rm -rf "$fitwork"
+mkdir -p "$fitwork"
+cp "$BINARIES_DIR/zImage" "$fitwork/"
+linuxdir=$(ls -d "$BUILD_DIR"/linux-[0-9]* | grep -v headers | head -n1)
+
+case $board in
+bbb)
+	cp "$BINARIES_DIR/am335x-boneblack.dtb" "$fitwork/"
+	for o in bbb-dcan1 bbb-i2c2-as7341 bbb-gw-status; do
+		cp "$linuxdir/arch/arm/boot/dts/ti/omap/$o.dtbo" "$fitwork/"
+	done
+	;;
+qemu)
+	# QEMU has no in-kernel board DTS; build the dumped machine DTS and the
+	# overlay with the kernel's include directory, like the kernel would.
+	cpp -nostdinc -undef -x assembler-with-cpp -I "$linuxdir/include" \
+		"$bdir/dts/qemu-virt-gateway.dts" | \
+		"$HOST_DIR/bin/dtc" -q -@ -I dts -O dtb -o "$fitwork/qemu-virt-gateway.dtb" -
+	cpp -nostdinc -undef -x assembler-with-cpp -I "$linuxdir/include" \
+		"$bdir/dts/qemu-gw-status.dtso" | \
+		"$HOST_DIR/bin/dtc" -q -@ -I dts -O dtb -o "$fitwork/qemu-gw-status.dtbo" -
+	# Keep a copy for tests that compare the applied tree
+	cp "$fitwork/qemu-virt-gateway.dtb" "$fitwork/qemu-gw-status.dtbo" "$BINARIES_DIR/"
+	;;
+*) die "unknown board $board" ;;
+esac
+
+cp "$bdir/fit/gateway.its" "$fitwork/"
+mkdir -p "$target/boot"
+# SOURCE_DATE_EPOCH keeps the FIT timestamp reproducible (BSP-BR-06)
+(cd "$fitwork" && SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-0} \
+	"$HOST_DIR/bin/mkimage" -f gateway.its -k "$GW_FIT_KEY_DIR" -g "$keyname" \
+	-r fitImage) >"$fitwork/mkimage.log"
+"$HOST_DIR/bin/fit_check_sign" -f "$fitwork/fitImage" -k "$BINARIES_DIR/u-boot.dtb" \
+	>"$fitwork/fit_check_sign.log" 2>&1 || {
+	cat "$fitwork/fit_check_sign.log" >&2
+	die "fit_check_sign failed: the FIT does not verify against u-boot.dtb"
+}
+install -m 0644 "$fitwork/fitImage" "$target/boot/fitImage"
+cp "$fitwork/fitImage" "$BINARIES_DIR/fitImage"
+echo "post-build: signed FIT for $board with key $keyname, version $version"

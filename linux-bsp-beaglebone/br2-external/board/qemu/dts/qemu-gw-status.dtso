@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * QEMU stand-in for kernel/overlays/bbb-gw-status.dtso. QEMU virt has no
+ * spare GPIO lines, so a gpio-sim bank provides them: line 0 is the LED
+ * and line 1 the button. The test drives the button through the
+ * gpio-sim sysfs "pull" attribute (T-QEMU-07). The gw-status node is
+ * identical to the BeagleBone one apart from the GPIO controller.
+ */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/gpio/gpio.h>
+
+&{/} {
+	gw_gpio_sim: gpio-sim {
+		compatible = "gpio-simulator";
+
+		gw_sim_bank: bank0 {
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <8>;
+			gpio-line-names = "gw-led", "gw-button";
+		};
+	};
+
+	gw-status {
+		compatible = "portfolio,gw-status";
+		led-gpios = <&gw_sim_bank 0 GPIO_ACTIVE_HIGH>;
+		button-gpios = <&gw_sim_bank 1 GPIO_ACTIVE_LOW>;
+		debounce-interval-ms = <20>;
+	};
+};

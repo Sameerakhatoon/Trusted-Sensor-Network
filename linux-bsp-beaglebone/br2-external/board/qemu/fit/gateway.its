@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Signed FIT for the QEMU virt stand-in. Same structure, same key and the
+ * same signed configuration name as the BeagleBone FIT; only the base DTB,
+ * the overlay and the load address (RAM starts at 0x40000000) differ.
+ */
+/dts-v1/;
+
+/ {
+	description = "Gateway kernel, DTB and overlay (QEMU virt)";
+	#address-cells = <1>;
+
+	images {
+		kernel-1 {
+			description = "Linux zImage";
+			data = /incbin/("zImage");
+			type = "kernel";
+			arch = "arm";
+			os = "linux";
+			compression = "none";
+			load = <0x40008000>;
+			entry = <0x40008000>;
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-base {
+			description = "qemu-virt-gateway";
+			data = /incbin/("qemu-virt-gateway.dtb");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-status {
+			description = "gw-status on simulated GPIO lines";
+			data = /incbin/("qemu-gw-status.dtbo");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "conf-gateway";
+		conf-gateway {
+			description = "Gateway: kernel, base DTB and one overlay";
+			kernel = "kernel-1";
+			fdt = "fdt-base", "fdt-status";
+			signature-1 {
+				algo = "sha256,rsa3072";
+				key-name-hint = "gw-fit-2026";
+				sign-images = "kernel", "fdt";
+			};
+		};
+	};
+};

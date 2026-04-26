@@ -1,0 +1,8 @@
+# BeagleBone Black board values. MMC 0 is the SD card slot (MMC0 in the
+# TRM); the eMMC layout uses the same partitions on MMC 1 and is selected
+# by the eMMC variant of this file. The FIT is staged high in DDR so the
+# kernel (load 0x82000000 in fit/gateway.its) can be copied out of it.
+gw_mmcdev=0
+gw_fit_addr=0x88000000
+gw_disk_id=4757a7e5
+gw_board_args=console=ttyS0,115200n8

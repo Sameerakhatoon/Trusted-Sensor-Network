@@ -1,0 +1,4 @@
+# Buildroot makeusers table (see the Buildroot manual, "Makeusers syntax").
+# gwadmin members may use gwctl on the gatewayd control socket (GW-SYS-04).
+# The gatewayd user itself is created by the gatewayd package.
+- -1 gwadmin -1 - - - - gateway administrators

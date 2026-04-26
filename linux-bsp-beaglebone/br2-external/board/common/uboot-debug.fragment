@@ -1,0 +1,5 @@
+# Bring-up only: an open, interruptible U-Boot. Never in production
+# (T-CI-13 checks that the production defconfigs do not use this file).
+# CONFIG_ENV_WRITEABLE_LIST is not set
+# CONFIG_ENV_ACCESS_IGNORE_FORCE is not set
+CONFIG_BOOTDELAY=3
