@@ -1,0 +1,8 @@
+config BR2_PACKAGE_BUGDEMO
+	bool "bugdemo"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Test module with planted bugs (out-of-bounds write,
+	  use-after-free, AB-BA lock inversion) triggered through
+	  debugfs, to show what KASAN and lockdep report on this
+	  target (DBG-K-03). Debug and QEMU images only.

@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
+"""Simulated sensor nodes for gateway tests (T-QEMU-08 to T-QEMU-10).
+
+Speaks the node side of the contracts: repo 3's telemetry frames with the
+E2E counter and CRC-8, and a UDS server on kernel ISO-TP sockets that
+behaves like repo 3's application update path (and like repo 2's
+bootloader with --bootloader). Python standard library only, so it runs
+inside the gateway's QEMU guest (Python's socket module has AF_CAN and
+CAN_ISOTP) as well as on a host with vcan.
+
+    node_sim.py --iface can1 --nodes 1,2 [--nrc 36:73:1] [--erase-78 4]
+                [--drop-block 5] [--confirm-after 5] [--rollback]
+
+Faults for T-QEMU-10:
+    --nrc SID:NRC[:COUNT]   answer service SID with NRC (COUNT times, default 1)
+    --erase-78 N            N x 7F 31 78, 1.5 s apart, before the erase reply
+                            (each 128 KB sector stalls the F407 1 to 2 s)
+    --drop-block K          program 0x36 block K but lose its reply once
+    --silent-after K        stop answering after K requests (a node reset)
+    --rollback              the new image fails its trial: back to the old slot
+The real Renode nodes of repos 2 and 3 replace this in the whole-system
+emulation; the gateway cannot tell the difference, which is the point.
+"""
+import argparse
+import hashlib
+import socket
+import struct
+import sys
+import threading
+import time
+import zlib
+
+SOL_CAN_ISOTP = 106          # SOL_CAN_BASE + CAN_ISOTP
+CAN_ISOTP_OPTS = 1
+CAN_ISOTP_RECV_FC = 2
+TX_PADDING, RX_PADDING, CHK_PAD_LEN = 0x04, 0x08, 0x10
+SLOT_BASE = (0x08020000, 0x08080000)
+SLOT_SIZE = 0x60000
+
+
+def crc8(data):
+    crc = 0xFF
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1D) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc ^ 0xFF
+
+
+def seal(can_id, body6, counter, status=0):
+    d = bytearray(body6.ljust(6, b"\0"))
+    d.append(((status & 0xF) << 4) | (counter & 0xF))
+    d.append(crc8(bytes([(can_id >> 8) & 7, can_id & 0xFF]) + bytes(d)))
+    return bytes(d)
+
+
+class Node:
+    def __init__(self, n, args):
+        self.n = n
+        self.args = args
+        self.mode = 0
+        self.running = 0                  # slot A
+        self.version = [0x01020000, 0xFFFFFFFF, 0xFFFFFFFF]
+        self.floor = 5
+        self.flags = 0x00
+        self.trial_since = None
+        self.down_until = 0.0
+        self.counters = {}
+        self.flash = bytearray()
+        self.expect = 0
+        self.last_bsc = None
+        self.target = 1
+        self.requests = 0
+        self.nrc = dict(args.nrc)
+        self.erase_78 = args.erase_78
+        self.drop_block = args.drop_block
+        self.blocks = 0
+        self.lock = threading.Lock()
+
+    # ---- telemetry --------------------------------------------------------
+    def frames(self):
+        if time.monotonic() < self.down_until:
+            return []
+        out = []
+        state = 2 if self.flags & 0x20 else 1
+        b1 = (self.running & 1) | (0x02 if self.flags & 0x20 else 0) | \
+             (0x04 if not self.flags & 0x20 else 0)
+        for base, body in ((0x200, bytes([state, b1, 1, 0, 0, 0])),
+                           (0x180, struct.pack("<hHH", 2345, 4512, 50650)),
+                           (0x100, struct.pack("<hhh", 12, -8, 1003))):
+            cid = base + self.n
+            c = self.counters.get(cid, 0)
+            self.counters[cid] = (c + 1) & 0xF
+            out.append((cid, seal(cid, body, c)))
+        return out
+
+    # ---- UDS server --------------------------------------------------------
+    def fd00(self):
+        r = bytearray(32)
+        r[0] = self.mode
+        r[1] = self.running
+        r[2] = self.running
+        struct.pack_into(">III", r, 8, *self.version)
+        struct.pack_into(">I", r, 20, self.floor)
+        r[27] = self.flags
+        return bytes(r)
+
+    def handle(self, q, send):
+        """q: request PDU; send(bytes) transmits one response PDU."""
+        self.requests += 1
+        if self.args.silent_after and self.requests > self.args.silent_after:
+            return
+        if time.monotonic() < self.down_until:
+            return                         # rebooting
+        sid = q[0]
+        if sid == 0x3E:
+            return                         # 3E 80: suppressed
+        if sid in self.nrc and self.nrc[sid][1] != 0:
+            nrc, count = self.nrc[sid]
+            self.nrc[sid] = (nrc, count - 1)
+            send(bytes([0x7F, sid, nrc]))
+            return
+        if sid == 0x22:
+            did = (q[1] << 8) | q[2]
+            if did == 0xFD10:
+                send(bytes([0x62, 0xFD, 0x10, self.mode]))
+            elif did == 0xFD00:
+                if self.trial_since and time.monotonic() - self.trial_since > \
+                        self.args.confirm_after:
+                    if self.args.rollback:
+                        self.running ^= 1
+                    self.flags &= ~0x20
+                    self.trial_since = None
+                send(bytes([0x62, 0xFD, 0x00]) + self.fd00())
+            else:
+                send(bytes([0x7F, 0x22, 0x31]))
+        elif sid == 0x10:
+            if self.args.bootloader and q[1] == 0x02:
+                self.mode = 2
+            send(bytes([0x50, q[1], 0x00, 0x32, 0x01, 0xF4]))
+        elif sid == 0x31 and q[2:4] == b"\xff\x00":
+            self.target = self.running ^ 1
+            for _ in range(self.erase_78):
+                send(bytes([0x7F, 0x31, 0x78]))
+                time.sleep(1.5)
+            self.erase_78 = 0
+            self.flash = bytearray()
+            send(bytes([0x71, 0x01, 0xFF, 0x00, 0x00]))
+        elif sid == 0x34:
+            addr, size = struct.unpack(">II", q[3:11])
+            if addr != SLOT_BASE[self.target] or size > SLOT_SIZE:
+                send(bytes([0x7F, 0x34, 0x31]))
+                return
+            self.expect = size
+            self.last_bsc = None
+            send(bytes([0x74, 0x20, 0x08, 0x02]))
+        elif sid == 0x36:
+            bsc = q[1]
+            if bsc == self.last_bsc:
+                send(bytes([0x76, bsc]))   # repeated last block: ack only
+                return
+            self.flash += q[2:]
+            self.last_bsc = bsc
+            self.blocks += 1
+            if self.drop_block and self.blocks == self.drop_block:
+                self.drop_block = 0
+                return                      # programmed, reply lost
+            send(bytes([0x76, bsc]))
+        elif sid == 0x37:
+            if len(self.flash) != self.expect:
+                send(bytes([0x7F, 0x37, 0x24]))
+            elif self.args.bootloader:
+                send(bytes([0x77]) + struct.pack(">I", zlib.crc32(self.flash)))
+            else:
+                send(bytes([0x77]))
+        elif sid == 0x31 and q[2:4] == b"\xff\x01":
+            img = bytes(self.flash)
+            ok = len(img) > 0x20 and img[:4] == b"TSN1" and img[0x13] == self.target
+            if ok:
+                self.image_sha = hashlib.sha256(img).hexdigest()
+                print("node %d: image for slot %c received, sha256 %s" %
+                      (self.n, "AB"[self.target], self.image_sha[:16]), flush=True)
+            send(bytes([0x71, 0x01, 0xFF, 0x01, 0x00 if ok else 0x03]))
+        elif sid == 0x11:
+            send(bytes([0x51, q[1]]))
+            if self.flash:
+                self.running = self.target
+                self.version[self.target] = self.parse_version(bytes(self.flash))
+                self.flags |= 0x20
+                self.trial_since = time.monotonic()
+            self.mode = 0
+            self.down_until = time.monotonic() + 1.0   # reboot: silent for 1 s
+        else:
+            send(bytes([0x7F, sid, 0x11]))
+
+    @staticmethod
+    def parse_version(img):
+        """SEMVER TLV from the protected area: packed major<<24|minor<<16|patch."""
+        payload = struct.unpack_from("<I", img, 8)[0]
+        off = 0x200 + payload + 4
+        end = 0x200 + payload + struct.unpack_from("<H", img, 0x200 + payload + 2)[0]
+        while off + 4 <= end:
+            t, ln = struct.unpack_from("<HH", img, off)
+            if t == 0x0101:
+                ma, mi, pa = struct.unpack_from("<BBH", img, off + 4)
+                return (ma << 24) | (mi << 16) | pa
+            off += 4 + ((ln + 3) & ~3)
+        return 0
+
+
+def isotp_socket(iface, node):
+    s = socket.socket(socket.AF_CAN, socket.SOCK_DGRAM, socket.CAN_ISOTP)
+    s.setsockopt(SOL_CAN_ISOTP, CAN_ISOTP_OPTS,
+                 struct.pack("=IIBBBB", TX_PADDING | RX_PADDING | CHK_PAD_LEN, 0, 0,
+                             0xCC, 0xCC, 0))
+    # the node as receiver: block size 8, STmin 1 ms (repo 3 contract)
+    s.setsockopt(SOL_CAN_ISOTP, CAN_ISOTP_RECV_FC, struct.pack("=BBB", 8, 1, 0))
+    # Python's ISO-TP address tuple is (interface, rx_id, tx_id)
+    s.bind((iface, 0x7E0 + node - 1, 0x7E8 + node - 1))
+    return s
+
+
+def parse_nrc(spec):
+    out = {}
+    for item in spec or []:
+        parts = [int(x, 16) for x in item.split(":")]
+        out[parts[0]] = (parts[1], parts[2] if len(parts) > 2 else 1)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--iface", default="can1")
+    ap.add_argument("--nodes", default="1")
+    ap.add_argument("--nrc", action="append")
+    ap.add_argument("--erase-78", type=int, default=0)
+    ap.add_argument("--drop-block", type=int, default=0)
+    ap.add_argument("--silent-after", type=int, default=0)
+    ap.add_argument("--confirm-after", type=float, default=5.0)
+    ap.add_argument("--rollback", action="store_true")
+    ap.add_argument("--bootloader", action="store_true")
+    ap.add_argument("--no-telemetry", action="store_true")
+    ap.add_argument("--duration", type=float, default=0)
+    args = ap.parse_args()
+    args.nrc = parse_nrc(args.nrc)
+    nodes = {int(n): Node(int(n), args) for n in args.nodes.split(",")}
+
+    raw = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)
+    raw.bind((args.iface,))
+    socks = {}
+    for n, node in nodes.items():
+        s = isotp_socket(args.iface, n)
+        socks[s.fileno()] = (s, node)
+
+    def serve(s, node):
+        while True:
+            q = s.recv(4096)
+            if q:
+                with node.lock:
+                    node.handle(q, s.send)
+
+    for s, node in socks.values():
+        threading.Thread(target=serve, args=(s, node), daemon=True).start()
+    print("node_sim: nodes %s on %s" % (sorted(nodes), args.iface), flush=True)
+    start = time.monotonic()
+    while not args.duration or time.monotonic() - start < args.duration:
+        if not args.no_telemetry:
+            for node in nodes.values():
+                for cid, data in node.frames():
+                    raw.send(struct.pack("=IB3x8s", cid, 8, data))
+        time.sleep(1.0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

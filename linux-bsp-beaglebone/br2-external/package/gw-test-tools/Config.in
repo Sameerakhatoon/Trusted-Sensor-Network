@@ -1,0 +1,7 @@
+config BR2_PACKAGE_GW_TEST_TOOLS
+	bool "gw-test-tools"
+	depends on BR2_PACKAGE_PYTHON3
+	help
+	  Test-only tools for the QEMU image: the UDS node simulator
+	  (node_sim.py) on a second CAN controller, and the in-guest
+	  test scripts. Never in production images.

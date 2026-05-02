@@ -1,0 +1,7 @@
+config BR2_PACKAGE_GW_STATUS
+	bool "gw-status"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Teaching misc driver for the gateway status LED and button:
+	  sysfs, poll, ioctl and uevents in one small driver. A product
+	  would use leds-gpio and gpio-keys instead (ADR-10).

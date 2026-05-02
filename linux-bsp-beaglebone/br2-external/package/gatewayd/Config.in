@@ -1,0 +1,14 @@
+config BR2_PACKAGE_GATEWAYD
+	bool "gatewayd"
+	depends on BR2_INIT_SYSTEMD
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_SQLITE
+	select BR2_PACKAGE_OPENSSL
+	help
+	  The gateway daemon: CAN telemetry decoding and storage, the
+	  UDS tester that verifies and pushes node images over ISO-TP,
+	  the AS7341 reader and the optional MQTT uplink. Also installs
+	  gwctl, gw-health and the RAUC backend scripts.
+
+comment "gatewayd needs systemd"
+	depends on !BR2_INIT_SYSTEMD

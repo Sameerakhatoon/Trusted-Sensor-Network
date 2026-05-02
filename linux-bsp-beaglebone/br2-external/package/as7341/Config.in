@@ -1,0 +1,8 @@
+config BR2_PACKAGE_AS7341
+	bool "as7341 (out of tree)"
+	depends on BR2_LINUX_KERNEL
+	help
+	  Builds the AS7341 IIO driver out of tree from the same source
+	  files as the kernel patch series, for fast edit-and-load
+	  cycles. Images ship the in-tree build from the series
+	  (CONFIG_AS7341=m); do not enable both.
