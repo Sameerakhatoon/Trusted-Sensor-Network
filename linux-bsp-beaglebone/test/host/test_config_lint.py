@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Static checks of the build configuration.
+
+T-CI-05   defconfigs are generated from the fragments, and no full .config
+          is committed anywhere
+T-CI-13   production U-Boot builds lock the environment, need signed FIT
+          configurations and drop legacy images; debug builds are the only
+          ones with the open fragment
+T-HOST-31 fw_env.config matches the U-Boot environment offsets
+          (the most common A/B bug, spec 6.5 gotchas)
+          and the U-Boot environment keeps only the three writeable variables
+"""
+import pathlib
+import re
+import subprocess
+
+REPO = pathlib.Path(__file__).resolve().parents[2]
+EXT = REPO / "br2-external"
+
+
+def kconfig(path):
+    vals = {}
+    for line in path.read_text().splitlines():
+        m = re.match(r"^(CONFIG_\w+)=(.*)$", line)
+        if m:
+            vals[m.group(1)] = m.group(2)
+        m = re.match(r"^# (CONFIG_\w+) is not set$", line)
+        if m:
+            vals[m.group(1)] = "n"
+    return vals
+
+
+def defconfig_fragments(name):
+    text = (EXT / "configs" / name).read_text()
+    m = re.search(r'^BR2_TARGET_UBOOT_CONFIG_FRAGMENT_FILES="(.*)"$', text, re.M)
+    return [pathlib.Path(p.replace("$(BR2_EXTERNAL_GATEWAY_PATH)", str(EXT))) for p in m.group(1).split()]
+
+
+def test_defconfigs_are_fresh():
+    r = subprocess.run(["sh", str(REPO / "tools/gen-defconfigs.sh"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_no_full_config_committed():
+    files = subprocess.run(["git", "-C", str(REPO), "ls-files"], capture_output=True,
+                           text=True).stdout.split()
+    assert not [f for f in files if f.endswith(".config") and "kunit" not in f]
+    for f in files:
+        if f.endswith("_defconfig"):
+            assert len((REPO / f).read_text().splitlines()) < 200, f
+
+
+PRODUCTION = ["bbb_gateway_defconfig", "bbb_gateway_rt_defconfig", "qemu_arm_gateway_defconfig"]
+DEBUG = ["bbb_gateway_debug_defconfig", "qemu_arm_gateway_debug_defconfig"]
+
+
+def merged(name):
+    vals = {}
+    for frag in defconfig_fragments(name):
+        vals.update(kconfig(frag))
+    return vals
+
+
+def test_production_uboot_is_locked():
+    for name in PRODUCTION:
+        v = merged(name)
+        assert v.get("CONFIG_FIT_SIGNATURE") == "y", name
+        assert v.get("CONFIG_LEGACY_IMAGE_FORMAT") == "n", name
+        assert v.get("CONFIG_CMD_BOOTZ") == "n", name
+        assert v.get("CONFIG_ENV_WRITEABLE_LIST") == "y", name
+        assert v.get("CONFIG_ENV_ACCESS_IGNORE_FORCE") == "y", name
+        assert v.get("CONFIG_BOOTDELAY") == "-2", name
+        assert v.get("CONFIG_ENV_REDUNDANT") == "y", name
+        assert all("uboot-debug" not in str(f) for f in defconfig_fragments(name)), name
+
+
+def test_debug_uboot_is_open():
+    for name in DEBUG:
+        assert any("uboot-debug" in str(f) for f in defconfig_fragments(name)), name
+
+
+def test_writeable_list_is_minimal():
+    v = kconfig(EXT / "board/common/uboot.fragment")
+    flags = v["CONFIG_ENV_FLAGS_LIST_STATIC"].strip('"').split(",")
+    assert sorted(f.split(":")[0] for f in flags) == ["bootcount", "slot", "upgrade_available"]
+    # bootlimit is deliberately not writeable: an attacker could raise it
+    assert all(f.endswith("w") for f in flags)
+
+
+def test_key_requires_configurations():
+    dtsi = (EXT / "board/common/fit/gw-fit-pubkey.dtsi").read_text()
+    assert 'required = "conf";' in dtsi
+    assert 'algo = "sha256,rsa3072";' in dtsi
+
+
+def test_fw_env_matches_uboot():
+    v = kconfig(EXT / "board/common/uboot.fragment")
+    rows = [l.split() for l in (EXT / "board/common/fw_env.config").read_text().splitlines()
+            if l.strip() and not l.startswith("#")]
+    assert [int(r[1], 16) for r in rows] == [int(v["CONFIG_ENV_OFFSET"], 16),
+                                            int(v["CONFIG_ENV_OFFSET_REDUND"], 16)]
+    assert all(int(r[2], 16) == int(v["CONFIG_ENV_SIZE"], 16) for r in rows)
+
+
+def test_genimage_env_offset_matches():
+    v = kconfig(EXT / "board/common/uboot.fragment")
+    for cfg in (EXT / "board").glob("*/genimage-*.cfg"):
+        text = cfg.read_text()
+        m = re.search(r"partition u-boot-env \{[^}]*offset = (0x[0-9a-fA-F]+)", text)
+        assert m and int(m.group(1), 16) == int(v["CONFIG_ENV_OFFSET"], 16), cfg
+
+
+def test_boot_script_builds_bootargs_from_fixed_strings():
+    env = (EXT / "board/common/uboot-env-common.txt").read_text()
+    m = re.search(r"^gw_try=(.*)$", env, re.M)
+    assert m
+    assert 'setenv bootargs "root=PARTUUID=${gw_disk_id}-0${rootpart} ro rootwait' in m.group(1)
+    assert "bootm ${gw_fit_addr}#conf-gateway" in m.group(1)
+    assert re.search(r"^bootlimit=3$", env, re.M)
