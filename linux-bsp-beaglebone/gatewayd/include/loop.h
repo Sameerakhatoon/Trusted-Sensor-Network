@@ -15,18 +15,18 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define LOOP_MAX_FDS     32
-#define LOOP_MAX_TIMERS  64
-#define LOOP_HIST_BUCKETS 8   /* <0.1, <1, <2, <5, <10, <20, <50, >=50 ms */
+#define LOOP_MAX_FDS 32
+#define LOOP_MAX_TIMERS 64
+#define LOOP_HIST_BUCKETS 8 /* <0.1, <1, <2, <5, <10, <20, <50, >=50 ms */
 
 typedef void (*loop_fd_cb)(void *ctx, uint32_t events);
 typedef void (*loop_timer_cb)(void *ctx);
-typedef uint64_t (*loop_clock_fn)(void);   /* monotonic ns */
+typedef uint64_t (*loop_clock_fn)(void); /* monotonic ns */
 
 struct loop_timer {
 	bool active;
 	uint64_t deadline_ns;
-	uint64_t period_ns;    /* 0 = one shot */
+	uint64_t period_ns; /* 0 = one shot */
 	loop_timer_cb cb;
 	void *ctx;
 	unsigned int id;
@@ -62,8 +62,8 @@ void loop_del_fd(struct loop *l, int fd);
 
 /* Returns a timer id (> 0) or a negative errno. Cancelling id 0 or an
  * expired one-shot timer is harmless. */
-int loop_timer_add(struct loop *l, uint64_t delay_ns, uint64_t period_ns,
-		   loop_timer_cb cb, void *ctx);
+int loop_timer_add(struct loop *l, uint64_t delay_ns, uint64_t period_ns, loop_timer_cb cb,
+		   void *ctx);
 void loop_timer_cancel(struct loop *l, int id);
 
 /* Run every timer whose deadline has passed, in deadline order; returns the

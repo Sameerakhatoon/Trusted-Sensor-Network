@@ -29,13 +29,13 @@
 #define UDS_NEG_RESPONSE 0x7Fu
 #define UDS_TESTER_PRESENT_MS 2000u
 #define UDS_PENDING_LIMIT_MS 60000u
-#define UDS_TX_ALLOWANCE_MS 5000u  /* sending a 4095-byte PDU at BS 8, STmin 1 ms */
+#define UDS_TX_ALLOWANCE_MS 5000u /* sending a 4095-byte PDU at BS 8, STmin 1 ms */
 
 enum uds_status {
-	UDS_OK = 0,        /* positive response in resp */
-	UDS_NEGATIVE,      /* resp = 7F sid nrc */
-	UDS_TIMEOUT,       /* no (final) response in time */
-	UDS_TX_ERROR,      /* the port refused the request */
+	UDS_OK = 0,   /* positive response in resp */
+	UDS_NEGATIVE, /* resp = 7F sid nrc */
+	UDS_TIMEOUT,  /* no (final) response in time */
+	UDS_TX_ERROR, /* the port refused the request */
 	UDS_CANCELLED,
 };
 
@@ -58,15 +58,15 @@ struct uds_client {
 	uint32_t p2star_ms;
 	uint32_t pending_limit_ms;
 	bool busy;
-	bool waiting_tx;           /* send returned -EAGAIN, retry on EPOLLOUT */
-	bool tx_in_progress;       /* multi-frame PDU still leaving */
+	bool waiting_tx;     /* send returned -EAGAIN, retry on EPOLLOUT */
+	bool tx_in_progress; /* multi-frame PDU still leaving */
 	uint8_t req[ISOTP_MAX_PDU];
 	size_t req_len;
 	uint64_t first_sent_ns;
 	int timer;
 	uds_done_cb cb;
 	void *ctx;
-	bool session_active;       /* non-default session: TesterPresent runs */
+	bool session_active; /* non-default session: TesterPresent runs */
 	int tp_timer;
 	struct uds_stats st;
 	uint8_t rx[ISOTP_MAX_PDU];
@@ -75,8 +75,7 @@ struct uds_client {
 void uds_init(struct uds_client *c, struct isotp_port *port, struct loop *loop);
 void uds_stop(struct uds_client *c);
 
-int uds_request(struct uds_client *c, const uint8_t *req, size_t len, uds_done_cb cb,
-		void *ctx);
+int uds_request(struct uds_client *c, const uint8_t *req, size_t len, uds_done_cb cb, void *ctx);
 /* Call when the port's fd is readable (or writable after -EAGAIN). */
 void uds_on_event(struct uds_client *c, uint32_t events);
 

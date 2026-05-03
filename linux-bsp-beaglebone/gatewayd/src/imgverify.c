@@ -17,8 +17,7 @@
 
 /* Ed25519 through OpenSSL 3: one-shot EVP_DigestVerify, no separate digest
  * (Ed25519 hashes internally, RFC 8032). */
-uint32_t ed25519_verify(const uint8_t sig[64], const uint8_t pk[32], const uint8_t *msg,
-			size_t len)
+uint32_t ed25519_verify(const uint8_t sig[64], const uint8_t pk[32], const uint8_t *msg, size_t len)
 {
 	EVP_PKEY *key = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL, pk, 32);
 	EVP_MD_CTX *ctx = EVP_MD_CTX_new();
@@ -46,7 +45,7 @@ uint8_t fih_rand8(void)
 
 uint32_t gw_crc32(const uint8_t *p, size_t n)
 {
-	uint32_t crc = 0xFFFFFFFFu;   /* zlib CRC-32, as repo 2's 0x37 reply */
+	uint32_t crc = 0xFFFFFFFFu; /* zlib CRC-32, as repo 2's 0x37 reply */
 
 	for (size_t i = 0; i < n; i++) {
 		crc ^= p[i];
@@ -82,7 +81,8 @@ int node_boot_state_parse(const uint8_t *d, size_t len, struct node_boot_state *
 	o->root_revoked_mask = d[26];
 	o->flags = d[27];
 	o->meta_seq = be32(&d[28]);
-	if (o->running_slot > TSN_SLOT_B && o->running_slot != TSN_SLOT_NONE)
+	/* A, B, the golden image (recovery) or none */
+	if (o->running_slot > TSN_SLOT_GOLDEN && o->running_slot != TSN_SLOT_NONE)
 		return -EBADMSG;
 	return 0;
 }
@@ -134,9 +134,9 @@ int keyset_load(struct keyset *ks, const char *dir)
 
 /* Roots the gateway does not have are replaced by an all-zero key, which
  * no signature verifies against (and RFC 8032 rejects outright). */
-static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks,
-		      uint8_t slot_id, uint32_t app_floor, uint16_t serial_floor,
-		      uint8_t revoked, bool production, struct img_summary *out)
+static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks, uint8_t slot_id,
+		      uint32_t app_floor, uint16_t serial_floor, uint8_t revoked, bool production,
+		      struct img_summary *out)
 {
 	static uint8_t roots[IMG_ROOTS][32];
 	uint32_t base = slot_id == TSN_SLOT_B ? TSN_SLOT_B_BASE : TSN_SLOT_A_BASE;
@@ -147,7 +147,7 @@ static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks,
 	image_parsed_t p;
 
 	if (len < IMG_HDR_SIZE || len > TSN_SLOT_AB_SIZE)
-		return out->reason = RSN_SIZE, -EINVAL;   /* GW-IMG-04: bigger than a slot */
+		return out->reason = RSN_SIZE, -EINVAL; /* GW-IMG-04: bigger than a slot */
 	/* repo 2 verifies a whole slot: pad the file with erased flash */
 	slot = malloc(TSN_SLOT_AB_SIZE);
 	if (!slot)
@@ -162,7 +162,7 @@ static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks,
 			memset(roots[i], 0, 32);
 	}
 	memset(&pol, 0, sizeof(pol));
-	pol.roots = (const uint8_t (*)[32])roots;
+	pol.roots = (const uint8_t(*)[32])roots;
 	pol.app_floor = app_floor;
 	pol.golden_floor = app_floor;
 	pol.key_serial_floor = serial_floor;
@@ -209,9 +209,9 @@ int imgverify_offline(const uint8_t *img, size_t len, const struct keyset *ks,
 		out->reason = RSN_SIZE;
 		return -EINVAL;
 	}
-	slot_id = img[0x13];   /* the slot named in the header */
+	slot_id = img[0x13]; /* the slot named in the header */
 	if (slot_id != TSN_SLOT_A && slot_id != TSN_SLOT_B) {
-		out->reason = RSN_SLOT_MISMATCH;   /* golden images are bench-only */
+		out->reason = RSN_SLOT_MISMATCH; /* golden images are bench-only */
 		return -EPERM;
 	}
 	return run_verify(img, len, ks, slot_id, 0, 0, 0, ks->production, out);
@@ -228,9 +228,9 @@ int imgverify_for_node(const uint8_t *img, size_t len, const struct keyset *ks,
 	else if (node->running_slot == TSN_SLOT_B)
 		target = TSN_SLOT_A;
 	else
-		target = TSN_SLOT_A;   /* recovery with no running app: slot A */
+		target = TSN_SLOT_A; /* recovery with no running app: slot A */
 	if (len < IMG_HDR_SIZE || img[0x13] != target) {
-		out->reason = RSN_SLOT_MISMATCH;   /* send the inactive slot's build */
+		out->reason = RSN_SLOT_MISMATCH; /* send the inactive slot's build */
 		out->slot_id = len >= IMG_HDR_SIZE ? img[0x13] : 0xFF;
 		return -EPERM;
 	}
@@ -242,12 +242,28 @@ int imgverify_for_node(const uint8_t *img, size_t len, const struct keyset *ks,
 const char *img_reason_name(uint8_t r)
 {
 	static const char *const names[] = {
-		"ok", "header magic", "header fields", "slot mismatch", "size",
-		"tlv format", "tlv missing", "tlv critical", "hardware id",
-		"security counter below floor", "vector table", "hash",
-		"certificate format", "root revoked", "key usage", "key revoked",
-		"dev key in production", "certificate signature", "image signature",
-		"tail not erased", "trial exhausted", "flash",
+		"ok",
+		"header magic",
+		"header fields",
+		"slot mismatch",
+		"size",
+		"tlv format",
+		"tlv missing",
+		"tlv critical",
+		"hardware id",
+		"security counter below floor",
+		"vector table",
+		"hash",
+		"certificate format",
+		"root revoked",
+		"key usage",
+		"key revoked",
+		"dev key in production",
+		"certificate signature",
+		"image signature",
+		"tail not erased",
+		"trial exhausted",
+		"flash",
 	};
 
 	return r < sizeof(names) / sizeof(names[0]) ? names[r] : "unknown";

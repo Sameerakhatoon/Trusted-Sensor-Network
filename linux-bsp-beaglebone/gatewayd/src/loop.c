@@ -50,7 +50,7 @@ void loop_close(struct loop *l)
 
 int loop_add_fd(struct loop *l, int fd, uint32_t events, loop_fd_cb cb, void *ctx)
 {
-	struct epoll_event ev = { .events = events };
+	struct epoll_event ev = {.events = events};
 
 	for (int i = 0; i < LOOP_MAX_FDS; i++) {
 		if (l->fds[i].fd >= 0)
@@ -70,7 +70,7 @@ int loop_mod_fd(struct loop *l, int fd, uint32_t events)
 {
 	for (int i = 0; i < LOOP_MAX_FDS; i++) {
 		if (l->fds[i].fd == fd) {
-			struct epoll_event ev = { .events = events, .data.u32 = (uint32_t)i };
+			struct epoll_event ev = {.events = events, .data.u32 = (uint32_t)i};
 
 			return epoll_ctl(l->epfd, EPOLL_CTL_MOD, fd, &ev) < 0 ? -errno : 0;
 		}
@@ -108,8 +108,8 @@ static void rearm(struct loop *l)
 		(void)timerfd_settime(l->tfd, TFD_TIMER_ABSTIME, &its, NULL);
 }
 
-int loop_timer_add(struct loop *l, uint64_t delay_ns, uint64_t period_ns,
-		   loop_timer_cb cb, void *ctx)
+int loop_timer_add(struct loop *l, uint64_t delay_ns, uint64_t period_ns, loop_timer_cb cb,
+		   void *ctx)
 {
 	for (int i = 0; i < LOOP_MAX_TIMERS; i++) {
 		struct loop_timer *t = &l->timers[i];
@@ -145,9 +145,8 @@ void loop_timer_cancel(struct loop *l, int id)
 
 void loop_account(struct loop *l, uint64_t ns)
 {
-	static const uint64_t edges_us[LOOP_HIST_BUCKETS - 1] = {
-		100, 1000, 2000, 5000, 10000, 20000, 50000
-	};
+	static const uint64_t edges_us[LOOP_HIST_BUCKETS - 1] = {100,	1000,  2000, 5000,
+								 10000, 20000, 50000};
 	unsigned int b = 0;
 
 	while (b < LOOP_HIST_BUCKETS - 1 && ns >= edges_us[b] * 1000u)

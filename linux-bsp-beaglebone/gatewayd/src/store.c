@@ -62,7 +62,7 @@ static int open_db(struct store *s)
 		s->db = NULL;
 		return -EIO;
 	}
-	sqlite3_busy_timeout(s->db, 0);  /* never block the loop */
+	sqlite3_busy_timeout(s->db, 0); /* never block the loop */
 	return 0;
 }
 
@@ -99,7 +99,7 @@ int store_open(struct store *s, const char *path, uint32_t ring_cap, uint64_t ma
 		return -EIO;
 	v = user_version(s->db);
 	if (v > STORE_SCHEMA_VERSION)
-		return -EPROTO;   /* written by a newer gatewayd: refuse, keep data */
+		return -EPROTO; /* written by a newer gatewayd: refuse, keep data */
 	if (v < STORE_SCHEMA_VERSION) {
 		/* migration from 0 (empty) to 1; later versions add steps here */
 		if (exec(s, "BEGIN;") < 0 || exec(s, schema_v1) < 0 ||
@@ -133,7 +133,7 @@ void store_queue_sample(struct store *s, uint64_t ts_ns, uint8_t node, uint16_t 
 	if (s->ring_len < s->ring_cap)
 		s->ring_len++;
 	else
-		s->st.dropped++;   /* overwrote the oldest */
+		s->st.dropped++; /* overwrote the oldest */
 	s->st.queued++;
 }
 
@@ -206,7 +206,8 @@ int store_retention(struct store *s)
 		return 0;
 	snprintf(sql, sizeof(sql),
 		 "DELETE FROM samples WHERE rowid IN (SELECT rowid FROM samples"
-		 " ORDER BY ts_ns LIMIT %lld)", (long long)(n - (int64_t)s->max_rows));
+		 " ORDER BY ts_ns LIMIT %lld)",
+		 (long long)(n - (int64_t)s->max_rows));
 	if (exec(s, sql) < 0)
 		return -EIO;
 	changes = sqlite3_changes(s->db);
@@ -214,8 +215,7 @@ int store_retention(struct store *s)
 	return changes;
 }
 
-int store_event(struct store *s, uint64_t ts_ns, uint8_t node, const char *type,
-		const char *detail)
+int store_event(struct store *s, uint64_t ts_ns, uint8_t node, const char *type, const char *detail)
 {
 	sqlite3_stmt *st;
 	int rc;
@@ -254,15 +254,14 @@ int64_t store_update_begin(struct store *s, uint8_t node, const char *sha256_hex
 	return id;
 }
 
-int store_update_finish(struct store *s, int64_t id, const char *result, int nrc,
-			uint64_t ts_ns)
+int store_update_finish(struct store *s, int64_t id, const char *result, int nrc, uint64_t ts_ns)
 {
 	sqlite3_stmt *st;
 	int rc;
 
 	if (sqlite3_prepare_v2(s->db,
-			       "UPDATE updates SET result=?, nrc=?, finished_ns=? WHERE id=?",
-			       -1, &st, NULL) != SQLITE_OK)
+			       "UPDATE updates SET result=?, nrc=?, finished_ns=? WHERE id=?", -1,
+			       &st, NULL) != SQLITE_OK)
 		return -EIO;
 	sqlite3_bind_text(st, 1, result, -1, SQLITE_TRANSIENT);
 	sqlite3_bind_int(st, 2, nrc);
@@ -279,8 +278,8 @@ int store_update_mark_interrupted(struct store *s, uint64_t ts_ns, uint32_t *nod
 	sqlite3_stmt *st;
 
 	*node_mask = 0;
-	if (sqlite3_prepare_v2(s->db, "SELECT node_id FROM updates WHERE result='running'", -1,
-			       &st, NULL) != SQLITE_OK)
+	if (sqlite3_prepare_v2(s->db, "SELECT node_id FROM updates WHERE result='running'", -1, &st,
+			       NULL) != SQLITE_OK)
 		return -EIO;
 	while (sqlite3_step(st) == SQLITE_ROW) {
 		int n = sqlite3_column_int(st, 0);
@@ -292,7 +291,8 @@ int store_update_mark_interrupted(struct store *s, uint64_t ts_ns, uint32_t *nod
 
 	snprintf(sql, sizeof(sql),
 		 "UPDATE updates SET result='interrupted', finished_ns=%llu"
-		 " WHERE result='running'", (unsigned long long)ts_ns);
+		 " WHERE result='running'",
+		 (unsigned long long)ts_ns);
 	if (exec(s, sql) < 0)
 		return -EIO;
 	return sqlite3_changes(s->db);
@@ -304,13 +304,14 @@ int store_node_upsert(struct store *s, uint8_t node, const char *state, uint64_t
 	sqlite3_stmt *st;
 	int rc;
 
-	if (sqlite3_prepare_v2(s->db,
-			       "INSERT INTO nodes VALUES(?,?,?,?,?,?) ON CONFLICT(node_id) DO UPDATE"
-			       " SET state=excluded.state, last_seen_ns=excluded.last_seen_ns,"
-			       " app_version=COALESCE(excluded.app_version, app_version),"
-			       " active_slot=COALESCE(excluded.active_slot, active_slot),"
-			       " sec_counter=COALESCE(excluded.sec_counter, sec_counter)",
-			       -1, &st, NULL) != SQLITE_OK)
+	if (sqlite3_prepare_v2(
+		    s->db,
+		    "INSERT INTO nodes VALUES(?,?,?,?,?,?) ON CONFLICT(node_id) DO UPDATE"
+		    " SET state=excluded.state, last_seen_ns=excluded.last_seen_ns,"
+		    " app_version=COALESCE(excluded.app_version, app_version),"
+		    " active_slot=COALESCE(excluded.active_slot, active_slot),"
+		    " sec_counter=COALESCE(excluded.sec_counter, sec_counter)",
+		    -1, &st, NULL) != SQLITE_OK)
 		return -EIO;
 	sqlite3_bind_int(st, 1, node);
 	sqlite3_bind_text(st, 2, state, -1, SQLITE_TRANSIENT);

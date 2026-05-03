@@ -88,28 +88,23 @@ void nodes_rx(struct nodes *ns, const struct gw_frame *f, uint64_t ts_ns)
 	int n;
 
 	if (!def || !def->from_node || node < 1 || node > NODES_MAX) {
-		count_unknown(ns, f->can_id);   /* GW-TEL-02 */
+		count_unknown(ns, f->can_id); /* GW-TEL-02 */
 		return;
 	}
 	ni = &ns->n[node];
 	n = decode_frame(def, f, v, MAX_SIGNALS);
 	if (n < 0) {
-		ni->dlc_errors++;               /* wrong DLC: counted and dropped */
+		ni->dlc_errors++; /* wrong DLC: counted and dropped */
 		return;
 	}
 	if (def->e2e) {
 		switch (e2e_check(&ni->e2e[def - can_msgs], f)) {
 		case E2E_BAD_CRC:
-			ni->e2e_bad_crc++;      /* GW-TEL-03: dropped */
+			ni->e2e_bad_crc++; /* GW-TEL-03: dropped */
 			return;
-		case E2E_SKIPPED:
-			ni->e2e_skipped++;
-			break;
-		case E2E_REPEATED:
-			ni->e2e_repeated++;
-			return;                 /* a repeat carries no new data */
-		default:
-			break;
+		case E2E_SKIPPED: ni->e2e_skipped++; break;
+		case E2E_REPEATED: ni->e2e_repeated++; return; /* a repeat carries no new data */
+		default: break;
 		}
 	}
 	ni->frames++;
@@ -139,7 +134,7 @@ void nodes_tick(struct nodes *ns, uint64_t now_ns)
 	uint64_t period = (uint64_t)ns->heartbeat_period_ms * 1000000u;
 
 	for (uint8_t i = 1; i <= NODES_MAX; i++) {
-		struct node_info *ni = &ns->n[i];
+		const struct node_info *ni = &ns->n[i];
 		uint64_t age;
 
 		if (ni->live == NODE_UNSEEN || now_ns < ni->last_seen_ns)

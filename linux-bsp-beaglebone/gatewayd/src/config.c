@@ -17,12 +17,12 @@ void config_defaults(struct gw_config *c)
 	snprintf(c->iio_name, sizeof(c->iio_name), "as7341");
 	snprintf(c->sysfs_root, sizeof(c->sysfs_root), "/sys");
 	snprintf(c->dev_root, sizeof(c->dev_root), "/dev");
-	c->ring_samples = 60u * 600u;     /* 60 s at 600 samples/s */
+	c->ring_samples = 60u * 600u; /* 60 s at 600 samples/s */
 	c->max_rows = 5000000u;
 	c->store_unwritable_s = 60;
-	c->node_board_rev = 1;            /* STM32F407G-DISC1 rev, see docs/uds-tester.md */
+	c->node_board_rev = 1; /* STM32F407G-DISC1 rev, see docs/uds-tester.md */
 	c->node_flash_kb = 1024;
-	c->confirm_timeout_s = 150;       /* trial deadline 120 s + 30 s */
+	c->confirm_timeout_s = 150; /* trial deadline 120 s + 30 s */
 	c->send_heartbeat = true;
 	c->uplink.port = 8883;
 }
@@ -73,9 +73,26 @@ static int set_bool(bool *out, const char *val)
 	return 0;
 }
 
-#define STR(k, field) 	do { 		if (strcmp(key, k) == 0) 			return set_str(field, sizeof(field), val); 	} while (0)
-#define NUM(k, field, max) 	do { 		if (strcmp(key, k) == 0) { 			unsigned long long x_; 			if (set_num(&x_, val, (max)) < 0) 				return -1; 			field = (__typeof__(field))x_; 			return 0; 		} 	} while (0)
-#define BOOL(k, field) 	do { 		if (strcmp(key, k) == 0) 			return set_bool(&(field), val); 	} while (0)
+#define STR(k, field)                                                                              \
+	do {                                                                                       \
+		if (strcmp(key, k) == 0)                                                           \
+			return set_str(field, sizeof(field), val);                                 \
+	} while (0)
+#define NUM(k, field, max)                                                                         \
+	do {                                                                                       \
+		if (strcmp(key, k) == 0) {                                                         \
+			unsigned long long x_;                                                     \
+			if (set_num(&x_, val, (max)) < 0)                                          \
+				return -1;                                                         \
+			field = (__typeof__(field))x_;                                             \
+			return 0;                                                                  \
+		}                                                                                  \
+	} while (0)
+#define BOOL(k, field)                                                                             \
+	do {                                                                                       \
+		if (strcmp(key, k) == 0)                                                           \
+			return set_bool(&(field), val);                                            \
+	} while (0)
 
 static int set(struct gw_config *c, const char *key, const char *val)
 {

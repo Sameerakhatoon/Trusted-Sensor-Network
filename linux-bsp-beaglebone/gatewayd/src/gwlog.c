@@ -13,7 +13,7 @@
 
 static const char *g_ident = "gatewayd";
 static uint64_t (*g_now)(void);
-static int g_journal = -2;   /* -2 not tried, -1 unavailable */
+static int g_journal = -2; /* -2 not tried, -1 unavailable */
 static uint64_t g_suppressed;
 
 static struct {
@@ -37,7 +37,7 @@ uint64_t gwlog_suppressed_total(void)
 static int journal_fd(void)
 {
 	if (g_journal == -2) {
-		struct sockaddr_un a = { .sun_family = AF_UNIX };
+		struct sockaddr_un a = {.sun_family = AF_UNIX};
 		int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 
 		strncpy(a.sun_path, "/run/systemd/journal/socket", sizeof(a.sun_path) - 1);
@@ -68,7 +68,7 @@ static int rate_limit(const char *code)
 			slot = i;
 	}
 	if (slot < 0)
-		return 0;   /* table full: never silence an unseen code */
+		return 0; /* table full: never silence an unseen code */
 	if (g_rl[slot].code[0] == '\0') {
 		snprintf(g_rl[slot].code, sizeof(g_rl[slot].code), "%s", code);
 		g_rl[slot].window_start = now;
@@ -90,8 +90,8 @@ static int rate_limit(const char *code)
 	}
 }
 
-void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code,
-	   const char *fmt, ...)
+void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code, const char *fmt,
+	   ...)
 {
 	char msg[512], buf[1024];
 	va_list ap;
@@ -108,11 +108,13 @@ void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code,
 		int n = snprintf(buf, sizeof(buf),
 				 "PRIORITY=%d\nSYSLOG_IDENTIFIER=%s\nMESSAGE=%s%s\n"
 				 "NODE=%d\nSUBSYS=%s\nCODE=%s\nSUPPRESSED=%d\n",
-				 (int)prio, g_ident, msg, dropped ? " (after suppressed repeats)" : "",
-				 node, subsys, code, dropped);
+				 (int)prio, g_ident, msg,
+				 dropped ? " (after suppressed repeats)" : "", node, subsys, code,
+				 dropped);
 
-		if (n > 0 && send(fd, buf, (size_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1),
-				  MSG_NOSIGNAL) >= 0)
+		if (n > 0 &&
+		    send(fd, buf, (size_t)(n < (int)sizeof(buf) ? n : (int)sizeof(buf) - 1),
+			 MSG_NOSIGNAL) >= 0)
 			return;
 	}
 	fprintf(stderr, "<%d>%s: [%s %s node=%d] %s%s\n", (int)prio, g_ident, subsys, code, node,
@@ -122,7 +124,7 @@ void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code,
 int gw_sd_notify(const char *state)
 {
 	const char *path = getenv("NOTIFY_SOCKET");
-	struct sockaddr_un a = { .sun_family = AF_UNIX };
+	struct sockaddr_un a = {.sun_family = AF_UNIX};
 	socklen_t alen;
 	int fd, rc;
 
@@ -132,13 +134,14 @@ int gw_sd_notify(const char *state)
 		return -EINVAL;
 	memcpy(a.sun_path, path, strlen(path));
 	if (a.sun_path[0] == '@')
-		a.sun_path[0] = '\0';   /* abstract namespace */
+		a.sun_path[0] = '\0'; /* abstract namespace */
 	alen = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + strlen(path));
 	fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 	if (fd < 0)
 		return -errno;
 	rc = sendto(fd, state, strlen(state), MSG_NOSIGNAL, (struct sockaddr *)&a, alen) < 0
-	     ? -errno : 1;
+		     ? -errno
+		     : 1;
 	close(fd);
 	return rc;
 }

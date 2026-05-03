@@ -63,14 +63,13 @@ static int so_open(struct isotp_port *p, const char *ifname, uint32_t tx_id, uin
 	p->tx_id = tx_id;
 	p->rx_id = rx_id;
 	return 0;
-fail:
-	{
-		int e = -errno;
+fail: {
+	int e = -errno;
 
-		close(p->sock);
-		p->sock = -1;
-		return e;
-	}
+	close(p->sock);
+	p->sock = -1;
+	return e;
+}
 }
 
 static ssize_t so_send(struct isotp_port *p, const uint8_t *buf, size_t len)
@@ -104,5 +103,9 @@ static void so_close(struct isotp_port *p)
 }
 
 const struct isotp_port_ops isotp_port_socket_ops = {
-	.open = so_open, .send = so_send, .recv = so_recv, .fd = so_fd, .close = so_close,
+	.open = so_open,
+	.send = so_send,
+	.recv = so_recv,
+	.fd = so_fd,
+	.close = so_close,
 };

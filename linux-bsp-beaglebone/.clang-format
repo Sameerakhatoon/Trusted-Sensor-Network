@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# gatewayd style: kernel-like (tabs, 8 wide, 100 columns), STD-01.
+BasedOnStyle: LLVM
+IndentWidth: 8
+TabWidth: 8
+UseTab: Always
+ColumnLimit: 100
+BreakBeforeBraces: Linux
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: true
+IndentCaseLabels: false
+AlignAfterOpenBracket: Align
+AlignConsecutiveMacros: false
+AlignTrailingComments: true
+AlignOperands: true
+PointerAlignment: Right
+SpaceAfterCStyleCast: false
+SortIncludes: Never
+ReflowComments: false
+BinPackArguments: true
+BinPackParameters: true
+PenaltyReturnTypeOnItsOwnLine: 1000
+ContinuationIndentWidth: 8

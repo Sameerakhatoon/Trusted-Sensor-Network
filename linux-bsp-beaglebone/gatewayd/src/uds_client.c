@@ -47,10 +47,10 @@ static void arm(struct uds_client *c, uint32_t ms)
 static void tester_present(void *ctx)
 {
 	struct uds_client *c = ctx;
-	static const uint8_t tp[2] = { 0x3E, 0x80 };
+	static const uint8_t tp[2] = {0x3E, 0x80};
 
 	if (!c->session_active || c->busy)
-		return;   /* a request in flight keeps the session alive itself */
+		return; /* a request in flight keeps the session alive itself */
 	if (c->port->ops->send(c->port, tp, sizeof(tp)) == (ssize_t)sizeof(tp))
 		c->st.tester_present++;
 }
@@ -157,7 +157,7 @@ void uds_apply_session_timing(struct uds_client *c, const uint8_t *resp, size_t 
 		if (p2s != 0)
 			c->p2star_ms = p2s;
 	} else {
-		c->p2_ms = can_uds.p2_ms;   /* absent: contract defaults */
+		c->p2_ms = can_uds.p2_ms; /* absent: contract defaults */
 		c->p2star_ms = can_uds.p2star_ms;
 	}
 }
@@ -180,7 +180,7 @@ static void handle_pdu(struct uds_client *c, const uint8_t *r, size_t n)
 				finish(c, UDS_TIMEOUT, r, n);
 				return;
 			}
-			arm(c, c->p2star_ms);   /* an extension, not an error */
+			arm(c, c->p2star_ms); /* an extension, not an error */
 			return;
 		}
 		c->st.negative++;

@@ -55,7 +55,7 @@ static void drop_client(struct ctl *c, int fd)
 			c->clients[i] = -1;
 }
 
-static struct ctl *g_ctl;   /* one control socket per process */
+static struct ctl *g_ctl; /* one control socket per process */
 
 static void client_cb(void *ctx, uint32_t events)
 {
@@ -98,8 +98,8 @@ static void listen_cb(void *ctx, uint32_t events)
 		for (int i = 0; i < CTL_MAX_CLIENTS; i++)
 			if (c->clients[i] < 0)
 				slot = i;
-		if (slot < 0 || loop_add_fd(c->loop, fd, EPOLLIN, client_cb,
-					    (void *)(intptr_t)fd) < 0) {
+		if (slot < 0 ||
+		    loop_add_fd(c->loop, fd, EPOLLIN, client_cb, (void *)(intptr_t)fd) < 0) {
 			close(fd);
 			continue;
 		}
@@ -110,7 +110,7 @@ static void listen_cb(void *ctx, uint32_t events)
 int ctl_open(struct ctl *c, struct loop *loop, const char *path, const char *admin_group,
 	     ctl_handler h, void *ctx)
 {
-	struct sockaddr_un a = { .sun_family = AF_UNIX };
+	struct sockaddr_un a = {.sun_family = AF_UNIX};
 	struct group *gr = getgrnam(admin_group);
 
 	memset(c, 0, sizeof(*c));
@@ -137,14 +137,13 @@ int ctl_open(struct ctl *c, struct loop *loop, const char *path, const char *adm
 		(void)chown(path, (uid_t)-1, gr->gr_gid);
 	(void)chmod(path, 0660);
 	return loop_add_fd(loop, c->lfd, EPOLLIN, listen_cb, c);
-fail:
-	{
-		int e = -errno;
+fail: {
+	int e = -errno;
 
-		close(c->lfd);
-		c->lfd = -1;
-		return e;
-	}
+	close(c->lfd);
+	c->lfd = -1;
+	return e;
+}
 }
 
 void ctl_close(struct ctl *c, const char *path)

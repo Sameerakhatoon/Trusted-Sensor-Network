@@ -20,12 +20,17 @@
 #define GWLOG_WINDOW_S 10
 #define GWLOG_CODES 64
 
-enum gwlog_prio { GWLOG_ERR = 3, GWLOG_WARNING = 4, GWLOG_NOTICE = 5, GWLOG_INFO = 6,
-		  GWLOG_DEBUG = 7 };
+enum gwlog_prio {
+	GWLOG_ERR = 3,
+	GWLOG_WARNING = 4,
+	GWLOG_NOTICE = 5,
+	GWLOG_INFO = 6,
+	GWLOG_DEBUG = 7
+};
 
 void gwlog_init(const char *ident, uint64_t (*now_ns)(void));
-void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code,
-	   const char *fmt, ...) __attribute__((format(printf, 5, 6)));
+void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code, const char *fmt,
+	   ...) __attribute__((format(printf, 5, 6)));
 uint64_t gwlog_suppressed_total(void);
 
 /* sd_notify("READY=1"), ("WATCHDOG=1"), ("STATUS=..."); no-op without

@@ -23,19 +23,19 @@ enum node_liveness { NODE_UNSEEN = 0, NODE_ONLINE, NODE_STALE, NODE_OFFLINE };
 
 struct node_info {
 	enum node_liveness live;
-	uint64_t last_seen_ns;     /* last heartbeat */
-	uint64_t last_frame_ns;    /* any frame */
+	uint64_t last_seen_ns;	/* last heartbeat */
+	uint64_t last_frame_ns; /* any frame */
 	uint64_t frames;
 	uint32_t dlc_errors;
 	uint32_t e2e_bad_crc;
 	uint32_t e2e_skipped;
 	uint32_t e2e_repeated;
-	uint8_t node_state;        /* NODE_STATUS.node_state */
+	uint8_t node_state; /* NODE_STATUS.node_state */
 	uint8_t active_slot;
 	bool trial_boot;
 	bool confirmed;
-	bool updating;             /* set by the updater */
-	struct e2e_state *e2e;     /* one per message definition */
+	bool updating;	       /* set by the updater */
+	struct e2e_state *e2e; /* one per message definition */
 };
 
 struct unknown_id {
@@ -51,7 +51,7 @@ typedef void (*nodes_sample_cb)(void *ctx, uint8_t node, const struct can_msg_de
 				const double *values, uint64_t ts_ns);
 
 struct nodes {
-	struct node_info n[NODES_MAX + 1];  /* index = node number; 0 unused */
+	struct node_info n[NODES_MAX + 1]; /* index = node number; 0 unused */
 	struct unknown_id unknown[NODES_UNKNOWN_IDS];
 	uint32_t unknown_overflow;
 	uint32_t heartbeat_period_ms;

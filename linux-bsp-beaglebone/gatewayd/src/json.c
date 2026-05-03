@@ -34,7 +34,7 @@ static const char *parse_string(const char *p, char *out, size_t cap, int *len)
 			case 'n': c = '\n'; break;
 			case 't': c = '\t'; break;
 			case 'r': c = '\r'; break;
-			default: return NULL;   /* \u and the rest: not needed, refused */
+			default: return NULL; /* \u and the rest: not needed, refused */
 			}
 		} else if ((unsigned char)c < 0x20) {
 			return NULL;

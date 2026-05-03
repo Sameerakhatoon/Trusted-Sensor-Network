@@ -19,11 +19,10 @@
 #define GW_IIO_EV_TYPE_THRESH 0
 #define GW_IIO_EV_DIR_RISING 1
 #define GW_IIO_EV_DIR_FALLING 2
-#define GW_IIO_INTENSITY 7   /* enum iio_chan_type, uapi/linux/iio/types.h */
+#define GW_IIO_INTENSITY 7 /* enum iio_chan_type, uapi/linux/iio/types.h */
 
 /* snprintf that reports truncation instead of silently cutting a path */
-static int pathf(char *dst, size_t cap, const char *fmt, ...)
-	__attribute__((format(printf, 3, 4)));
+static int pathf(char *dst, size_t cap, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 static int pathf(char *dst, size_t cap, const char *fmt, ...)
 {
 	va_list ap;
@@ -66,7 +65,7 @@ static int write_file(const char *path, const char *val)
 
 int iio_parse_type(const char *s, struct iio_chan *c)
 {
-	char endian[3] = { 0 }, sign = 0;
+	char endian[3] = {0}, sign = 0;
 	unsigned int bits, storage, shift = 0;
 
 	/* "le:s16/16>>0"; the ">>" part may be absent, a "Xrepeat" part is not
@@ -84,8 +83,7 @@ int iio_parse_type(const char *s, struct iio_chan *c)
 	return 0;
 }
 
-int iio_find(struct iio_reader *r, const char *sysfs_root, const char *dev_root,
-	     const char *name)
+int iio_find(struct iio_reader *r, const char *sysfs_root, const char *dev_root, const char *name)
 {
 	char dir[256], path[512], buf[64];
 	struct dirent *de;
@@ -183,8 +181,9 @@ int iio_start(struct iio_reader *r, const char *trigger)
 		goto open_dev;
 
 	for (unsigned int i = 0; i < r->n_ch; i++) {
-		if (pathf(path, sizeof(path), "%s/scan_elements/%s_en", r->dev_dir,
-			  r->ch[i].name) < 0 || write_file(path, "1") < 0)
+		if (pathf(path, sizeof(path), "%s/scan_elements/%s_en", r->dev_dir, r->ch[i].name) <
+			    0 ||
+		    write_file(path, "1") < 0)
 			return -EIO;
 	}
 	if (trigger) {

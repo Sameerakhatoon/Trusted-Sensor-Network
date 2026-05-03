@@ -21,19 +21,19 @@
 #define IIO_MAX_CH 16
 
 struct iio_chan {
-	char name[48];          /* in_intensity0 ... in_timestamp */
+	char name[48]; /* in_intensity0 ... in_timestamp */
 	int index;
 	bool is_signed;
 	bool big_endian;
-	unsigned int bits;      /* realbits */
-	unsigned int storage;   /* storagebits */
+	unsigned int bits;    /* realbits */
+	unsigned int storage; /* storagebits */
 	unsigned int shift;
-	unsigned int offset;    /* byte offset in the scan */
+	unsigned int offset; /* byte offset in the scan */
 };
 
 struct iio_reader {
-	char dev_dir[256];      /* <sysfs>/bus/iio/devices/iio:deviceN */
-	char dev_node[128];     /* <dev>/iio:deviceN */
+	char dev_dir[256];  /* <sysfs>/bus/iio/devices/iio:deviceN */
+	char dev_node[128]; /* <dev>/iio:deviceN */
 	int fd;
 	int event_fd;
 	struct iio_chan ch[IIO_MAX_CH];
@@ -53,8 +53,7 @@ struct iio_reader {
 int iio_parse_type(const char *s, struct iio_chan *c);
 
 /* Find a device whose name file reads `name`; fills dev_dir and dev_node. */
-int iio_find(struct iio_reader *r, const char *sysfs_root, const char *dev_root,
-	     const char *name);
+int iio_find(struct iio_reader *r, const char *sysfs_root, const char *dev_root, const char *name);
 /* Read scan_elements and compute offsets (natural alignment, as the IIO core
  * lays out scans). */
 int iio_load_layout(struct iio_reader *r);

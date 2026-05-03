@@ -16,10 +16,8 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n);
 enum nrc_action upd_nrc_action(uint8_t nrc)
 {
 	switch (nrc) {
-	case 0x78:
-		return NRC_WAIT;        /* handled inside the UDS client */
-	case 0x21:
-		return NRC_RETRY_BUSY;  /* busyRepeatRequest: same request after 100 ms */
+	case 0x78: return NRC_WAIT;	  /* handled inside the UDS client */
+	case 0x21: return NRC_RETRY_BUSY; /* busyRepeatRequest: same request after 100 ms */
 	default:
 		/* 0x10 0x11 0x12 0x13 0x22 0x24 0x31 0x33 0x70 0x71 0x72 0x73
 		 * 0x7E 0x7F 0x93 and anything unknown: no safe way to continue */
@@ -49,7 +47,7 @@ static void finish(struct updater *u, enum upd_state final, enum upd_result res)
 
 static void abort_reset(struct updater *u, const char *why)
 {
-	static const uint8_t reset[2] = { 0x11, 0x01 };
+	static const uint8_t reset[2] = {0x11, 0x01};
 
 	snprintf(u->why, sizeof(u->why), "%s", why);
 	uds_set_session_active(&u->uds, false);
@@ -57,7 +55,7 @@ static void abort_reset(struct updater *u, const char *why)
 	/* GW-UDS-08: the node reboots into its last good slot; repo 2 never
 	 * boots an incomplete or unverified slot. */
 	if (u->uds.busy) {
-		u->uds.cb = NULL;   /* drop the cancelled request silently */
+		u->uds.cb = NULL; /* drop the cancelled request silently */
 		uds_stop(&u->uds);
 	}
 	if (uds_request(&u->uds, reset, sizeof(reset), on_resp, u) < 0)
@@ -91,7 +89,7 @@ static void timer_cb(void *ctx)
 	struct updater *u = ctx;
 
 	u->timer = 0;
-	step(u);   /* re-issue the request of the current state */
+	step(u); /* re-issue the request of the current state */
 }
 
 static void later(struct updater *u, uint32_t ms)
@@ -108,20 +106,28 @@ static void step(struct updater *u)
 	switch (u->state) {
 	case UPD_READ_MODE:
 	case UPD_READ_MODE2:
-		req[0] = 0x22; req[1] = 0xFD; req[2] = 0x10;
+		req[0] = 0x22;
+		req[1] = 0xFD;
+		req[2] = 0x10;
 		(void)send(u, req, 3);
 		break;
 	case UPD_READ_STATE:
 	case UPD_CONFIRM:
-		req[0] = 0x22; req[1] = 0xFD; req[2] = 0x00;
+		req[0] = 0x22;
+		req[1] = 0xFD;
+		req[2] = 0x00;
 		(void)send(u, req, 3);
 		break;
 	case UPD_SESSION:
-		req[0] = 0x10; req[1] = 0x02;
+		req[0] = 0x10;
+		req[1] = 0x02;
 		(void)send(u, req, 2);
 		break;
 	case UPD_ERASE:
-		req[0] = 0x31; req[1] = 0x01; req[2] = 0xFF; req[3] = 0x00;
+		req[0] = 0x31;
+		req[1] = 0x01;
+		req[2] = 0xFF;
+		req[3] = 0x00;
 		if (u->bootloader_server) {
 			req[4] = 0x44;
 			put_be32(&req[5], u->sum.slot_base);
@@ -132,28 +138,31 @@ static void step(struct updater *u)
 		}
 		break;
 	case UPD_DOWNLOAD_REQ:
-		req[0] = 0x34; req[1] = 0x00; req[2] = 0x44;
+		req[0] = 0x34;
+		req[1] = 0x00;
+		req[2] = 0x44;
 		put_be32(&req[3], u->sum.slot_base);
 		put_be32(&req[7], u->sum.image_len);
 		(void)send(u, req, 11);
 		break;
-	case UPD_TRANSFER:
-		send_block(u);
-		break;
+	case UPD_TRANSFER: send_block(u); break;
 	case UPD_TRANSFER_EXIT:
 		req[0] = 0x37;
 		(void)send(u, req, 1);
 		break;
 	case UPD_CHECK:
-		req[0] = 0x31; req[1] = 0x01; req[2] = 0xFF; req[3] = 0x01;
+		req[0] = 0x31;
+		req[1] = 0x01;
+		req[2] = 0xFF;
+		req[3] = 0x01;
 		(void)send(u, req, 4);
 		break;
 	case UPD_RESET:
-		req[0] = 0x11; req[1] = 0x01;
+		req[0] = 0x11;
+		req[1] = 0x01;
 		(void)send(u, req, 2);
 		break;
-	default:
-		break;
+	default: break;
 	}
 }
 
@@ -196,13 +205,12 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 		    s.version[u->target_slot] == u->sum.version) {
 			snprintf(u->why, sizeof(u->why), "slot %c confirmed",
 				 u->target_slot == TSN_SLOT_A ? 'A' : 'B');
-			finish(u, UPD_DONE, UPD_RES_SUCCESS);   /* GW-UDS-10 */
+			finish(u, UPD_DONE, UPD_RES_SUCCESS); /* GW-UDS-10 */
 			return;
 		}
 	} else if (u->seen_new_slot && s.running_slot == u->before.running_slot &&
 		   (s.flags & NODE_FLAG_TRIAL) == 0) {
-		snprintf(u->why, sizeof(u->why), "node rolled back, reason 0x%02X",
-			 s.last_reason);
+		snprintf(u->why, sizeof(u->why), "node rolled back, reason 0x%02X", s.last_reason);
 		finish(u, UPD_DONE, UPD_RES_ROLLED_BACK);
 		return;
 	}
@@ -212,11 +220,9 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 {
 	switch (u->state) {
-	case UPD_READ_MODE:
-		go(u, UPD_READ_STATE);
-		break;
+	case UPD_READ_MODE: go(u, UPD_READ_STATE); break;
 	case UPD_READ_STATE: {
-		unsigned int i;
+		const uint8_t *chosen = NULL;
 		int rc = -EPERM;
 
 		if (n < 3 + 32 || node_boot_state_parse(&r[3], n - 3, &u->before) < 0) {
@@ -225,28 +231,30 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 		}
 		u->state = UPD_VERIFY_NODE;
 		/* pick the build for the inactive slot, then the node checks */
-		for (i = 0; i < 2; i++) {
+		for (unsigned int i = 0; i < 2 && !chosen; i++) {
 			if (!u->cand[i])
 				continue;
 			rc = imgverify_for_node(u->cand[i], u->cand_len[i], u->keys, &u->before,
 						&u->sum);
-			if (rc == 0 || u->sum.reason != RSN_SLOT_MISMATCH)
-				break;
+			if (rc == 0)
+				chosen = u->cand[i];
+			else if (u->sum.reason != RSN_SLOT_MISMATCH)
+				break; /* the right slot's build, but it fails a check */
 		}
-		if (rc != 0) {
+		if (!chosen) {
 			snprintf(u->why, sizeof(u->why), "rejected for node %u: %s", u->node,
 				 img_reason_name(u->sum.reason));
-			finish(u, UPD_REJECTED, UPD_RES_REJECTED);   /* no session change */
+			finish(u, UPD_REJECTED, UPD_RES_REJECTED); /* no session change */
 			return;
 		}
-		u->img = u->cand[i];
+		u->img = chosen;
 		u->target_slot = u->sum.slot_id;
 		go(u, UPD_SESSION);
 		break;
 	}
 	case UPD_SESSION:
-		uds_apply_session_timing(&u->uds, r, n);       /* GW-UDS-03 */
-		uds_set_session_active(&u->uds, true);         /* GW-UDS-04 */
+		uds_apply_session_timing(&u->uds, r, n); /* GW-UDS-03 */
+		uds_set_session_active(&u->uds, true);	 /* GW-UDS-04 */
 		go(u, UPD_READ_MODE2);
 		break;
 	case UPD_READ_MODE2:
@@ -280,7 +288,7 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 		if (u->block_len > UPD_MAX_BLOCK)
 			u->block_len = UPD_MAX_BLOCK;
 		u->offset = 0;
-		u->bsc = 0x01;   /* GW-UDS-06 */
+		u->bsc = 0x01; /* GW-UDS-06 */
 		u->blocks_sent = 0;
 		u->blocks_total = (u->sum.image_len + u->block_len - 1u) / u->block_len;
 		go(u, UPD_TRANSFER);
@@ -297,9 +305,10 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 			return;
 		}
 		u->offset += u->offset + u->block_len > u->sum.image_len
-			     ? u->sum.image_len - u->offset : u->block_len;
+				     ? u->sum.image_len - u->offset
+				     : u->block_len;
 		u->blocks_sent++;
-		u->bsc = (uint8_t)(u->bsc + 1u);   /* wraps 0xFF -> 0x00 */
+		u->bsc = (uint8_t)(u->bsc + 1u); /* wraps 0xFF -> 0x00 */
 		if (u->offset >= u->sum.image_len)
 			go(u, UPD_TRANSFER_EXIT);
 		else
@@ -332,18 +341,13 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 	case UPD_RESET:
 		uds_set_session_active(&u->uds, false);
 		u->state = UPD_CONFIRM;
-		u->confirm_deadline_ns = u->loop->now() +
-					 (uint64_t)u->confirm_timeout_s * 1000000000ull;
+		u->confirm_deadline_ns =
+			u->loop->now() + (uint64_t)u->confirm_timeout_s * 1000000000ull;
 		later(u, UPD_CONFIRM_POLL_MS);
 		break;
-	case UPD_CONFIRM:
-		handle_confirm(u, r, n);
-		break;
-	case UPD_ABORT_RESET:
-		finish(u, UPD_FAILED, UPD_RES_FAILED);
-		break;
-	default:
-		break;
+	case UPD_CONFIRM: handle_confirm(u, r, n); break;
+	case UPD_ABORT_RESET: finish(u, UPD_FAILED, UPD_RES_FAILED); break;
+	default: break;
 	}
 }
 
@@ -352,17 +356,15 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 	struct updater *u = ctx;
 
 	if (u->state == UPD_ABORT_RESET) {
-		finish(u, UPD_FAILED, UPD_RES_FAILED);   /* whatever the reset said */
+		finish(u, UPD_FAILED, UPD_RES_FAILED); /* whatever the reset said */
 		return;
 	}
 	if (u->state == UPD_CONFIRM && st != UDS_OK) {
-		confirm_poll(u);   /* the node is rebooting: keep asking */
+		confirm_poll(u); /* the node is rebooting: keep asking */
 		return;
 	}
 	switch (st) {
-	case UDS_OK:
-		handle_ok(u, r, n);
-		return;
+	case UDS_OK: handle_ok(u, r, n); return;
 	case UDS_NEGATIVE:
 		u->last_nrc = n >= 3 ? r[2] : 0;
 		if (upd_nrc_action(u->last_nrc) == NRC_RETRY_BUSY &&
@@ -385,7 +387,7 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 			return;
 		}
 		if (++u->retries <= UPD_MAX_RETRIES) {
-			step(u);   /* same request; for 0x36 the same bsc */
+			step(u); /* same request; for 0x36 the same bsc */
 			return;
 		}
 		{
@@ -395,9 +397,7 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 			abort_reset(u, why);
 		}
 		return;
-	default:
-		abort_reset(u, "transport error");
-		return;
+	default: abort_reset(u, "transport error"); return;
 	}
 }
 
@@ -432,7 +432,7 @@ int updater_start(struct updater *u, uint8_t node, struct loop *loop, struct iso
 		}
 		u->cand[i] = imgs[i];
 		u->cand_len[i] = lens[i];
-		u->sum = s;   /* keep the last summary for reporting */
+		u->sum = s; /* keep the last summary for reporting */
 	}
 	go(u, UPD_READ_MODE);
 	return 0;
@@ -458,9 +458,10 @@ bool updater_active(const struct updater *u)
 const char *upd_state_name(enum upd_state s)
 {
 	static const char *const n[] = {
-		"IDLE", "VERIFY_LOCAL", "READ_MODE", "READ_STATE", "VERIFY_NODE", "SESSION",
-		"READ_MODE2", "ERASE", "DOWNLOAD_REQ", "TRANSFER", "TRANSFER_EXIT", "CHECK",
-		"RESET", "CONFIRM", "DONE", "ABORT_RESET", "FAILED", "REJECTED",
+		"IDLE",		 "VERIFY_LOCAL", "READ_MODE", "READ_STATE",   "VERIFY_NODE",
+		"SESSION",	 "READ_MODE2",	 "ERASE",     "DOWNLOAD_REQ", "TRANSFER",
+		"TRANSFER_EXIT", "CHECK",	 "RESET",     "CONFIRM",      "DONE",
+		"ABORT_RESET",	 "FAILED",	 "REJECTED",
 	};
 
 	return (unsigned int)s < sizeof(n) / sizeof(n[0]) ? n[s] : "?";

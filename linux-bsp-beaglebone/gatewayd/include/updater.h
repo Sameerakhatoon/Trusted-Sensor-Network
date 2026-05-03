@@ -58,11 +58,11 @@ enum upd_result {
 	UPD_RES_REJECTED,
 };
 
-#define UPD_MAX_RETRIES       3      /* GW-UDS-06, spec 6.10 failure modes */
-#define UPD_BUSY_RETRY_MS     100    /* NRC 0x21 */
-#define UPD_BUSY_RETRIES      20
-#define UPD_CONFIRM_POLL_MS   2000
-#define UPD_MAX_BLOCK         4093u  /* 4095-byte PDU minus SID and bsc */
+#define UPD_MAX_RETRIES 3     /* GW-UDS-06, spec 6.10 failure modes */
+#define UPD_BUSY_RETRY_MS 100 /* NRC 0x21 */
+#define UPD_BUSY_RETRIES 20
+#define UPD_CONFIRM_POLL_MS 2000
+#define UPD_MAX_BLOCK 4093u /* 4095-byte PDU minus SID and bsc */
 
 struct updater;
 typedef void (*upd_done_cb)(void *ctx, struct updater *u);
@@ -72,17 +72,17 @@ struct updater {
 	enum upd_state state;
 	enum upd_result result;
 	uint8_t last_nrc;
-	uint8_t check_status;        /* 0xFF01 status byte */
-	char why[96];                /* human-readable reason for the result */
+	uint8_t check_status; /* 0xFF01 status byte */
+	char why[96];	      /* human-readable reason for the result */
 
 	struct loop *loop;
 	struct isotp_port *port;
 	struct uds_client uds;
 	const struct keyset *keys;
 
-	const uint8_t *cand[2];      /* the slot A and slot B builds */
+	const uint8_t *cand[2]; /* the slot A and slot B builds */
 	size_t cand_len[2];
-	const uint8_t *img;          /* the chosen one */
+	const uint8_t *img; /* the chosen one */
 	struct img_summary sum;
 	struct node_boot_state before;
 	uint8_t target_slot;

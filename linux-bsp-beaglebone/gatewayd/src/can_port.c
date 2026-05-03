@@ -52,8 +52,8 @@ static int sc_open(struct can_port *p, const char *ifname)
 			n++;
 		}
 	}
-	if (setsockopt(p->sock, SOL_CAN_RAW, CAN_RAW_FILTER, flt,
-		       (socklen_t)(n * sizeof(flt[0]))) < 0 ||
+	if (setsockopt(p->sock, SOL_CAN_RAW, CAN_RAW_FILTER, flt, (socklen_t)(n * sizeof(flt[0]))) <
+		    0 ||
 	    setsockopt(p->sock, SOL_CAN_RAW, CAN_RAW_ERR_FILTER, &emask, sizeof(emask)) < 0 ||
 	    setsockopt(p->sock, SOL_SOCKET, SO_TIMESTAMP, &one, sizeof(one)) < 0)
 		goto fail;
@@ -68,24 +68,25 @@ static int sc_open(struct can_port *p, const char *ifname)
 	if (bind(p->sock, (struct sockaddr *)&addr, sizeof(addr)) < 0)
 		goto fail;
 	return 0;
-fail:
-	{
-		int e = -errno;
+fail: {
+	int e = -errno;
 
-		close(p->sock);
-		p->sock = -1;
-		return e;
-	}
+	close(p->sock);
+	p->sock = -1;
+	return e;
+}
 }
 
 static int sc_recv(struct can_port *p, struct gw_frame *f, uint64_t *ts_ns)
 {
 	struct can_frame cf;
-	struct iovec iov = { .iov_base = &cf, .iov_len = sizeof(cf) };
+	struct iovec iov = {.iov_base = &cf, .iov_len = sizeof(cf)};
 	char ctrl[CMSG_SPACE(sizeof(struct timeval))];
 	struct msghdr msg = {
-		.msg_iov = &iov, .msg_iovlen = 1,
-		.msg_control = ctrl, .msg_controllen = sizeof(ctrl),
+		.msg_iov = &iov,
+		.msg_iovlen = 1,
+		.msg_control = ctrl,
+		.msg_controllen = sizeof(ctrl),
 	};
 	ssize_t n = recvmsg(p->sock, &msg, 0);
 
@@ -140,7 +141,11 @@ static void sc_close(struct can_port *p)
 }
 
 const struct can_port_ops can_port_socketcan_ops = {
-	.open = sc_open, .recv = sc_recv, .send = sc_send, .fd = sc_fd, .close = sc_close,
+	.open = sc_open,
+	.recv = sc_recv,
+	.send = sc_send,
+	.fd = sc_fd,
+	.close = sc_close,
 };
 
 void can_health_update(struct can_health *h, const struct gw_frame *f)

@@ -32,8 +32,8 @@ struct store_stats {
 	uint64_t flushes;
 	uint64_t failed_flushes;
 	uint64_t deleted_by_retention;
-	uint64_t first_failure_ns;   /* 0 while writes succeed */
-	bool recovered_corrupt;      /* the file was moved aside at open */
+	uint64_t first_failure_ns; /* 0 while writes succeed */
+	bool recovered_corrupt;	   /* the file was moved aside at open */
 };
 
 struct sqlite3;
@@ -43,7 +43,7 @@ struct store {
 	char path[256];
 	struct store_sample *ring;
 	uint32_t ring_cap;
-	uint32_t ring_head;   /* next write */
+	uint32_t ring_head; /* next write */
 	uint32_t ring_len;
 	uint64_t max_rows;
 	struct store_stats st;
@@ -69,8 +69,7 @@ int store_event(struct store *s, uint64_t ts_ns, uint8_t node, const char *type,
 /* updates table (GW-UDS-07, GW-UDS-10) */
 int64_t store_update_begin(struct store *s, uint8_t node, const char *sha256_hex,
 			   const char *version, uint32_t sec_counter, uint64_t ts_ns);
-int store_update_finish(struct store *s, int64_t id, const char *result, int nrc,
-			uint64_t ts_ns);
+int store_update_finish(struct store *s, int64_t id, const char *result, int nrc, uint64_t ts_ns);
 /* Mark rows left "running" by a crash or power cut as "interrupted" and
  * return how many there were; *node_mask gets bit n set for node n
  * (spec 6.10, gateway power cut). */

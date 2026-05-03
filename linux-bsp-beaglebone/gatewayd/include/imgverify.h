@@ -31,42 +31,42 @@
 struct keyset {
 	uint8_t root[IMG_ROOTS][32];
 	bool present[IMG_ROOTS];
-	bool production;          /* refuse DEV-flagged certificates */
-	uint16_t board_rev;       /* node board revision for the HW_ID range */
-	uint16_t flash_kb;        /* node flash size, KB */
+	bool production;    /* refuse DEV-flagged certificates */
+	uint16_t board_rev; /* node board revision for the HW_ID range */
+	uint16_t flash_kb;  /* node flash size, KB */
 };
 
 /* What 22 FD00 told us (repo 2 layout, big-endian, 32 bytes). */
 struct node_boot_state {
-	uint8_t mode;             /* 0 application, 1 recovery, 2 programming */
+	uint8_t mode; /* 0 application, 1 recovery, 2 programming */
 	uint8_t active_slot;
 	uint8_t running_slot;
 	uint8_t slot_state[3];
 	uint8_t trial_attempts;
 	uint8_t last_reason;
-	uint32_t version[3];      /* packed semver of A, B, golden */
+	uint32_t version[3]; /* packed semver of A, B, golden */
 	uint32_t app_floor;
 	uint16_t key_serial_floor;
 	uint8_t root_revoked_mask;
 	uint8_t flags;
 	uint32_t meta_seq;
 };
-#define NODE_FLAG_PRODUCTION  0x02u
-#define NODE_FLAG_TRIAL       0x20u
+#define NODE_FLAG_PRODUCTION 0x02u
+#define NODE_FLAG_TRIAL 0x20u
 
 int node_boot_state_parse(const uint8_t *data, size_t len, struct node_boot_state *out);
 
 struct img_summary {
-	uint8_t reason;           /* repo 2 reason code, 0 = valid */
-	uint8_t slot_id;          /* slot the image was linked for */
+	uint8_t reason;	 /* repo 2 reason code, 0 = valid */
+	uint8_t slot_id; /* slot the image was linked for */
 	uint32_t slot_base;
 	uint32_t load_addr;
-	uint32_t version;         /* packed major << 24 | minor << 16 | patch */
+	uint32_t version; /* packed major << 24 | minor << 16 | patch */
 	uint32_t sec_counter;
 	uint16_t key_serial;
-	uint32_t image_len;       /* bytes to transfer (header to end of TLVs) */
-	uint8_t sha256[32];       /* of those bytes, computed with OpenSSL */
-	uint32_t crc32;           /* of those bytes, for the 0x37 response */
+	uint32_t image_len; /* bytes to transfer (header to end of TLVs) */
+	uint8_t sha256[32]; /* of those bytes, computed with OpenSSL */
+	uint32_t crc32;	    /* of those bytes, for the 0x37 response */
 };
 
 /* Keys: <dir>/root0.pub .. root2.pub, each the 32-byte raw Ed25519 public

@@ -37,7 +37,7 @@
 #define GATEWAYD_VERSION "dev"
 #endif
 
-#define MAX_UPDATES 2          /* GW-UDS-09: two nodes at once */
+#define MAX_UPDATES 2 /* GW-UDS-09: two nodes at once */
 #define MAX_SIG 16
 #define IMG_MAX (384u * 1024u)
 
@@ -144,7 +144,8 @@ static void can_cb(void *ctx, uint32_t events)
 			can_health_update(&G.canh, &f);
 			if (G.canh.state != before) {
 				gwlog(GWLOG_WARNING, 0, "can", "CAN_STATE", "%s -> %s",
-				      can_ctrl_state_name(before), can_ctrl_state_name(G.canh.state));
+				      can_ctrl_state_name(before),
+				      can_ctrl_state_name(G.canh.state));
 				publish_event(0, "can_state", can_ctrl_state_name(G.canh.state));
 			}
 			continue;
@@ -161,7 +162,7 @@ static void send_heartbeat(void)
 	for (int i = 0; i < MAX_UPDATES; i++)
 		updating |= G.upd[i].in_use;
 	memset(&f, 0, sizeof(f));
-	f.can_id = 0x010;   /* GW_HEARTBEAT */
+	f.can_id = 0x010; /* GW_HEARTBEAT */
 	f.dlc = 8;
 	insert_bits(f.data, 0, 32, SIG_INTEL, wall_s() & 0xFFFFFFFFu);
 	insert_bits(f.data, 32, 8, SIG_INTEL, updating ? 2u : (G.store_ok ? 1u : 3u));
@@ -262,8 +263,8 @@ static void upd_done(void *ctx, struct updater *u)
 	      "UPDATE_RESULT", "node %u update %s (last NRC 0x%02X %s)", u->node, d, u->last_nrc,
 	      uds_nrc_name(u->last_nrc));
 	if (G.store_ok && s->row > 0)
-		(void)store_update_finish(&G.store, s->row, upd_result_name(u->result),
-					  u->last_nrc, loop_clock_monotonic());
+		(void)store_update_finish(&G.store, s->row, upd_result_name(u->result), u->last_nrc,
+					  loop_clock_monotonic());
 	publish_event(u->node, "update", d);
 	G.nodes.n[u->node].updating = false;
 	/* release from the loop, not from inside the updater's callback */
@@ -342,15 +343,15 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 	}
 	s->in_use = true;
 	G.nodes.n[node].updating = true;
-	rc = updater_start(&s->u, node, &G.loop, &s->port, &G.keys, imgs, s->len,
-			   (unsigned int)n, G.cfg.confirm_timeout_s, upd_done, s);
+	rc = updater_start(&s->u, node, &G.loop, &s->port, &G.keys, imgs, s->len, (unsigned int)n,
+			   G.cfg.confirm_timeout_s, upd_done, s);
 	if (rc < 0) {
 		snprintf(err, errcap, "updater: %s", strerror(-rc));
 		upd_release(s);
 		return rc;
 	}
 	if (s->u.state == UPD_REJECTED)
-		return 0;   /* upd_done already ran, nothing was sent */
+		return 0; /* upd_done already ran, nothing was sent */
 	hex32(s->u.sum.sha256, sha);
 	{
 		char ver[32];
@@ -393,7 +394,7 @@ static void reset_fd_cb(void *ctx, uint32_t ev)
 
 static void reset_node(uint8_t node)
 {
-	static const uint8_t req[2] = { 0x11, 0x01 };
+	static const uint8_t req[2] = {0x11, 0x01};
 	struct reset_job *j = calloc(1, sizeof(*j));
 
 	if (!j)
@@ -436,29 +437,32 @@ static void recover_interrupted(void)
 
 static void cmd_status(struct jbuf *b)
 {
-	jb_printf(b, "{\"ok\":true,\"version\":\"%s\",\"can\":{\"state\":\"%s\","
+	jb_printf(b,
+		  "{\"ok\":true,\"version\":\"%s\",\"can\":{\"state\":\"%s\","
 		  "\"err_frames\":%u,\"rx_overflows\":%u,\"bus_off\":%u,\"rx\":%llu},",
 		  GATEWAYD_VERSION, can_ctrl_state_name(G.canh.state), G.canh.err_frames,
 		  G.canh.rx_overflows, G.canh.bus_off_events, (unsigned long long)G.can.rx_frames);
-	jb_printf(b, "\"store\":{\"ok\":%s,\"queued\":%llu,\"written\":%llu,\"dropped\":%llu,"
+	jb_printf(b,
+		  "\"store\":{\"ok\":%s,\"queued\":%llu,\"written\":%llu,\"dropped\":%llu,"
 		  "\"failed_flushes\":%llu,\"unhealthy\":%s},",
 		  G.store_ok ? "true" : "false", (unsigned long long)G.store.st.queued,
 		  (unsigned long long)G.store.st.written, (unsigned long long)G.store.st.dropped,
 		  (unsigned long long)G.store.st.failed_flushes,
 		  store_unhealthy(&G.store, loop_clock_monotonic(),
-				  (uint64_t)G.cfg.store_unwritable_s * 1000000000ull) ? "true" : "false");
+				  (uint64_t)G.cfg.store_unwritable_s * 1000000000ull)
+			  ? "true"
+			  : "false");
 	jb_printf(b, "\"iio\":{\"ok\":%s,\"scans\":%llu,\"tamper\":%llu},",
 		  G.iio_ok ? "true" : "false", (unsigned long long)G.iio.scans,
 		  (unsigned long long)G.iio.tamper_events);
-	jb_printf(b, "\"mqtt\":\"%s\",", !G.cfg.uplink.enabled ? "disabled"
-		  : (G.up.connected ? "connected" : "down"));
+	jb_printf(b, "\"mqtt\":\"%s\",",
+		  !G.cfg.uplink.enabled ? "disabled" : (G.up.connected ? "connected" : "down"));
 	if (G.cfg.uplink.enabled && G.cfg.uplink.cert[0])
 		jb_printf(b, "\"cert_days_left\":%ld,", uplink_cert_days_left(G.cfg.uplink.cert));
 	jb_raw(b, "\"loop_hist_ms\":{");
 	{
-		static const char *const edges[LOOP_HIST_BUCKETS] = {
-			"<0.1", "<1", "<2", "<5", "<10", "<20", "<50", ">=50"
-		};
+		static const char *const edges[LOOP_HIST_BUCKETS] = {"<0.1", "<1",  "<2",  "<5",
+								     "<10",  "<20", "<50", ">=50"};
 		for (int i = 0; i < LOOP_HIST_BUCKETS; i++)
 			jb_printf(b, "%s\"%s\":%llu", i ? "," : "", edges[i],
 				  (unsigned long long)G.loop.stats.hist[i]);
@@ -470,11 +474,13 @@ static void cmd_status(struct jbuf *b)
 
 		if (ni->live == NODE_UNSEEN)
 			continue;
-		jb_printf(b, "%s{\"node\":%u,\"live\":\"%s\",\"frames\":%llu,\"bad_crc\":%u,"
+		jb_printf(b,
+			  "%s{\"node\":%u,\"live\":\"%s\",\"frames\":%llu,\"bad_crc\":%u,"
 			  "\"skipped\":%u,\"dlc_errors\":%u,\"slot\":\"%c\",\"updating\":%s}",
 			  first ? "" : ",", i, node_liveness_name(ni->live),
 			  (unsigned long long)ni->frames, ni->e2e_bad_crc, ni->e2e_skipped,
-			  ni->dlc_errors, ni->active_slot ? 'B' : 'A', ni->updating ? "true" : "false");
+			  ni->dlc_errors, ni->active_slot ? 'B' : 'A',
+			  ni->updating ? "true" : "false");
 		first = 0;
 	}
 	jb_raw(b, "]}");
@@ -508,7 +514,8 @@ static void cmd_progress(struct jbuf *b, long node)
 		const struct updater *u = &G.upd[i].u;
 
 		if (u->node == node && (G.upd[i].in_use || u->result != UPD_RES_NONE)) {
-			jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"%s\",\"result\":\"%s\","
+			jb_printf(b,
+				  "{\"ok\":true,\"node\":%ld,\"state\":\"%s\",\"result\":\"%s\","
 				  "\"blocks_sent\":%u,\"blocks_total\":%u,\"why\":",
 				  node, upd_state_name(u->state), upd_result_name(u->result),
 				  u->blocks_sent, u->blocks_total);
@@ -586,7 +593,7 @@ static void tick_1s(void *ctx)
 		}
 		store_queue_sample(&G.store, now, 0, 100, (double)G.canh.state);
 		store_queue_sample(&G.store, now, 0, 101, (double)G.canh.rx_overflows);
-		(void)store_flush(&G.store, now);   /* one transaction per second */
+		(void)store_flush(&G.store, now); /* one transaction per second */
 		if (G.ticks % 60 == 0)
 			(void)store_retention(&G.store);
 	}
@@ -713,7 +720,7 @@ int main(int argc, char **argv)
 	rc = G.can.ops->open(&G.can, G.cfg.can_if);
 	if (rc < 0) {
 		gwlog(GWLOG_ERR, 0, "can", "CAN_OPEN", "%s: %s", G.cfg.can_if, strerror(-rc));
-		return 1;   /* systemd restarts us; health check fails meanwhile */
+		return 1; /* systemd restarts us; health check fails meanwhile */
 	}
 	(void)loop_add_fd(&G.loop, G.can.sock, EPOLLIN, can_cb, NULL);
 

@@ -15,24 +15,24 @@ enum sig_order { SIG_INTEL = 0, SIG_MOTOROLA = 1 };
 
 struct can_signal {
 	const char *name;
-	uint16_t start_bit;  /* DBC convention for the byte order */
-	uint8_t length;      /* 1..32 */
+	uint16_t start_bit; /* DBC convention for the byte order */
+	uint8_t length;	    /* 1..32 */
 	enum sig_order order;
 	bool is_signed;
 	double scale;
 	double offset;
 	const char *unit;
-	uint16_t signal_id;  /* stable id used in the store */
+	uint16_t signal_id; /* stable id used in the store */
 };
 
 struct can_msg_def {
 	const char *name;
-	uint32_t base_id;     /* per-node frames: id = base_id + node number */
+	uint32_t base_id; /* per-node frames: id = base_id + node number */
 	bool per_node;
-	bool from_node;       /* sent by nodes (decoded) or by the gateway */
+	bool from_node; /* sent by nodes (decoded) or by the gateway */
 	uint8_t dlc;
-	uint16_t period_ms;   /* 0 = event-driven */
-	bool e2e;             /* byte 6: status << 4 | counter, byte 7: CRC-8 */
+	uint16_t period_ms; /* 0 = event-driven */
+	bool e2e;	    /* byte 6: status << 4 | counter, byte 7: CRC-8 */
 	const struct can_signal *signals;
 	size_t n_signals;
 };

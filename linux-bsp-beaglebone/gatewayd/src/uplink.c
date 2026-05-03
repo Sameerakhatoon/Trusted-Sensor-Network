@@ -122,8 +122,8 @@ static void flush_queue(struct uplink *u)
 	const struct uplink_msg *m;
 
 	while (u->connected && (m = uq_peek(&u->q)) != NULL) {
-		if (mosquitto_publish(u->mosq, NULL, m->topic, (int)strlen(m->payload),
-				      m->payload, m->qos, false) != MOSQ_ERR_SUCCESS)
+		if (mosquitto_publish(u->mosq, NULL, m->topic, (int)strlen(m->payload), m->payload,
+				      m->qos, false) != MOSQ_ERR_SUCCESS)
 			break;
 		u->published++;
 		uq_pop(&u->q);
@@ -229,7 +229,7 @@ int uplink_start(struct uplink *u, struct loop *loop, const struct uplink_cfg *c
 	/* UP-MQ-01: verify the broker against the private MQTT CA only and
 	 * present our certificate; TLS 1.2 at least, 1.3 preferred by OpenSSL */
 	if (mosquitto_tls_set(u->mosq, cfg->ca, NULL, cfg->cert, cfg->key, NULL) !=
-	    MOSQ_ERR_SUCCESS ||
+		    MOSQ_ERR_SUCCESS ||
 	    mosquitto_tls_opts_set(u->mosq, 1, "tlsv1.2", NULL) != MOSQ_ERR_SUCCESS)
 		return -EINVAL;
 	snprintf(topic, sizeof(topic), "tsn/%s/status", cfg->cn);

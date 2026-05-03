@@ -55,8 +55,8 @@ static bool fits(uint16_t start_bit, uint8_t len, enum sig_order order)
 	return true;
 }
 
-int64_t extract_bits(const uint8_t data[8], uint16_t start_bit, uint8_t len,
-		     enum sig_order order, bool is_signed)
+int64_t extract_bits(const uint8_t data[8], uint16_t start_bit, uint8_t len, enum sig_order order,
+		     bool is_signed)
 {
 	uint64_t raw = 0;
 
@@ -79,8 +79,8 @@ int64_t extract_bits(const uint8_t data[8], uint16_t start_bit, uint8_t len,
 	return (int64_t)raw;
 }
 
-void insert_bits(uint8_t data[8], uint16_t start_bit, uint8_t len,
-		 enum sig_order order, uint64_t raw)
+void insert_bits(uint8_t data[8], uint16_t start_bit, uint8_t len, enum sig_order order,
+		 uint64_t raw)
 {
 	if (!fits(start_bit, len, order))
 		return;
@@ -106,7 +106,7 @@ uint8_t crc8_j1850(const uint8_t *p, size_t n)
 		crc ^= p[i];
 		for (unsigned int k = 0; k < 8u; k++)
 			crc = (uint8_t)((crc & 0x80u) ? (uint8_t)(crc << 1) ^ can_e2e.crc_poly
-						       : (uint8_t)(crc << 1));
+						      : (uint8_t)(crc << 1));
 	}
 	return (uint8_t)(crc ^ can_e2e.crc_xorout);
 }
@@ -123,8 +123,8 @@ uint8_t e2e_crc8(uint32_t can_id, const uint8_t *data, size_t n)
 	return crc8_j1850(buf, 2u + n);
 }
 
-int decode_frame(const struct can_msg_def *def, const struct gw_frame *f,
-		 double *out_values, size_t out_cap)
+int decode_frame(const struct can_msg_def *def, const struct gw_frame *f, double *out_values,
+		 size_t out_cap)
 {
 	if (f->dlc != def->dlc)
 		return -EBADMSG;
@@ -132,8 +132,8 @@ int decode_frame(const struct can_msg_def *def, const struct gw_frame *f,
 		return -ENOSPC;
 	for (size_t i = 0; i < def->n_signals; i++) {
 		const struct can_signal *s = &def->signals[i];
-		int64_t raw = extract_bits(f->data, s->start_bit, s->length,
-					   s->order, s->is_signed);
+		int64_t raw =
+			extract_bits(f->data, s->start_bit, s->length, s->order, s->is_signed);
 
 		out_values[i] = (double)raw * s->scale + s->offset;
 	}
@@ -167,7 +167,6 @@ void e2e_seal(struct gw_frame *f, uint8_t status_nibble, uint8_t counter)
 	uint8_t mask = (uint8_t)((1u << can_e2e.counter_bits) - 1u);
 
 	f->dlc = 8;
-	f->data[can_e2e.status_byte] =
-		(uint8_t)(((status_nibble & 0x0Fu) << 4) | (counter & mask));
+	f->data[can_e2e.status_byte] = (uint8_t)(((status_nibble & 0x0Fu) << 4) | (counter & mask));
 	f->data[can_e2e.crc_byte] = e2e_crc8(f->can_id, f->data, can_e2e.crc_byte);
 }

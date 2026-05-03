@@ -54,10 +54,10 @@ struct uplink_cfg {
 	bool enabled;
 	char host[128];
 	int port;
-	char cn[64];        /* gw-xxxxxxxx; also the MQTT username via the cert */
-	char ca[256];       /* MQTT CA chain the broker certificate must chain to */
-	char cert[256];     /* client certificate chain, leaf first */
-	char key[256];      /* client private key, generated on the device */
+	char cn[64];	/* gw-xxxxxxxx; also the MQTT username via the cert */
+	char ca[256];	/* MQTT CA chain the broker certificate must chain to */
+	char cert[256]; /* client certificate chain, leaf first */
+	char key[256];	/* client private key, generated on the device */
 	char version[64];
 };
 

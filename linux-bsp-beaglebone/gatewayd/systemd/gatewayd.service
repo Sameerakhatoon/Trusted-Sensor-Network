@@ -3,8 +3,8 @@
 [Unit]
 Description=Trusted sensor network gateway daemon
 Documentation=file:/usr/share/doc/gatewayd/README.md
-After=gw-can.service data.mount
-Wants=gw-can.service
+After=gw-can@can0.service data.mount
+Wants=gw-can@can0.service
 RequiresMountsFor=/data
 
 [Service]

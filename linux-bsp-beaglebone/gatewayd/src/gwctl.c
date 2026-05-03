@@ -40,7 +40,7 @@ static const char *sock_path = "/run/gatewayd/ctl";
 
 static int transact(const char *req, char *resp, size_t cap)
 {
-	struct sockaddr_un a = { .sun_family = AF_UNIX };
+	struct sockaddr_un a = {.sun_family = AF_UNIX};
 	int fd = socket(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0);
 	ssize_t n;
 
@@ -111,8 +111,8 @@ static int pki_csr(const char *keyfile, const char *cn)
 		goto out;
 	req = X509_REQ_new();
 	name = X509_REQ_get_subject_name(req);
-	if (!X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const unsigned char *)cn, -1,
-					-1, 0) ||
+	if (!X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_ASC, (const unsigned char *)cn, -1, -1,
+					0) ||
 	    !X509_REQ_set_pubkey(req, pkey) || !X509_REQ_sign(req, pkey, EVP_sha256()))
 		goto out;
 	rc = PEM_write_X509_REQ(stdout, req) ? 0 : 1;
@@ -151,7 +151,7 @@ static int pki_install(const char *cert, const char *chain, const char *out)
 		return 1;
 	}
 	fclose(f);
-	if (rename(tmp, out) < 0) {   /* atomic: the old cert stays valid until now */
+	if (rename(tmp, out) < 0) { /* atomic: the old cert stays valid until now */
 		perror("rename");
 		return 1;
 	}
@@ -171,13 +171,13 @@ static void usage(void)
 int main(int argc, char **argv)
 {
 	static const struct option opts[] = {
-		{ "node", required_argument, NULL, 'n' },
-		{ "wait", no_argument, NULL, 'w' },
-		{ "key", required_argument, NULL, 'k' },
-		{ "cn", required_argument, NULL, 'c' },
-		{ "out", required_argument, NULL, 'o' },
-		{ "cert", required_argument, NULL, 'C' },
-		{ NULL, 0, NULL, 0 },
+		{"node", required_argument, NULL, 'n'},
+		{"wait", no_argument, NULL, 'w'},
+		{"key", required_argument, NULL, 'k'},
+		{"cn", required_argument, NULL, 'c'},
+		{"out", required_argument, NULL, 'o'},
+		{"cert", required_argument, NULL, 'C'},
+		{NULL, 0, NULL, 0},
 	};
 	const char *key = "/data/gatewayd/mqtt.key", *cn = NULL;
 	const char *out = "/data/gatewayd/mqtt.crt", *cert = "/data/gatewayd/mqtt.crt";
@@ -249,7 +249,8 @@ int main(int argc, char **argv)
 				char state[32] = "";
 
 				sleep(1);
-				snprintf(req, sizeof(req), "{\"cmd\":\"progress\",\"node\":%ld}", node);
+				snprintf(req, sizeof(req), "{\"cmd\":\"progress\",\"node\":%ld}",
+					 node);
 				if (transact(req, resp, sizeof(resp)) < 0)
 					return 1;
 				(void)json_get_str(resp, "state", state, sizeof(state));
@@ -270,7 +271,8 @@ int main(int argc, char **argv)
 				return pki_csr(key, cn);
 			if (strcmp(sub, "install") == 0 && optind < argc)
 				return pki_install(argv[optind],
-						   optind + 1 < argc ? argv[optind + 1] : NULL, out);
+						   optind + 1 < argc ? argv[optind + 1] : NULL,
+						   out);
 			if (strcmp(sub, "days") == 0) {
 				long d = uplink_cert_days_left(cert);
 
