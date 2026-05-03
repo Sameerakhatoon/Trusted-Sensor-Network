@@ -47,6 +47,11 @@ sed "s/@COMPATIBLE@/$compatible/" "$common/rauc/system.conf.in" >"$target/etc/ra
 install -D -m 0644 "$GW_RAUC_KEYRING" "$target/etc/rauc/keyring.pem"
 echo "$compatible" >"$BINARIES_DIR/gateway-compatible"
 
+# The keyring is the production one unless a test key is used; gw-health
+# refuses to mark a debug image good while this marker exists (spec 6.12)
+rm -f "$target/etc/rauc/keyring-production"
+[ "${GW_PRODUCTION_KEYS:-0}" = 1 ] && touch "$target/etc/rauc/keyring-production"
+
 # 5. Debug images announce themselves
 if grep -q 'linux-debug.fragment' "$BR2_CONFIG"; then
 	printf '\n*** DEBUG KERNEL: not for production ***\n\n' >>"$target/etc/issue"

@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI pipeline (spec 7.4). It runs once the repo is pushed; until then the
+# same steps run locally (see README "Running the tests").
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 2 * * *"        # nightly: images and QEMU suite
+  workflow_dispatch:
+
+env:
+  BR_VERSION: "2026.02.3"
+
+jobs:
+  lint:                         # T-CI-01: T-SA-01, -02, -08; T-SA-03; T-SA-06
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: sudo apt-get install -y clang-format cppcheck clang-tidy shellcheck
+      - name: clang-format
+        run: clang-format --dry-run --Werror gatewayd/src/*.c gatewayd/include/*.h
+      - name: cppcheck
+        run: cppcheck --enable=warning,style,performance,portability --error-exitcode=1
+             --inline-suppr -I gatewayd/include gatewayd/src
+      - name: shellcheck
+        run: shellcheck -S warning tools/*.sh tools/pki/*.sh br2-external/board/*/*.sh
+             br2-external/board/common/rootfs-overlay/usr/lib/rauc/*.sh test/guest/*.sh
+      - name: generated files are fresh
+        run: |
+          sh tools/gen-defconfigs.sh --check
+          python3 gatewayd/gen/gen_can_table.py --check
+            gatewayd/third_party/node-contract/can_ids.yaml gatewayd/gen/can_table.c
+      - name: secret scan (no private keys in history)
+        run: |
+          ! git log -p --all | grep -E "BEGIN (RSA |EC |ENCRYPTED )?PRIVATE KEY"
+
+  host-tests:                   # T-CI-02, T-HOST-*, T-HOST-09, T-HOST-10 smoke
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libsqlite3-dev libssl-dev gcovr python3-pytest
+             python3-yaml
+      - name: build and test with ASan and UBSan
+        run: |
+          cmake -S gatewayd -B build/san -DCMAKE_BUILD_TYPE=Debug -DGATEWAYD_SANITIZE=ON
+          cmake --build build/san -j
+          ctest --test-dir build/san --output-on-failure
+      - name: coverage
+        run: |
+          cmake -S gatewayd -B build/cov -DCMAKE_BUILD_TYPE=Debug -DGATEWAYD_COVERAGE=ON
+          cmake --build build/cov -j && ctest --test-dir build/cov
+          gcovr -r gatewayd build/cov --exclude 'gatewayd/third_party/.*'
+            --exclude 'gatewayd/tests/.*' --txt --xml-pretty -o coverage.xml
+      - name: host pytest (RAUC backend, config lint, UAPI)
+        run: python3 -m pytest -q test/host
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage.xml }
+
+  kernel:                       # T-CI-03, T-CI-07, T-CI-12, T-SA-03..05, T-KUNIT-01
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y gcc-arm-linux-gnueabihf qemu-system-arm bc flex bison libssl-dev
+      - name: fetch the pinned kernel and apply the series
+        run: |
+          curl -sSfLO https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.4.tar.xz
+          grep linux-7.3.4.tar.xz br2-external/patches/linux/linux.hash | awk '{print $2"  "$3}' | sha256sum -c -
+          tar xf linux-7.3.4.tar.xz
+          cd linux-7.3.4 && for p in ../br2-external/patches/linux/*.patch; do patch -p1 < "$p"; done
+      - name: checkpatch, W=1, kernel-doc
+        run: |
+          cd linux-7.3.4
+          ./scripts/checkpatch.pl --strict ../kernel/patches/as7341/000[1-6]-*.patch
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- omap2plus_defconfig
+          ./scripts/config -m AS7341 -m AS7341_KUNIT_TEST -e KUNIT
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- -j"$(nproc)" W=1 drivers/iio/light/as7341.o
+          make ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- -j"$(nproc)" ti/omap/am335x-boneblack-gateway.dtb
+          ./scripts/kernel-doc -none -Wall drivers/iio/light/as7341*.[ch]
+      - name: KUnit under QEMU
+        run: cd linux-7.3.4 && ./tools/testing/kunit/kunit.py run --arch=arm
+             --kunitconfig ../kernel/kunit/as7341.kunitconfig
+
+  uboot-sandbox:                # T-UB-01..04, T-CI-13
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y libgnutls28-dev libssl-dev device-tree-compiler u-boot-tools python3-pytest
+      - name: build the sandbox and run the vboot tests with a throwaway key
+        run: |
+          curl -sSfLO http://sources.buildroot.net/uboot/u-boot-2026.10.tar.bz2
+          tar xjf u-boot-2026.10.tar.bz2 && mv u-boot-v2026.10 u-boot-2026.10 || true
+          sh tools/pki/mk-fit-key.sh "$HOME/.gw-keys/fit" gw-fit-2026 /tmp/pub.dtsi
+          sh test/uboot-sandbox/build-sandbox.sh u-boot-2026.10 "$HOME/bsp-build/uboot-sandbox"
+          python3 -m pytest -q test/uboot-sandbox
+
+  images:                       # T-CI-04..06, T-CI-09, T-CI-11; nightly, self-hosted if slow
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        defconfig: [bbb_gateway_defconfig, bbb_gateway_rt_defconfig,
+                    bbb_gateway_debug_defconfig, qemu_arm_gateway_defconfig]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/embedded/.br-dl
+            ~/.buildroot-ccache
+          key: br-${{ env.BR_VERSION }}-${{ matrix.defconfig }}
+      - name: build with a published test key
+        run: |
+          # CI signs with throwaway test keys; release images say so
+          sh tools/pki/mk-fit-key.sh "$HOME/.gw-keys/fit" gw-fit-2026 br2-external/board/common/fit/gw-fit-pubkey.dtsi
+          sh tools/pki/mkca.sh "$HOME/.gw-keys/pki"
+          sh tools/br-make.sh ${{ matrix.defconfig }}
+      - name: key and required="conf" in the built control DTB
+        run: sh tools/check-control-dtb.sh "$HOME/bsp-build/out/${{ matrix.defconfig%_defconfig }}/images/u-boot.dtb"
+      - name: supply chain
+        run: sh tools/supply-chain.sh ${{ matrix.defconfig }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.defconfig }}
+          path: ~/bsp-build/out/*/images/
+
+  qemu:                         # T-QEMU-01..11, T-FI-01..05 emulated; nightly
+    needs: images
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: qemu_arm_gateway_defconfig, path: images }
+      - run: sudo apt-get install -y qemu-system-arm python3-pexpect e2fsprogs fdisk
+      - run: GW_QEMU_IMAGES=images python3 -m pytest -q test/qemu

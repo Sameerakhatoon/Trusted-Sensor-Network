@@ -38,12 +38,11 @@ Questions for review:
     interrupt, so with the device's own trigger running, enabling events
     returns -EBUSY (and the reverse). Is that acceptable?
 
-Testing: built with W=1 and checked with checkpatch --strict and
-kernel-doc; dt_binding_check and sparse runs are recorded in the cover
-of the next version. Exercised on QEMU with i2c-stub for the register
-sequences and the ABI, and KUnit under QEMU. Hardware results on a
-BeagleBone Black with the Adafruit breakout will follow before this is
-sent.
+Testing so far: every patch builds with W=1 and passes checkpatch
+--strict and kernel-doc. Still to do before this is sent, and recorded in
+the next version's cover letter: dt_binding_check, sparse, the KUnit suite
+under QEMU, the i2c-stub tests of the register sequences and the ABI, and
+results on a BeagleBone Black with the Adafruit breakout.
 
 Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
 
