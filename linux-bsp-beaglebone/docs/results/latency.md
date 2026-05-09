@@ -1,0 +1,81 @@
+# Latency results
+
+Results of the real-time study of spec section 6.11 (RT-LAT-01 to
+RT-LAT-07). **Status: pending hardware.** Nothing has been measured. Every
+table below is a template; real-time numbers come from the BeagleBone Black
+only, never from QEMU (`docs/emulator-vs-hardware.md`, row 12).
+
+## Setup to record with every run
+
+| Item | Value |
+|---|---|
+| Board, silicon revision | pending hardware |
+| Kernel version and variant | Linux 7.3.4: stock (`bbb_gateway_defconfig`), `CONFIG_PREEMPT`, `CONFIG_PREEMPT_RT` (`bbb_gateway_rt_defconfig`) |
+| Preemption model of the stock kernel | to be read from `/proc/config.gz` (`omap2plus_defconfig` does not choose one) |
+| `CONFIG_HZ` | 1000 (`linux-base.fragment`) |
+| CPU frequency governor | `performance`, set by `run-latency.sh` for every run |
+| cpuidle | on, and once with `cpuidle.off=1` to quantify it |
+| Command | `cyclictest -m -p 95 -i 1000 -h 1000 -q -D <duration>` (`tools/rt-bench/run-latency.sh`) |
+| Load profile | `tools/rt-bench/load-profile.sh`: `stress-ng --cpu 1 --io 1 --vm 1 --vm-bytes 64M`, `hackbench` loops, CAN at 90% bus load from the PC adapter, AS7341 buffer at 10 scans per second, `iperf3`, SD writes with `dd oflag=direct` |
+| Raw data | `/data/rt/<kernel>-<load>-<date>/` on the board, copied to `test/results/<date>/` |
+| Histogram overflow count | must be checked for every run (values above 1000 us land in the overflow bucket) |
+
+Note: the repo has defconfigs for the stock and RT kernels. The
+`CONFIG_PREEMPT` (low-latency desktop) kernel of RT-LAT-01 (b) has no
+variant defconfig yet.
+
+## cyclictest matrix (RT-LAT-01 to RT-LAT-05; T-HIL-33, T-HIL-34)
+
+| Kernel | Load | Duration | Min (us) | Avg (us) | p99.9 (us) | p99.99 (us) | Max (us) | Overflows |
+|---|---|---|---|---|---|---|---|---|
+| stock | idle | 1 h | pending hardware | | | | | |
+| stock | load | 1 h | pending hardware | | | | | |
+| PREEMPT | idle | 1 h | pending hardware | | | | | |
+| PREEMPT | load | 1 h | pending hardware | | | | | |
+| PREEMPT_RT | idle | 1 h | pending hardware | | | | | |
+| PREEMPT_RT | load | 1 h | pending hardware | | | | | |
+| PREEMPT_RT | load | 12 h | pending hardware | | | | | |
+
+Histograms (log scale, from `tools/plot-latency.py`) go next to this file
+as `latency-<kernel>-<load>.png`. The plotting script is named in the spec
+and is not in `tools/` yet.
+
+## Worst case traced (RT-LAT-06; T-HIL-35)
+
+Pending hardware. Run `cyclictest -b <threshold> --tracemark` with ftrace on
+the RT kernel under load, commit the trace excerpt, and explain the path
+that caused the worst latency here.
+
+## Priority map on the RT kernel
+
+Pending hardware. Record the priorities of the DCAN IRQ thread, the I2C2
+IRQ thread, the AS7341 IRQ thread and gatewayd, as `ps -eLo
+pid,cls,rtprio,comm` shows them, and any change made with `chrt` (spec
+section 6.6).
+
+## CAN end-to-end latency (RT-LAT-07; T-LA-05)
+
+| Kernel | Frames | Min (us) | Median (us) | p99.9 (us) | Max (us) |
+|---|---|---|---|---|---|
+| stock | 10,000 | pending hardware | | | |
+| PREEMPT_RT | 10,000 | pending hardware | | | |
+
+Method: the node toggles a GPIO when it queues a frame; gatewayd toggles
+P8.14 when the frame reaches user space; the logic analyzer measures the
+difference (capture plan in `test/captures/README.md`). The P8.14 pad is
+muxed by `bbb-gw-status.dtso`, but **gatewayd does not toggle it yet**; that
+code is needed before this measurement.
+
+## Driver tests on the RT kernel (T-HIL-32)
+
+Pending hardware: the AS7341 and gw-status tests repeated on
+`bbb_gateway_rt_defconfig`, because spinlocks become sleeping locks and IRQ
+handlers run in threads under PREEMPT_RT.
+
+## What to expect, without inventing a number
+
+Published long-term measurements on Cortex-A8 class boards (OSADL latency
+plots, spec reference 33) show RT maxima in the tens of microseconds up to
+around 100 us, and non-RT kernels under load reaching hundreds of
+microseconds to milliseconds. This board's numbers will be recorded above
+when measured; until then there are none.

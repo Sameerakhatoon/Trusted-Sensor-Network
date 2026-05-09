@@ -1,0 +1,205 @@
+# UDS tester: node firmware updates over ISO-TP
+
+gatewayd is the UDS tester (ISO 14229-1) for the STM32F407 nodes. This
+document describes the tester as implemented in `gatewayd/src/updater.c`,
+`uds_client.c`, `imgverify.c` and `isotp_port.c`, and the contracts it
+follows: repo 2's bootloader server (repo 2 spec section 6.13) and repo 3's
+application server (`gatewayd/third_party/node-contract/uds-application.md`,
+vendored at the commit in `third_party/PINNED`). It answers spec section
+6.10 (GW-IMG-01 to GW-IMG-06, GW-UDS-01 to GW-UDS-12).
+
+Status: the tester runs against a scripted fake node on a fake clock in the
+host tests (T-HOST-11 to T-HOST-22, passing under ASan and UBSan). The QEMU
+tests against `tools/node_sim.py` (T-QEMU-09, T-QEMU-10) are written, not
+yet run. Nothing has been sent to a real node (T-HIL-14, pending hardware).
+
+## 1. Addressing and transport
+
+| Item | Value |
+|---|---|
+| Socket | one `CAN_ISOTP` socket per node under update, `SOCK_DGRAM`, non-blocking |
+| Request ID | `0x7E0 + i`, i = node number - 1 |
+| Response ID | `0x7E8 + i` |
+| Padding | `CAN_ISOTP_TX_PADDING`, `CAN_ISOTP_RX_PADDING`, `CAN_ISOTP_CHK_PAD_LEN`, content 0xCC both ways |
+| Gateway flow control as receiver | BS 0, STmin 0 (responses are short) |
+| Node flow control as receiver | repo 3: BS 8, STmin 1 ms; repo 2: BS 0, STmin 0; the kernel enforces it on transmit |
+| Concurrency | at most two updates at once, one per node (GW-UDS-09); telemetry keeps flowing in the same event loop (ADR-0007) |
+| Header fallback | `include/compat/gw_isotp.h` defines the ISO-TP ABI when the toolchain's Linux 5.4 headers lack `linux/can/isotp.h` |
+
+Functional addressing (0x7DF) is not used by the updater; TesterPresent is
+sent physically to the node under update.
+
+## 2. The sequence as implemented
+
+| State | Request | Expected positive response | Notes |
+|---|---|---|---|
+| VERIFY_LOCAL | none | n/a | stage 1 verification, section 3; failure ends as REJECTED with no CAN traffic |
+| READ_MODE | `22 FD 10` | `62 FD 10 <mode>` | which server answers |
+| READ_STATE | `22 FD 00` | `62 FD 00 <32 bytes>` | boot state, section 4 |
+| VERIFY_NODE | none | n/a | stage 2 verification; failure ends as REJECTED with no session change |
+| SESSION | `10 02` | `50 02 <P2:2> <P2*:2>` | timing applied, TesterPresent starts |
+| READ_MODE2 | `22 FD 10` | `62 FD 10 <mode>` | mode non-zero means the bootloader now answers |
+| ERASE | application: `31 01 FF 00`; bootloader: `31 01 FF 00 44 <base:4> <size:4>` | `71 01 FF 00 [status]` | expect NRC 0x78 per 128 KB sector; a status byte other than 0x00 aborts |
+| DOWNLOAD_REQ | `34 00 44 <slot base:4> <image length:4>` | `74 <LFID> <maxNumberOfBlockLength>` | length format nibble 1 to 4 bytes accepted |
+| TRANSFER | `36 <bsc> <data>` | `76 <bsc>` | repeated until the image is sent |
+| TRANSFER_EXIT | `37` | `77` or `77 <crc32:4>` | CRC-32 compared when present |
+| CHECK | `31 01 FF 01` | `71 01 FF 01 <status>` | status 0x00 is pass; anything else aborts |
+| RESET | `11 01` | `51 01` | a timeout here counts as success: the node may reset before replying |
+| CONFIRM | `22 FD 00` every 2 s | `62 FD 00 <32 bytes>` | until success, rolled back, or the confirm window ends |
+| ABORT_RESET | `11 01` | any | every abort ends here, then FAILED (GW-UDS-08) |
+
+The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
+2's 120 s trial deadline plus 30 s.
+
+Results stored in the `updates` table: `success` (the node runs the target
+slot, trial flag clear, version equals the image's), `rolled_back` (the
+node was seen on the new slot and is back on the old one, or never left the
+old one in the window), `failed`, `rejected`, or `interrupted` (a gateway
+restart found the row still running; the node is reset at start).
+
+## 3. Two-stage image verification
+
+The gateway is a filter, not a pipe (GW-IMG-05). It runs repo 2's own
+verifier, `image_verify()` from the vendored TSN1 library
+(`third_party/tsn-image/`), unchanged. Only the Ed25519 primitive differs:
+OpenSSL 3, `EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, ...)` and one-shot
+`EVP_DigestVerify()`, instead of repo 2's Monocypher. A bug in either library
+then cannot pass a bad image through both the gateway and the node.
+
+The verifier checks a whole slot, so the file is copied into a 384 KB
+buffer padded with 0xFF (erased flash) before the call. Roots the gateway
+does not have are replaced by an all-zero key, which verifies nothing.
+
+**Stage 1, `imgverify_offline()`, before any traffic.** For each candidate
+image (one or two: the A build and the B build): header, sizes, TLVs, hash,
+certificate chain and signature against the root keys in
+`/etc/gatewayd/node-keys/`, for the slot the header names (byte 0x13).
+Golden images are refused here. Any failure is REJECTED and the socket
+never sends.
+
+**Stage 2, `imgverify_for_node()`, after `22 FD 00`, before `10 02`.** The
+target is the node's inactive slot (B if A runs, A if B runs, A if nothing
+runs). The candidate built for that slot is verified again with the node's
+application security floor, key serial floor, revoked-root mask and
+production flag from DID 0xFD00. A wrong-slot build or a rollback is
+REJECTED with no session change (GW-IMG-03, GW-IMG-04).
+
+Then gatewayd computes, with OpenSSL, the SHA-256 and the zlib CRC-32 of
+exactly the bytes it will send (header to end of TLVs). The SHA-256 is
+stored with the update; the CRC-32 is compared with repo 2's `77` reply
+(GW-IMG-06).
+
+## 4. DID 0xFD00 parsing
+
+`node_boot_state_parse()` reads the 32-byte layout of repo 2 spec section
+6.13.4 with every multi-byte field **big-endian**, as repo 2 specifies
+("Numeric byte order on the wire: big-endian"):
+
+| Bytes | Field |
+|---|---|
+| 0 | mode (as 0xFD10: 0 application, 1 recovery, 2 programming) |
+| 1 | active slot |
+| 2 | running slot (0 A, 1 B, 0xFF none) |
+| 3 to 5 | state of A, B, golden |
+| 6 | trial attempts |
+| 7 | last reason |
+| 8 to 19 | versions of A, B, golden (packed semver, u32 each) |
+| 20 to 23 | application security floor |
+| 24 to 25 | key serial floor |
+| 26 | revoked-root mask |
+| 27 | flags (bit 1 production profile, bit 5 trial in progress) |
+| 28 to 31 | metadata sequence number |
+
+A response shorter than 32 data bytes, or a running slot other than A, B or
+none, is malformed and aborts the update with a reset. Known limitation: a
+node running its golden image (running slot 2) is rejected as malformed.
+
+## 5. Timing
+
+| Item | Value | Where |
+|---|---|---|
+| P2, P2* defaults | 50 ms, 5,000 ms (contract values from `can_ids.yaml`) | `uds_init()` |
+| P2, P2* in use | from the `50 02` response: P2 in ms, P2* in 10 ms units; defaults if absent or zero | `uds_apply_session_timing()` (GW-UDS-03) |
+| NRC 0x78 | re-arms the timer to P2*; not an error | `handle_pdu()` |
+| 0x78 total | 60 s from the end of the request, then timeout | `UDS_PENDING_LIMIT_MS` |
+| P2 start | single frame: at `write()`; multi-frame: when the socket reports `EPOLLOUT`, which the kernel withholds until the last consecutive frame has left | `transmit()`, `tx_complete()` |
+| Transmit allowance | P2* plus 5 s for a multi-frame request to leave | `UDS_TX_ALLOWANCE_MS` |
+| TesterPresent | `3E 80` every 2,000 ms while the session is active and no request is in flight; S3 on the node is 5,000 ms | `UDS_TESTER_PRESENT_MS` (GW-UDS-04) |
+| Retries | a timeout resends the same request up to 3 times; NRC 0x21 is retried after 100 ms up to 20 times | `UPD_MAX_RETRIES`, `UPD_BUSY_*` |
+
+## 6. Blocks and the sequence counter
+
+- Block data length = `maxNumberOfBlockLength` from `74` minus 2 (the value
+  counts the SID and the bsc), capped at 4,093 bytes so a TransferData
+  request never exceeds one 4,095-byte ISO-TP PDU (GW-UDS-05). That gives
+  2,048 bytes per block for repo 3 and 1,024 for repo 2.
+- The bsc starts at 0x01 and wraps from 0xFF to 0x00. A timeout resends the
+  same block with the same bsc; repo 2 acknowledges a repeated last block
+  without reprogramming. A `76` with another bsc resends the current block,
+  and aborts after 3 mismatches (GW-UDS-06).
+
+## 7. NRC handling
+
+Every negative response is logged with its name (`uds_nrc_name()`) and
+stored with the update (GW-UDS-07). The decision table is
+`upd_nrc_action()`:
+
+| NRC | Name | Action |
+|---|---|---|
+| 0x78 | requestCorrectlyReceivedResponsePending | wait up to P2* again, 60 s total |
+| 0x21 | busyRepeatRequest | retry after 100 ms, up to 20 times, then abort |
+| 0x10 | generalReject | abort |
+| 0x11, 0x12 | serviceNotSupported, subFunctionNotSupported | abort |
+| 0x13 | incorrectMessageLengthOrInvalidFormat | abort |
+| 0x22 | conditionsNotCorrect | abort (repo 3 sends it for `10 02` while its own image is still on trial) |
+| 0x24 | requestSequenceError | abort |
+| 0x31 | requestOutOfRange | abort |
+| 0x33, 0x35 | securityAccessDenied, invalidKey | abort |
+| 0x70, 0x71 | uploadDownloadNotAccepted, transferDataSuspended | abort |
+| 0x72 | generalProgrammingFailure | abort |
+| 0x73 | wrongBlockSequenceCounter | abort |
+| 0x7E, 0x7F | not supported in the active session | abort |
+| 0x93 | voltageTooLow | abort |
+| other | unknown | abort |
+
+Abort always sends `11 01`; repo 2 never boots an incomplete or unverified
+slot, so the node returns on its old image.
+
+## 8. Contract differences between repos 2 and 3
+
+These were found while implementing the tester. They are **reported to the
+coordinator and not changed** in any repo. gatewayd handles each as noted.
+
+| # | Point | Repo 2 (bootloader) | Repo 3 (application) | gatewayd today |
+|---|---|---|---|---|
+| 1 | Erase request | `31 01 FF 00 44 <addr:4> <size:4>` | `31 01 FF 00`, no arguments | reads 0xFD10 after `10 02` and sends the matching form |
+| 2 | `74` maxNumberOfBlockLength | 0x0402 (1,026) | 0x0802 (2,050) | sizes blocks from the response |
+| 3 | `37` reply | `77 <crc32:4>`, big-endian | `77` | compares the CRC-32 when present |
+| 4 | DID 0xFD00 byte order | "big-endian" for every DID | "all multi-byte fields are little-endian ... except where inherited from repo 2"; 0xFD00 to 0xFD02 use repo 2's layouts | parses big-endian; repo 3's wording should say "big-endian" for 0xFD00 to 0xFD02 explicitly |
+| 5 | Software version DID | 0xF181, 4 bytes, packed semver of the active image | 0xF189, 8 bytes: major, minor, patch, build, 4 bytes of commit hash | reads neither; versions come from 0xFD00 |
+| 6 | 0xF191 hardware number | 8 bytes: board ID, board revision, flash KB, MCU 0x0413 | 4 bytes: revision letter (ASCII), accelerometer WHO_AM_I, BME280 chip ID, reserved | reads neither |
+| 7 | Board revision for the HW_ID check | the image's hardware-ID TLV has a board revision range; the verifier needs the node's revision as a number | no numeric revision; 0xF191 gives a letter | uses `node_board_rev = 1` and `node_flash_kb = 1024` from `gatewayd.conf`; needs an agreed source |
+| 8 | DID 0xFD10 | defined; "repo 3 answers 0x00" | not in `uds-application.md` nor in `can_ids.yaml`'s DID list | reads it twice; if the application answered NRC 0x31 the update would abort |
+| 9 | 0xF18C serial | 24 ASCII hex characters | 12 raw bytes | not read |
+| 10 | Erase positive response | `71 01 FF 00 00` | "status record `71 01 FF00`", no status byte stated | accepts both |
+| 11 | 0xFF01 status codes | the repo 2 reason code | 0x00 to 0x06, repo 3's own list | only 0x00 is pass; other values are logged raw |
+| 12 | Session path | step 4 sends `10 03` before `10 02` | `10 02` accepted from any session | sends `10 02` directly |
+
+**Spec 6.10 table against the contracts.** The spec's own table predates
+the reconciliation in `00-index.md` and differs from both contracts:
+`22 F1 89` for the version; 0xFD00 as `<active> <inactive_base:4>
+<inactive_size:4>`; 0xFD01 as a 4-byte security counter; no 0xFD10; the
+erase always with address and size. The contracts define 0xFD00 as the
+32-byte boot state (the security floor is in bytes 20 to 23), 0xFD01 as the
+boot share and measured-boot log, and 0xFD02 as counters. gatewayd follows
+the contracts. The spec table should be updated to match.
+
+## 9. Tests
+
+| Test | What | Status |
+|---|---|---|
+| T-HOST-11 to T-HOST-17 | happy path, both erase forms, 0x78, P2*, retries, TesterPresent, block sizing, bsc wrap, NRC table, abort reset | Me passes |
+| T-HOST-18 to T-HOST-21 | malformed, good, tampered, unknown key, low counter, oversize, wrong hardware ID images | Me passes |
+| T-HOST-22 | a rejected image produces no send | Me passes |
+| T-QEMU-09, T-QEMU-10 | two nodes against `node_sim.py`, NRC and delay injection | written, not yet run |
+| T-HIL-14, T-HIL-31, T-FI-08, T-FI-09, T-LA-04 | real node, throughput, power cuts, bus capture | written, pending hardware |
