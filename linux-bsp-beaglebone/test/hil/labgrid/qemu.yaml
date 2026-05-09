@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# labgrid environment for the QEMU stand-in (M14e): the same strategy and
+# tests as the bench, with QEMU started and killed through its console.
+#   GW_SD=/tmp/gw-lg.img pytest -p labgrid.pytestplugin \
+#     --lg-env test/hil/labgrid/qemu.yaml test/labgrid
+targets:
+  main:
+    drivers:
+      ExternalConsoleDriver:
+        cmd: "sh !template $LG_REPO/br2-external/board/qemu/run-qemu.sh --sd $GW_SD $GW_QEMU_IMAGES"
+        txdelay: 0.002
+      ShellDriver:
+        prompt: '[\w@:/-]+[#$] '
+        login_prompt: 'login: '
+        username: 'root'
+        login_timeout: 900
+      GatewayStrategy:
+        boot_timeout: 900
+imports:
+  - gatewaystrategy.py
