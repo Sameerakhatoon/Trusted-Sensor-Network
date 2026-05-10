@@ -147,5 +147,5 @@ NODE_STATUS), u8 uptime before that reset in units of 10 minutes (254 means
   pass, 0x01 signature, 0x02 security counter, 0x03 wrong slot or load address,
   0x04 hardware ID, 0x05 digest, 0x06 bootloader library version mismatch.
 - 0xF0F0 fault injection (debug builds, extended session): `31 01 F0F0 <op>
-  <task trace ID> <u32 BE argument>`; op 0x01 inflate job time by argument us,
+  <task index in taskset.yaml order> <u32 BE argument>`; op 0x01 inflate job time by argument us,
   0x02 stop check-ins, 0x03 clear injections.

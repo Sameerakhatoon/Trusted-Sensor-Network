@@ -41,6 +41,16 @@ def c_num(v):
     return r if ("e" in r or "." in r) else r + ".0"
 
 
+def na_raw(length, signed):
+    """The contract's "not available" value (can_ids.yaml header and repo 3
+    v0.2.0 node_defs.py): all ones for unsigned fields and the largest
+    positive value for signed ones, but only for fields of 8 bits or more,
+    because 1-bit flags and the 5-bit enums use every value."""
+    if length < 8:
+        return None
+    return (1 << (length - 1)) - 1 if signed else (1 << length) - 1
+
+
 def signals_of(frame):
     out = []
     for s in frame.get("signals", []):
@@ -53,10 +63,11 @@ def signals_of(frame):
             bit = int(s.get("bit", 0))
         out.append(dict(name=s["name"], start=byte * 8 + bit, length=length,
                         signed=signed, scale=s.get("scale", 1),
-                        offset=s.get("offset", 0), unit=s.get("unit", "")))
+                        offset=s.get("offset", 0), unit=s.get("unit", ""),
+                        na=na_raw(length, signed)))
     for bit, name in sorted(frame.get("status_bits", {}).items()):
         out.append(dict(name=name, start=6 * 8 + int(bit), length=1,
-                        signed=False, scale=1, offset=0, unit=""))
+                        signed=False, scale=1, offset=0, unit="", na=None))
     return out
 
 
@@ -81,10 +92,11 @@ def generate(doc, src_name):
         lines.append("static const struct can_signal %s[] = {" % arr)
         for i, s in enumerate(sigs):
             lines.append(
-                "\t{%s, %d, %d, SIG_INTEL, %s, %s, %s, %s, %d}," % (
+                "\t{%s, %d, %d, SIG_INTEL, %s, %s, %s, %s, %d, %s, %d}," % (
                     c_str(s["name"]), s["start"], s["length"],
                     "true" if s["signed"] else "false", c_num(s["scale"]),
-                    c_num(s["offset"]), c_str(s["unit"]), base * 32 + i))
+                    c_num(s["offset"]), c_str(s["unit"]), base * 32 + i,
+                    "false" if s["na"] is None else "true", s["na"] or 0))
         lines.append("};")
         lines.append("")
         msgs.append((f, base, arr, len(sigs)))

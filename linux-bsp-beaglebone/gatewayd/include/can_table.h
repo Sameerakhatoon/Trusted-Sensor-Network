@@ -23,6 +23,8 @@ struct can_signal {
 	double offset;
 	const char *unit;
 	uint16_t signal_id; /* stable id used in the store */
+	bool has_na;	    /* the contract reserves a "not available" value */
+	int64_t na_raw;	    /* that raw value (all ones, or the signed maximum) */
 };
 
 struct can_msg_def {

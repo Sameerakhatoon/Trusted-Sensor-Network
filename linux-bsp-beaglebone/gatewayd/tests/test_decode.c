@@ -103,6 +103,8 @@ static void test_table_matches_dbc(void)
 			*eq = '\0';
 			want = strtod(eq + 1, NULL);
 			for (size_t i = 0; i < def->n_signals; i++) {
+				if (isnan(v[i]))
+					continue; /* cantools has no "not available" */
 				if (strcmp(def->signals[i].name, p) == 0) {
 					char m[128];
 
@@ -185,6 +187,36 @@ static void test_e2e_crc_covers_identifier(void)
 	TEST_ASSERT_EQUAL_INT(E2E_BAD_CRC, e2e_check(&st, &f));
 }
 
+/* repo 3 v0.2.0: "not available" only for fields of 8 bits or more */
+static void test_not_available(void)
+{
+	uint8_t node;
+	const struct can_msg_def *env = can_table_lookup(0x181, &node);
+	const struct can_msg_def *st = can_table_lookup(0x201, &node);
+	struct gw_frame f = { .can_id = 0x181, .dlc = 8 };
+	double v[16];
+
+	/* temperature int16 0x7FFF, humidity and pressure 0xFFFF: all n/a */
+	f.data[0] = 0xFF; f.data[1] = 0x7F;
+	f.data[2] = 0xFF; f.data[3] = 0xFF;
+	f.data[4] = 0xFF; f.data[5] = 0xFF;
+	TEST_ASSERT_EQUAL_INT((int)env->n_signals, decode_frame(env, &f, v, 16));
+	TEST_ASSERT_TRUE(isnan(v[0]) && isnan(v[1]) && isnan(v[2]));
+	/* temperature 0xFFFF is -0.01 degC, a real value */
+	f.data[1] = 0xFF;
+	decode_frame(env, &f, v, 16);
+	TEST_ASSERT_DOUBLE_WITHIN(1e-9, -0.01, v[0]);
+	/* NODE_STATUS: every flag set and reset_cause 31 are real values */
+	memset(f.data, 0, 8);
+	f.can_id = 0x201;
+	f.data[1] = 0xFF;
+	f.data[5] = 0x0F;
+	decode_frame(st, &f, v, 16);
+	for (size_t i = 0; i < st->n_signals; i++)
+		if (st->signals[i].length < 8)
+			TEST_ASSERT_FALSE_MESSAGE(isnan(v[i]), st->signals[i].name);
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
@@ -196,5 +228,6 @@ int main(void)
 	RUN_TEST(test_crc8_check_value);
 	RUN_TEST(test_e2e_sequence);
 	RUN_TEST(test_e2e_crc_covers_identifier);
+	RUN_TEST(test_not_available);
 	return UNITY_END();
 }

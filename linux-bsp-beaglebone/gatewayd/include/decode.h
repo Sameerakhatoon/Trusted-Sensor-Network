@@ -31,6 +31,7 @@ uint8_t e2e_crc8(uint32_t can_id, const uint8_t *data, size_t n);
 uint8_t crc8_j1850(const uint8_t *p, size_t n);
 
 /* Physical values of every signal of def in f, in table order.
+ * A field holding the contract's "not available" value decodes to NaN.
  * Returns the number written, or a negative errno-style code:
  *   -EBADMSG  wrong DLC for this identifier (GW-TEL-02)
  *   -ENOSPC   out_cap too small */

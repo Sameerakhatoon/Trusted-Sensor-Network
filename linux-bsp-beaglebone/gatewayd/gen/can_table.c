@@ -6,60 +6,60 @@
 #include "can_table.h"
 
 static const struct can_signal sig_gw_heartbeat[] = {
-	{"gw_time_s", 0, 32, SIG_INTEL, false, 1.0, 0.0, "s", 512},
-	{"gw_state", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 513},
+	{"gw_time_s", 0, 32, SIG_INTEL, false, 1.0, 0.0, "s", 512, true, 4294967295},
+	{"gw_state", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 513, true, 255},
 };
 
 static const struct can_signal sig_node_fault[] = {
-	{"fault_class", 0, 8, SIG_INTEL, false, 1.0, 0.0, "", 4096},
-	{"task_id", 8, 8, SIG_INTEL, false, 1.0, 0.0, "", 4097},
-	{"pc", 16, 32, SIG_INTEL, false, 1.0, 0.0, "", 4098},
+	{"fault_class", 0, 8, SIG_INTEL, false, 1.0, 0.0, "", 4096, true, 255},
+	{"task_id", 8, 8, SIG_INTEL, false, 1.0, 0.0, "", 4097, true, 255},
+	{"pc", 16, 32, SIG_INTEL, false, 1.0, 0.0, "", 4098, true, 4294967295},
 };
 
 static const struct can_signal sig_acc_summary[] = {
-	{"ax", 0, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8192},
-	{"ay", 16, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8193},
-	{"az", 32, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8194},
-	{"acc_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 8195},
-	{"acc_overrun", 53, 1, SIG_INTEL, false, 1.0, 0.0, "", 8196},
+	{"ax", 0, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8192, true, 32767},
+	{"ay", 16, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8193, true, 32767},
+	{"az", 32, 16, SIG_INTEL, true, 1.0, 0.0, "mg", 8194, true, 32767},
+	{"acc_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 8195, false, 0},
+	{"acc_overrun", 53, 1, SIG_INTEL, false, 1.0, 0.0, "", 8196, false, 0},
 };
 
 static const struct can_signal sig_acc_vib[] = {
-	{"vib_rms", 0, 16, SIG_INTEL, false, 0.1, 0.0, "mg", 10240},
-	{"vib_peak", 16, 16, SIG_INTEL, false, 1.0, 0.0, "mg", 10241},
-	{"vib_samples", 32, 16, SIG_INTEL, false, 1.0, 0.0, "", 10242},
-	{"acc_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 10243},
+	{"vib_rms", 0, 16, SIG_INTEL, false, 0.1, 0.0, "mg", 10240, true, 65535},
+	{"vib_peak", 16, 16, SIG_INTEL, false, 1.0, 0.0, "mg", 10241, true, 65535},
+	{"vib_samples", 32, 16, SIG_INTEL, false, 1.0, 0.0, "", 10242, true, 65535},
+	{"acc_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 10243, false, 0},
 };
 
 static const struct can_signal sig_env[] = {
-	{"temperature", 0, 16, SIG_INTEL, true, 0.01, 0.0, "degC", 12288},
-	{"humidity", 16, 16, SIG_INTEL, false, 0.01, 0.0, "%RH", 12289},
-	{"pressure", 32, 16, SIG_INTEL, false, 2.0, 0.0, "Pa", 12290},
-	{"env_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 12291},
-	{"env_stale", 53, 1, SIG_INTEL, false, 1.0, 0.0, "", 12292},
+	{"temperature", 0, 16, SIG_INTEL, true, 0.01, 0.0, "degC", 12288, true, 32767},
+	{"humidity", 16, 16, SIG_INTEL, false, 0.01, 0.0, "%RH", 12289, true, 65535},
+	{"pressure", 32, 16, SIG_INTEL, false, 2.0, 0.0, "Pa", 12290, true, 65535},
+	{"env_degraded", 52, 1, SIG_INTEL, false, 1.0, 0.0, "", 12291, false, 0},
+	{"env_stale", 53, 1, SIG_INTEL, false, 1.0, 0.0, "", 12292, false, 0},
 };
 
 static const struct can_signal sig_node_status[] = {
-	{"node_state", 0, 8, SIG_INTEL, false, 1.0, 0.0, "", 16384},
-	{"active_slot", 8, 1, SIG_INTEL, false, 1.0, 0.0, "", 16385},
-	{"trial_boot", 9, 1, SIG_INTEL, false, 1.0, 0.0, "", 16386},
-	{"confirmed", 10, 1, SIG_INTEL, false, 1.0, 0.0, "", 16387},
-	{"reset_cause", 11, 5, SIG_INTEL, false, 1.0, 0.0, "", 16388},
-	{"uptime_min", 16, 16, SIG_INTEL, false, 1.0, 0.0, "min", 16389},
-	{"busoff_count", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 16390},
-	{"degraded_acc", 40, 1, SIG_INTEL, false, 1.0, 0.0, "", 16391},
-	{"degraded_env", 41, 1, SIG_INTEL, false, 1.0, 0.0, "", 16392},
-	{"degraded_log", 42, 1, SIG_INTEL, false, 1.0, 0.0, "", 16393},
-	{"degraded_time", 43, 1, SIG_INTEL, false, 1.0, 0.0, "", 16394},
+	{"node_state", 0, 8, SIG_INTEL, false, 1.0, 0.0, "", 16384, true, 255},
+	{"active_slot", 8, 1, SIG_INTEL, false, 1.0, 0.0, "", 16385, false, 0},
+	{"trial_boot", 9, 1, SIG_INTEL, false, 1.0, 0.0, "", 16386, false, 0},
+	{"confirmed", 10, 1, SIG_INTEL, false, 1.0, 0.0, "", 16387, false, 0},
+	{"reset_cause", 11, 5, SIG_INTEL, false, 1.0, 0.0, "", 16388, false, 0},
+	{"uptime_min", 16, 16, SIG_INTEL, false, 1.0, 0.0, "min", 16389, true, 65535},
+	{"busoff_count", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 16390, true, 255},
+	{"degraded_acc", 40, 1, SIG_INTEL, false, 1.0, 0.0, "", 16391, false, 0},
+	{"degraded_env", 41, 1, SIG_INTEL, false, 1.0, 0.0, "", 16392, false, 0},
+	{"degraded_log", 42, 1, SIG_INTEL, false, 1.0, 0.0, "", 16393, false, 0},
+	{"degraded_time", 43, 1, SIG_INTEL, false, 1.0, 0.0, "", 16394, false, 0},
 };
 
 static const struct can_signal sig_timing_stats[] = {
-	{"cpu_load", 0, 8, SIG_INTEL, false, 0.5, 0.0, "%", 20480},
-	{"min_stack_margin", 8, 8, SIG_INTEL, false, 1.0, 0.0, "%", 20481},
-	{"min_margin_task", 16, 8, SIG_INTEL, false, 1.0, 0.0, "", 20482},
-	{"deadline_misses", 24, 8, SIG_INTEL, false, 1.0, 0.0, "", 20483},
-	{"overruns", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 20484},
-	{"acc_worst_pct_d", 40, 8, SIG_INTEL, false, 1.0, 0.0, "%", 20485},
+	{"cpu_load", 0, 8, SIG_INTEL, false, 0.5, 0.0, "%", 20480, true, 255},
+	{"min_stack_margin", 8, 8, SIG_INTEL, false, 1.0, 0.0, "%", 20481, true, 255},
+	{"min_margin_task", 16, 8, SIG_INTEL, false, 1.0, 0.0, "", 20482, true, 255},
+	{"deadline_misses", 24, 8, SIG_INTEL, false, 1.0, 0.0, "", 20483, true, 255},
+	{"overruns", 32, 8, SIG_INTEL, false, 1.0, 0.0, "", 20484, true, 255},
+	{"acc_worst_pct_d", 40, 8, SIG_INTEL, false, 1.0, 0.0, "%", 20485, true, 255},
 };
 
 const struct can_msg_def can_msgs[] = {

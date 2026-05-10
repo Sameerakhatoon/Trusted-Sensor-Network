@@ -17,7 +17,7 @@ top=$(cd "$(dirname "$0")/.." && pwd)
 REPO2=${REPO2:-$HOME/embedded/secure-bootloader}
 REPO3=${REPO3:-$HOME/embedded/rtos-internals}
 REPO2_PIN=f883b772c81f76df4661bc6ea879287e6cc2823a
-REPO3_PIN=3edf795c196691392c243cf894cdb9cfc4656271
+REPO3_PIN=v0.2.0
 
 check=0
 [ "${1:-}" = "--check" ] && check=1

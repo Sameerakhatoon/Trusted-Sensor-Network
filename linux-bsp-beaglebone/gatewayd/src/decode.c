@@ -7,6 +7,7 @@
 #include "decode.h"
 
 #include <errno.h>
+#include <math.h>
 #include <string.h>
 
 /* Bit position b (0..63) in "linear Intel" numbering: byte b / 8, bit b % 8. */
@@ -135,7 +136,9 @@ int decode_frame(const struct can_msg_def *def, const struct gw_frame *f, double
 		int64_t raw =
 			extract_bits(f->data, s->start_bit, s->length, s->order, s->is_signed);
 
-		out_values[i] = (double)raw * s->scale + s->offset;
+		/* "not available" is stored as NaN (SQLite keeps it as NULL) */
+		out_values[i] =
+			(s->has_na && raw == s->na_raw) ? NAN : (double)raw * s->scale + s->offset;
 	}
 	return (int)def->n_signals;
 }

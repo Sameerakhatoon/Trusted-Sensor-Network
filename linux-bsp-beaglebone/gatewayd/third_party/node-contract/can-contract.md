@@ -83,16 +83,16 @@ Check value: crc8("123456789") = 0x4B.
 | Byte.bit | Signal | Bits | Type | Scale | Unit | Not available |
 |---|---|---|---|---|---|---|
 | 0.0 | node_state | 8 | uint8 enum node_state | 1 |  | 0xFF |
-| 1.0 | active_slot | 1 | bits | 1 |  | 0x1 |
-| 1.1 | trial_boot | 1 | bits | 1 |  | 0x1 |
-| 1.2 | confirmed | 1 | bits | 1 |  | 0x1 |
-| 1.3 | reset_cause | 5 | bits enum reset_cause | 1 |  | 0x1F |
+| 1.0 | active_slot | 1 | bits | 1 |  |  |
+| 1.1 | trial_boot | 1 | bits | 1 |  |  |
+| 1.2 | confirmed | 1 | bits | 1 |  |  |
+| 1.3 | reset_cause | 5 | bits enum reset_cause | 1 |  |  |
 | 2.0 | uptime_min | 16 | uint16 | 1 | min | 0xFFFF |
 | 4.0 | busoff_count | 8 | uint8 | 1 |  | 0xFF |
-| 5.0 | degraded_acc | 1 | bits | 1 |  | 0x1 |
-| 5.1 | degraded_env | 1 | bits | 1 |  | 0x1 |
-| 5.2 | degraded_log | 1 | bits | 1 |  | 0x1 |
-| 5.3 | degraded_time | 1 | bits | 1 |  | 0x1 |
+| 5.0 | degraded_acc | 1 | bits | 1 |  |  |
+| 5.1 | degraded_env | 1 | bits | 1 |  |  |
+| 5.2 | degraded_log | 1 | bits | 1 |  |  |
+| 5.3 | degraded_time | 1 | bits | 1 |  |  |
 | 6.0 | e2e_counter | 4 | uint | | | |
 | 7.0 | e2e_crc | 8 | uint | | | |
 
