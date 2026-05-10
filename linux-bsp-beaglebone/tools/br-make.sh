@@ -45,4 +45,6 @@ mkdir -p "$out"
 if [ ! -f "$out/.config" ] || [ "$top/br2-external/configs/$defconfig" -nt "$out/.config" ]; then
 	make -C "$BR_DIR" O="$out" BR2_EXTERNAL="$top/br2-external" "$defconfig"
 fi
-exec flock /tmp/embedded-heavy.lock nice -n 10 make -C "$BR_DIR" O="$out" "$@"
+# GW_LOCK overrides the shared lock file only when the coordinator says so
+exec flock "${GW_LOCK:-/tmp/embedded-heavy.lock}" nice -n 10 make -C "$BR_DIR" O="$out" \
+	${GW_JLEVEL:+BR2_JLEVEL=$GW_JLEVEL} "$@"
