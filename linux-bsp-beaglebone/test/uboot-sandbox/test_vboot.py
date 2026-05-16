@@ -13,6 +13,7 @@ Needs the sandbox built by build-sandbox.sh into $GW_UB_SANDBOX (default
 """
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 
@@ -98,6 +99,11 @@ def boot(work, itb):
     return r.stdout + r.stderr
 
 
+# bootm's refusal; 2026.10 puts the error code in it ("ERROR -2: ...: can't
+# get kernel image!"), older releases do not
+REFUSED = re.compile(r"ERROR.*can't get kernel image!")
+
+
 def test_ub01_signed_fit_verifies(work):
     itb = make_fit(work, "good", add_key_to_control=True)
     out = boot(work, itb)
@@ -114,21 +120,21 @@ def test_ub02_modified_kernel_byte_refused(work):
     itb.write_bytes(bytes(data))
     out = boot(work, itb)
     assert "Bad hash value" in out or "Bad Data Hash" in out or "verification failed" in out.lower(), out
-    assert "ERROR: can't get kernel image!" in out, out
+    assert REFUSED.search(out), out
 
 
 def test_ub03_unsigned_configuration_refused(work):
     make_fit(work, "keyonly", add_key_to_control=True)        # puts the key in control.dtb
     itb = make_fit(work, "nosig", confsig="")
     out = boot(work, itb)
-    assert "ERROR: can't get kernel image!" in out, out
+    assert REFUSED.search(out), out
 
 
 def test_ub03_image_only_signature_refused(work):
     make_fit(work, "keyonly", add_key_to_control=True)
     itb = make_fit(work, "imgsig", confsig="", image_sig=True)
     out = boot(work, itb)
-    assert "ERROR: can't get kernel image!" in out, out
+    assert REFUSED.search(out), out
 
 
 def test_ub03_unknown_key_refused(work, tmp_path_factory):
@@ -138,7 +144,7 @@ def test_ub03_unknown_key_refused(work, tmp_path_factory):
                     str(other), KEY, str(other / "pub.dtsi")], check=True, capture_output=True)
     itb = make_fit(work, "rogue", keydir=other)
     out = boot(work, itb)
-    assert "ERROR: can't get kernel image!" in out, out
+    assert REFUSED.search(out), out
 
 
 def test_ub04_legacy_and_raw_boots_unavailable(work):
@@ -150,6 +156,9 @@ def test_ub04_legacy_and_raw_boots_unavailable(work):
                         "host load hostfs - 0x100000 legacy.img; bootm 0x100000; bootz 0x100000; booti 0x100000"],
                        capture_output=True, text=True, timeout=60, cwd=work)
     out = r.stdout + r.stderr
-    assert "Wrong Image Format" in out or "Unsupported" in out or "Bad Magic" in out, out
+    # legacy (uImage) support is compiled out, so bootm does not recognise it
+    assert ("Wrong Image Format" in out or "Wrong Image Type" in out or "Unsupported" in out
+            or "Bad Magic" in out), out
+    assert REFUSED.search(out), out
     assert "Unknown command 'bootz'" in out, out
     assert "Unknown command 'booti'" in out, out
