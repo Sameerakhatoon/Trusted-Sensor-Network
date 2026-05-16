@@ -48,6 +48,11 @@ jobs:
           cmake -S gatewayd -B build/san -DCMAKE_BUILD_TYPE=Debug -DGATEWAYD_SANITIZE=ON
           cmake --build build/san -j
           ctest --test-dir build/san --output-on-failure
+      - name: release build with _FORTIFY_SOURCE (as the cross build sees it)
+        run: |
+          cmake -S gatewayd -B build/rel -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/rel -j
+          ctest --test-dir build/rel --output-on-failure
       - name: coverage
         run: |
           cmake -S gatewayd -B build/cov -DCMAKE_BUILD_TYPE=Debug -DGATEWAYD_COVERAGE=ON

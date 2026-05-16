@@ -327,7 +327,7 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 	for (int i = 0; i < n; i++) {
 		rc = load_file(paths[i], &s->img[i], &s->len[i]);
 		if (rc < 0) {
-			snprintf(err, errcap, "cannot read %s: %s", paths[i], strerror(-rc));
+			snprintf(err, errcap, "cannot read %.96s: %s", paths[i], strerror(-rc));
 			upd_release(s);
 			return rc;
 		}
