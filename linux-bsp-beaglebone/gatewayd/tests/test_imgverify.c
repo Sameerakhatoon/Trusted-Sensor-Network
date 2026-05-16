@@ -158,6 +158,27 @@ static void test_fd00_parse(void)
 	TEST_ASSERT_EQUAL_HEX8(0x22, n.flags);
 	TEST_ASSERT_EQUAL_UINT32(256, n.meta_seq);
 	TEST_ASSERT_NOT_EQUAL(0, node_boot_state_parse(d, 31, &n));
+	/* a node running its golden image in recovery reports slot 2 */
+	d[2] = 2;
+	TEST_ASSERT_EQUAL_INT(0, node_boot_state_parse(d, 32, &n));
+	TEST_ASSERT_EQUAL_UINT8(2, n.running_slot);
+	d[2] = 3;
+	TEST_ASSERT_NOT_EQUAL(0, node_boot_state_parse(d, 32, &n));
+}
+
+/* a golden-image node is updated into slot A */
+static void test_golden_node_targets_slot_a(void)
+{
+	struct node_boot_state n;
+	struct img_summary s;
+	size_t len;
+	uint8_t *a = load("good-a.simg", &len);
+
+	memset(&n, 0, sizeof(n));
+	n.running_slot = 2;
+	TEST_ASSERT_EQUAL_INT(0, imgverify_for_node(a, len, &KS, &n, &s));
+	TEST_ASSERT_EQUAL_UINT8(0, s.slot_id);
+	free(a);
 }
 
 int main(void)
@@ -171,5 +192,6 @@ int main(void)
 	RUN_TEST(test_node_floor_and_slot);
 	RUN_TEST(test_digest_and_crc);
 	RUN_TEST(test_fd00_parse);
+	RUN_TEST(test_golden_node_targets_slot_a);
 	return UNITY_END();
 }

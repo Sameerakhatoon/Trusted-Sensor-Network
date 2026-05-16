@@ -14,17 +14,17 @@ EXPORT_SYMBOL_IF_KUNIT, so they stay static in normal builds.
 
 Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
 ---
- drivers/iio/light/Kconfig        | 10 ++++
+ drivers/iio/light/Kconfig        | 12 ++++
  drivers/iio/light/Makefile       |  1 +
  drivers/iio/light/as7341_kunit.c | 94 ++++++++++++++++++++++++++++++++
- 3 files changed, 105 insertions(+)
+ 3 files changed, 107 insertions(+)
  create mode 100644 drivers/iio/light/as7341_kunit.c
 
 diff --git a/drivers/iio/light/Kconfig b/drivers/iio/light/Kconfig
-index d92bafb78f089ef046b5acc1c518f292f4035e79..364273bbef63e585a046b8a496eb69349dc89354 100644
+index d92bafb78f089ef046b5acc1c518f292f4035e79..f6342d08d3ca9145b7590a9c745511ed388925e5 100644
 --- a/drivers/iio/light/Kconfig
 +++ b/drivers/iio/light/Kconfig
-@@ -150,6 +150,16 @@ config AS7341
+@@ -150,6 +150,18 @@ config AS7341
  	  To compile this driver as a module, choose M here: the module
  	  will be called as7341.
  
@@ -33,8 +33,10 @@ index d92bafb78f089ef046b5acc1c518f292f4035e79..364273bbef63e585a046b8a496eb6934
 +	depends on AS7341 && KUNIT
 +	default KUNIT_ALL_TESTS
 +	help
-+	  KUnit tests for the AS7341 conversion helpers: channel to SMUX
-+	  phase and ADC, integration time and saturation count.
++	  KUnit tests for the AS7341 conversion helpers: the map from
++	  channel to SMUX phase and ADC, the integration time computed
++	  from ATIME and ASTEP, the saturation count, and the two SMUX
++	  images. They need no hardware.
 +
 +	  If unsure, say N.
 +

@@ -1,0 +1,4 @@
+# keep text LF everywhere (a Windows editor once wrote CRLF here)
+* text=auto eol=lf
+*.simg binary
+*.patch -text

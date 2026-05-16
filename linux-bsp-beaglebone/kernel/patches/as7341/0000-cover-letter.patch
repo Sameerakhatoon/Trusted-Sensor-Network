@@ -56,12 +56,12 @@ Sameerakhatoon (6):
 
  .../bindings/iio/light/ams,as7341.yaml        |   54 +
  MAINTAINERS                                   |    7 +
- drivers/iio/light/Kconfig                     |   24 +
+ drivers/iio/light/Kconfig                     |   26 +
  drivers/iio/light/Makefile                    |    2 +
  drivers/iio/light/as7341.c                    | 1157 +++++++++++++++++
  drivers/iio/light/as7341.h                    |   35 +
  drivers/iio/light/as7341_kunit.c              |   94 ++
- 7 files changed, 1373 insertions(+)
+ 7 files changed, 1375 insertions(+)
  create mode 100644 Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
  create mode 100644 drivers/iio/light/as7341.c
  create mode 100644 drivers/iio/light/as7341.h

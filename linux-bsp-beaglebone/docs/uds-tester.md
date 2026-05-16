@@ -111,8 +111,8 @@ stored with the update; the CRC-32 is compared with repo 2's `77` reply
 | 28 to 31 | metadata sequence number |
 
 A response shorter than 32 data bytes, or a running slot other than A, B or
-none, is malformed and aborts the update with a reset. Known limitation: a
-node running its golden image (running slot 2) is rejected as malformed.
+none, is malformed and aborts the update with a reset. A node running its
+golden image (running slot 2, recovery) is accepted and updated into slot A.
 
 ## 5. Timing
 
