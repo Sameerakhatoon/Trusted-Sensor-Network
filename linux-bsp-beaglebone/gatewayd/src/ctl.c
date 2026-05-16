@@ -134,7 +134,9 @@ int ctl_open(struct ctl *c, struct loop *loop, const char *path, const char *adm
 		goto fail;
 	/* group gwadmin may connect; the peer check is the real gate */
 	if (gr)
-		(void)chown(path, (uid_t)-1, gr->gr_gid);
+		if (chown(path, (uid_t)-1, gr->gr_gid) < 0) {
+			/* not fatal: the SO_PEERCRED check is the real gate */
+		}
 	(void)chmod(path, 0660);
 	return loop_add_fd(loop, c->lfd, EPOLLIN, listen_cb, c);
 fail: {

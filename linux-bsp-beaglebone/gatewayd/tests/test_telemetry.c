@@ -45,6 +45,8 @@ static int parse_candump(const char *line, struct gw_frame *f, uint64_t *ts)
 		return -1;
 	f->can_id = id;
 	f->dlc = (uint8_t)(strlen(data) / 2);
+	if (f->dlc > 8)
+		return -1; /* classic CAN only */
 	memset(f->data, 0, 8);
 	for (unsigned int i = 0; i < f->dlc; i++) {
 		unsigned int b;
