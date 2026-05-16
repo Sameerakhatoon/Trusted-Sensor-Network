@@ -40,6 +40,9 @@ run_genimage() {
 		--inputpath "$images" --outputpath "$images" --config "$1"
 }
 run_genimage "$bdir/genimage-sd.cfg"
+# exactly 2 GiB: QEMU's sd-card needs a power-of-two size, and a real
+# 2 GB card is at least that (the image stays sparse)
+truncate -s 2G "$images/sdcard.img"
 [ -f "$bdir/genimage-emmc.cfg" ] && run_genimage "$bdir/genimage-emmc.cfg"
 
 # Signed RAUC bundle (verity format) of the rootfs

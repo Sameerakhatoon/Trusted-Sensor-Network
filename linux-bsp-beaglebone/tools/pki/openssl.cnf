@@ -31,9 +31,13 @@ authorityKeyIdentifier = keyid:always
 nameConstraints        = critical, permitted;DNS:localhost, permitted;DNS:.tsn.lab, permitted;IP:127.0.0.1/255.255.255.255, permitted;IP:10.0.2.2/255.255.255.255
 
 [ v3_rauc_leaf ]
+# codeSigning for check-purpose=codesign on the target; emailProtection
+# because "rauc bundle" verifies with OpenSSL's default S/MIME purpose,
+# which rejects a codeSigning-only certificate ("unsuitable certificate
+# purpose")
 basicConstraints       = critical, CA:false
 keyUsage               = critical, digitalSignature
-extendedKeyUsage       = codeSigning
+extendedKeyUsage       = codeSigning, emailProtection
 subjectKeyIdentifier   = hash
 authorityKeyIdentifier = keyid:always
 

@@ -38,10 +38,11 @@ install -m 0644 "$common/fw_env.config" "$target/etc/fw_env.config"
 # 3. Mount points: / read-only, /data read-write outside both slots
 mkdir -p "$target/data"
 sed -i '\#[[:space:]]/data[[:space:]]#d' "$target/etc/fstab"
-echo "/dev/mmcblk0p4	/data	ext4	rw,noatime,nosuid,nodev,x-systemd.growfs	0	2" >>"$target/etc/fstab"
+echo "/dev/mmcblk0p4	/data	ext4	rw,noatime,nosuid,nodev,x-systemd.growfs,x-systemd.device-timeout=10min	0	2" >>"$target/etc/fstab"
 
 # 4. RAUC: board compatible string and the CA keyring
 compatible="gateway-$board"
+mkdir -p "$target/etc/rauc"   # the rauc package installs no /etc/rauc
 sed "s/@COMPATIBLE@/$compatible/" "$common/rauc/system.conf.in" >"$target/etc/rauc/system.conf"
 [ -n "${GW_RAUC_KEYRING:-}" ] && [ -f "$GW_RAUC_KEYRING" ] || die "GW_RAUC_KEYRING not set or missing"
 install -D -m 0644 "$GW_RAUC_KEYRING" "$target/etc/rauc/keyring.pem"
@@ -92,15 +93,30 @@ esac
 
 cp "$bdir/fit/gateway.its" "$fitwork/"
 mkdir -p "$target/boot"
+# Sign and check with the tools built alongside the target U-Boot, the
+# same version as the verifier. Buildroot 2026.02's host uboot-tools
+# (2025.10) produced an unsigned FIT here without an error, and its
+# fit_check_sign still printed "Signature check OK"; U-Boot on the target
+# then refused to boot. So also check, independently, that the signed
+# configuration really carries a signature value.
+ubtools=$(ls -d "$BUILD_DIR"/uboot-[0-9]*/tools | head -n1)
+[ -x "$ubtools/mkimage" ] || die "no mkimage from the U-Boot build in $ubtools"
 # SOURCE_DATE_EPOCH keeps the FIT timestamp reproducible (BSP-BR-06)
 (cd "$fitwork" && SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-0} \
-	"$HOST_DIR/bin/mkimage" -f gateway.its -k "$GW_FIT_KEY_DIR" -g "$keyname" \
+	"$ubtools/mkimage" -f gateway.its -k "$GW_FIT_KEY_DIR" -g "$keyname" \
 	-r fitImage) >"$fitwork/mkimage.log"
-"$HOST_DIR/bin/fit_check_sign" -f "$fitwork/fitImage" -k "$BINARIES_DIR/u-boot.dtb" \
+"$ubtools/dumpimage" -l "$fitwork/fitImage" >"$fitwork/dumpimage.log"
+if grep -q "Sign value:   unavailable" "$fitwork/dumpimage.log" ||
+	! grep -q "Sign value:" "$fitwork/dumpimage.log"; then
+	die "the FIT configuration was not signed"
+fi
+"$ubtools/fit_check_sign" -f "$fitwork/fitImage" -k "$BINARIES_DIR/u-boot.dtb" \
 	>"$fitwork/fit_check_sign.log" 2>&1 || {
 	cat "$fitwork/fit_check_sign.log" >&2
 	die "fit_check_sign failed: the FIT does not verify against u-boot.dtb"
 }
+grep -q "Signature check OK" "$fitwork/fit_check_sign.log" ||
+	die "fit_check_sign did not report a good signature"
 install -m 0644 "$fitwork/fitImage" "$target/boot/fitImage"
 cp "$fitwork/fitImage" "$BINARIES_DIR/fitImage"
 echo "post-build: signed FIT for $board with key $keyname, version $version"
