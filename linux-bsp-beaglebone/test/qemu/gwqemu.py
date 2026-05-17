@@ -69,13 +69,26 @@ class Gateway:
     def expect(self, pattern, timeout=600):
         return self.child.expect(pattern, timeout=timeout)
 
-    def wait_login(self, timeout=900):
+    def wait_login(self, timeout=None, settle=True):
+        # QEMU 8.2's emulated SD card reads at about 0.3 MB/s, so a boot on
+        # the build machine takes several minutes; GW_QEMU_BOOT_TIMEOUT
+        # (seconds) tunes the wait for faster or slower hosts
+        if timeout is None:
+            timeout = int(os.environ.get("GW_QEMU_BOOT_TIMEOUT", "1500"))
         self.child.expect(r"login:", timeout=timeout)
         self.boot_log = self.child.before   # U-Boot and kernel output of this boot
         self.child.sendline("root")
         self.child.expect(r"# ", timeout=60)
-        self.child.sendline(f"export PS1='{PROMPT}'; stty -echo cols 250")
+        # split the prompt in the command so that its echo cannot be
+        # mistaken for the prompt itself
+        self.child.sendline(f"export PS1='{PROMPT[:2]}''{PROMPT[2:]}' PAGER=cat SYSTEMD_PAGER=cat "
+                            "SYSTEMD_COLORS=0; stty -echo cols 250")
         self.child.expect_exact(PROMPT, timeout=30)
+        # the getty comes up long before the emulated boot has finished;
+        # tests start once systemd has no jobs left ("running" or
+        # "degraded", the second is for the tests to judge)
+        if settle:
+            self.boot_state, _ = self.run("systemctl is-system-running --wait", timeout=timeout)
 
     def run(self, cmd, timeout=300):
         marker = "RC=%d" % int(time.time() * 1000 % 1000000)
