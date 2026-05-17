@@ -10,7 +10,10 @@
 04 Bad signature, second line of defence: a slot A image signed under a root
    the gateway trusts but the node does not is downloaded, refused by the
    node at RID 0xFF01, and the node stays on slot B.
-05 A node reset during the download: pending repo 3's launcher reset hook.
+05 A node reset (power cycle, flash kept) part-way through the download of
+   a good slot A at counter 3: the update fails, the node comes back on its
+   confirmed slot B, and the same update sent again completes. Skipped
+   until repo 3's launcher has its reset hook ("reset N" on stdin).
 
 MQTT with mutual TLS is T-QEMU-11 and needs a broker in the emulated
 network; it is reported separately.
@@ -111,6 +114,37 @@ def test_m13e_04_rogue_signature_refused_by_the_node(system):
     assert fd00[20:24] == (2).to_bytes(4, "big"), fd00.hex()  # floor not raised to 3
 
 
-@pytest.mark.skip(reason="pending: needs a node reset hook in repo 3's tools/renode/node_vcan.py")
 def test_m13e_05_node_reset_during_download(system):
-    pass
+    if not system.can_reset():
+        pytest.skip("pending: repo 3's tools/renode/node_vcan.py has no node reset hook yet")
+    start = system.node(1)
+    assert start["slot"] == "B" and not start["updating"], start
+    out, rc = system.gw.run("gwctl update --node 1 /data/m13/good3_slotA.tsn /data/m13/node_slotB.tsn")
+    assert rc == 0, out
+    # reset the node part-way through TransferData
+    end = time.time() + UPDATE_TIMEOUT
+    while time.time() < end:
+        p = system.gw.json("gwctl progress --node 1")
+        if p.get("blocks_sent", 0) >= 4 or p.get("state") in ("DONE", "FAILED", "REJECTED"):
+            break
+        time.sleep(5)
+    assert p.get("state") not in ("DONE", "FAILED", "REJECTED"), p
+    system.reset_node(1)
+    end = time.time() + 900
+    while time.time() < end:
+        p = system.gw.json("gwctl progress --node 1")
+        if p.get("state") in ("DONE", "FAILED", "REJECTED"):
+            break
+        time.sleep(10)
+    assert p.get("state") == "FAILED", p
+    # the bootloader still names slot B: the node comes back on it, confirmed
+    system.wait_node(1, lambda x: x["live"] == "online" and x["slot"] == "B" and not x["updating"],
+                     timeout=900)
+    fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
+    assert fd00[2] == 1 and fd00[4] == 0xA5, fd00.hex()
+    # and the same update, sent again, completes
+    r = system.update(1, "good3_slotA.tsn", "node_slotB.tsn", UPDATE_TIMEOUT)
+    assert r["state"] == "DONE" and r["result"] == "success", r
+    system.wait_node(1, lambda x: x["slot"] == "A" and not x["updating"], timeout=600)
+    fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
+    assert fd00[2] == 0 and fd00[20:24] == (3).to_bytes(4, "big"), fd00.hex()

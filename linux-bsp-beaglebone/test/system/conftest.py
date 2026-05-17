@@ -88,6 +88,12 @@ def make_test_images(work):
     tsnsign("sign", "--key", work / "rogue-image.pem", "--cert", work / "rogue-image.kcrt",
             "--slot", "A", "--version", "0.2.0+3", "--counter", 3, "--trial-deadline", 120,
             "--in", NODE_APP / "node_slotA.elf", "--out", work / "rogue_slotA.tsn")
+    # a good slot A at counter 3 (repo 2's dev image key, as repo 3 signs its
+    # builds): the image interrupted by a node reset, then sent again
+    keys = TSNSIGN.parents[1] / "keys/dev"
+    tsnsign("sign", "--key", keys / "dev-image-k1.pem", "--cert", keys / "dev-image-k1.kcrt",
+            "--slot", "A", "--version", "0.2.0+3", "--counter", 3, "--trial-deadline", 120,
+            "--in", NODE_APP / "node_slotA.elf", "--out", work / "good3_slotA.tsn")
     roots = json.loads((REPO2 / "keys/dev/roots.json").read_text())["roots"]
     rogue = (work / "rogue-root.pub").read_text().strip()
     for i, hexkey in enumerate([roots[0], roots[1], rogue]):
@@ -102,7 +108,8 @@ def prepare_sd(work):
     cmds += [f"write {work}/root{i}.pub {keys}/root{i}.pub" for i in range(3)]
     for part in (2, 3):                      # both slots, whichever boots
         gwqemu.debugfs(sd, part, cmds)
-    files = ["node_slotA.tsn", "node_slotB.tsn", "tampered_slotB.tsn", "rogue_slotA.tsn"]
+    files = ["node_slotA.tsn", "node_slotB.tsn", "tampered_slotB.tsn", "rogue_slotA.tsn",
+             "good3_slotA.tsn"]
     gwqemu.debugfs(sd, 4, ["mkdir m13"] + [f"write {work}/{f} m13/{f}" for f in files])
     return sd
 
@@ -117,6 +124,7 @@ def system(tmp_path_factory):
     sd = prepare_sd(work)
     nodes = subprocess.Popen([PY, str(LAUNCHER), "--vcan", VCAN, "--node", "1", "--node", "2",
                               "--log-dir", str(LOGDIR / "nodes")],
+                             stdin=subprocess.PIPE,  # "reset N" lines (repo 3's reset hook)
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO3)
     line = nodes.stdout.readline()
     assert "READY" in line, line
@@ -135,9 +143,30 @@ def system(tmp_path_factory):
             nodes.kill()
 
 
+def launcher_can_reset():
+    r = subprocess.run([PY, str(LAUNCHER), "--help"], capture_output=True, text=True, cwd=REPO3)
+    return "reset" in (r.stdout + r.stderr).lower()
+
+
 class Rig:
     def __init__(self, gw, nodes, work):
         self.gw, self.nodes, self.work = gw, nodes, work
+
+    def can_reset(self):
+        return launcher_can_reset()
+
+    def reset_node(self, n, timeout=60):
+        """A power cycle of one node that keeps its flash (repo 3's launcher:
+        "reset N" on stdin, answered "RESET N" on stdout)."""
+        import select
+        self.nodes.stdin.write(f"reset {n}\n")
+        self.nodes.stdin.flush()
+        end = time.time() + timeout
+        while time.time() < end:
+            r, _, _ = select.select([self.nodes.stdout], [], [], 1.0)
+            if r and self.nodes.stdout.readline().strip() == f"RESET {n}":
+                return
+        raise AssertionError(f"launcher did not confirm the reset of node {n}")
 
     def status(self):
         return self.gw.json("gwctl status")
