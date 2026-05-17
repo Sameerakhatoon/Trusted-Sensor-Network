@@ -9,7 +9,7 @@
 # -EIO timeout path is exercised. These tests prove register sequences and
 # the ABI, not sensor behaviour (spec 6.7 gotchas).
 set -u
-fail() { echo "T-QEMU-06 FAIL: $*"; kill "$EMU" 2>/dev/null; exit 1; }
+fail() { echo "T-QEMU-06 FAIL: $*"; kill "${EMU:-}" 2>/dev/null; exit 1; }
 
 modprobe -r i2c-stub 2>/dev/null
 modprobe i2c-stub chip_addr=0x39 || fail "i2c-stub"
@@ -26,7 +26,8 @@ dmesg -C
 newdev
 sleep 1
 dmesg | grep -q "unexpected ID 0x00" || fail "wrong ID not rejected"
-ls /sys/bus/iio/devices/*/name 2>/dev/null | xargs -r grep -l as7341 && fail "bound with a wrong ID"
+# (not "ls | xargs -r grep": xargs exits 0 on empty input, a false failure)
+grep -l as7341 /sys/bus/iio/devices/*/name 2>/dev/null && fail "bound with a wrong ID"
 deldev
 echo "ok 1: wrong ID rejected"
 

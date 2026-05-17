@@ -31,11 +31,12 @@ PROMPT = "GWTEST# "
 
 
 class Gateway:
-    def __init__(self, images, sd, log=None, extra=""):
+    def __init__(self, images, sd, log=None, extra="", vcan=None):
         self.images = pathlib.Path(images)
         self.sd = pathlib.Path(sd)
         self.log = open(log, "a") if log else None
         self.extra = extra
+        self.vcan = vcan        # join QEMU's CAN bus to this host interface
         self.child = None
         self.boots = 0
 
@@ -48,6 +49,8 @@ class Gateway:
 
     def start(self):
         args = ["--sd", str(self.sd)]
+        if self.vcan:
+            args += ["--vcan", self.vcan]
         if self.extra:
             args += ["--extra", self.extra]
         self.child = pexpect.spawn("sh", [str(RUN_QEMU), *args, str(self.images)],

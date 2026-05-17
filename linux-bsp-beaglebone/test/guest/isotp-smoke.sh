@@ -15,12 +15,20 @@ for pair in "can0 can1" "vcan0 vcan0"; do
 	head -c 4095 /dev/urandom >/tmp/pdu.bin
 	od -An -tx1 -v /tmp/pdu.bin | tr -s ' \n' ' ' | sed 's/^ //' >/tmp/pdu.hex
 	# receiver: node side, listens on 0x7E0, answers flow control on 0x7E8
-	timeout 20 isotprecv -s 7E8 -d 7E0 -p CC:CC -b 8 -m 01 "$2" >/tmp/rx.hex &
+	# (BusyBox here has no timeout applet, so a watchdog subshell ends it)
+	isotprecv -s 7E8 -d 7E0 -p CC:CC -b 8 -m 01 "$2" >/tmp/rx.hex &
 	rpid=$!
-	sleep 0.5
+	(sleep 60; kill $rpid 2>/dev/null) &
+	wpid=$!
+	# the emulator is slow to start a program; the receiver must be bound
+	# before the first frame or the sender's flow-control wait expires
+	sleep 5
 	isotpsend -s 7E0 -d 7E8 -p CC:CC "$1" </tmp/pdu.hex
 	wait $rpid || true
-	if [ "$(tr -s ' \n' ' ' </tmp/rx.hex | sed 's/^ //; s/ $//')" = "$(sed 's/ $//' /tmp/pdu.hex)" ]; then
+	kill $wpid 2>/dev/null || true
+	# isotprecv prints upper-case hex, od lower-case
+	if [ "$(tr -s ' \n' ' ' </tmp/rx.hex | tr 'a-f' 'A-F' | sed 's/^ //; s/ $//')" = \
+	     "$(tr 'a-f' 'A-F' </tmp/pdu.hex | sed 's/ $//')" ]; then
 		echo "T-QEMU-02 $1 -> $2: 4095 bytes OK"
 		pass=$((pass + 1))
 	else

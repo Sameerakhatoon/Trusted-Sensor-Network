@@ -11,8 +11,8 @@ GW_TEST_TOOLS_LICENSE = Apache-2.0
 GW_TEST_TOOLS_LICENSE_FILES = LICENSE
 
 define GW_TEST_TOOLS_INSTALL_TARGET_CMDS
-	mkdir -p $(TARGET_DIR)/usr/libexec/gw-test
-	cp -a $(@D)/. $(TARGET_DIR)/usr/libexec/gw-test/
+	$(INSTALL) -d $(TARGET_DIR)/usr/libexec/gw-test
+	$(INSTALL) -m 0755 $(@D)/*.sh $(@D)/*.py $(TARGET_DIR)/usr/libexec/gw-test/
 	$(INSTALL) -D -m 0755 $(BR2_EXTERNAL_GATEWAY_PATH)/../tools/node_sim.py \
 		$(TARGET_DIR)/usr/libexec/gw-test/node_sim.py
 endef

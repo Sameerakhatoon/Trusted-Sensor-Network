@@ -16,11 +16,19 @@ fail() { echo "$1 FAIL: $2"; kill "$SIMPID" 2>/dev/null; exit 1; }
 start_sim() {
 	python3 "$SIM" --iface can1 "$@" >/tmp/node_sim.log 2>&1 &
 	SIMPID=$!
-	sleep 2
+	# Python takes minutes to start from the emulated SD card; wait for the
+	# simulator's ready line rather than a fixed delay
+	for _ in $(seq 1 600); do
+		grep -q "^node_sim: nodes" /tmp/node_sim.log && return 0
+		kill -0 "$SIMPID" 2>/dev/null || break
+		sleep 1
+	done
+	cat /tmp/node_sim.log
+	fail node_sim "did not start"
 }
 
 wait_result() { # node -> prints result
-	for _ in $(seq 1 240); do
+	for _ in $(seq 1 900); do
 		r=$(gwctl progress --node "$1" 2>/dev/null)
 		case "$r" in *'"state":"DONE"'*|*'"state":"FAILED"'*|*'"state":"REJECTED"'*)
 			echo "$r"; return 0 ;; esac
@@ -32,7 +40,7 @@ wait_result() { # node -> prints result
 case "${1:-}" in
 telemetry)
 	start_sim --nodes 1,2
-	sleep 6
+	sleep 10
 	t=$(gwctl telemetry --node 1)
 	echo "$t"
 	echo "$t" | grep -q '"temperature":23.45' || fail T-QEMU-08 "no ENV values for node 1"
