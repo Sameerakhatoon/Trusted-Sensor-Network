@@ -39,6 +39,8 @@ IMAGES = pathlib.Path(os.environ.get("GW_QEMU_IMAGES",
 REPO2 = pathlib.Path(os.environ.get("GW_REPO2", os.path.expanduser("~/embedded/secure-bootloader")))
 REPO3 = pathlib.Path(os.environ.get("GW_REPO3", os.path.expanduser("~/embedded/rtos-internals")))
 VCAN = os.environ.get("GW_SYSTEM_VCAN", "vcan0")
+# node numbers to start; node 1 is the one updated, so it must be present
+NODES = [int(n) for n in os.environ.get("GW_SYSTEM_NODES", "1,2").split(",")]
 NODE_APP = REPO3 / "build/stm32f407/app"
 LAUNCHER = REPO3 / "tools/renode/node_vcan.py"
 TSNSIGN = REPO3 / "third_party/secure-bootloader/tools/tsnsign"
@@ -59,7 +61,8 @@ def _missing():
     return None
 
 
-def tsnsign(*args, cwd=None):
+def tsnsign(*args, cwd):
+    # cwd: tsnsign appends to signing-log.jsonl in its working directory
     env = dict(os.environ, PYTHONPATH=str(TSNSIGN))
     r = subprocess.run([PY, "-m", "tsnsign", *map(str, args)], capture_output=True, text=True,
                        env=env, cwd=cwd)
@@ -78,22 +81,22 @@ def make_test_images(work):
     (work / "tampered_slotB.tsn").write_bytes(bytes(data))
     # a rogue root (in the gateway's slot 2 only) certifies a rogue image key;
     # the gateway accepts the chain, the node's own root table does not
-    tsnsign("keygen", "--type", "root", "--dev", "--out", work / "rogue-root.pem")
-    tsnsign("keygen", "--type", "image", "--dev", "--out", work / "rogue-image.pem")
+    tsnsign("keygen", "--type", "root", "--dev", "--out", work / "rogue-root.pem", cwd=work)
+    tsnsign("keygen", "--type", "image", "--dev", "--out", work / "rogue-image.pem", cwd=work)
     tsnsign("cert", "--root", work / "rogue-root.pem", "--root-index", 2, "--pub",
             work / "rogue-image.pub", "--serial", 77, "--usage", "app", "--dev",
-            "--out", work / "rogue-image.kcrt")
+            "--out", work / "rogue-image.kcrt", cwd=work)
     # slot A build: after the good update the node runs B, so A is what the
     # gateway sends next; counter 3 is above the floor B raised (2)
     tsnsign("sign", "--key", work / "rogue-image.pem", "--cert", work / "rogue-image.kcrt",
             "--slot", "A", "--version", "0.2.0+3", "--counter", 3, "--trial-deadline", 120,
-            "--in", NODE_APP / "node_slotA.elf", "--out", work / "rogue_slotA.tsn")
+            "--in", NODE_APP / "node_slotA.elf", "--out", work / "rogue_slotA.tsn", cwd=work)
     # a good slot A at counter 3 (repo 2's dev image key, as repo 3 signs its
     # builds): the image interrupted by a node reset, then sent again
     keys = TSNSIGN.parents[1] / "keys/dev"
     tsnsign("sign", "--key", keys / "dev-image-k1.pem", "--cert", keys / "dev-image-k1.kcrt",
             "--slot", "A", "--version", "0.2.0+3", "--counter", 3, "--trial-deadline", 120,
-            "--in", NODE_APP / "node_slotA.elf", "--out", work / "good3_slotA.tsn")
+            "--in", NODE_APP / "node_slotA.elf", "--out", work / "good3_slotA.tsn", cwd=work)
     roots = json.loads((REPO2 / "keys/dev/roots.json").read_text())["roots"]
     rogue = (work / "rogue-root.pub").read_text().strip()
     for i, hexkey in enumerate([roots[0], roots[1], rogue]):
@@ -131,7 +134,8 @@ def system(tmp_path_factory):
     gw.start()
     try:
         gw.wait_login()
-        nodes = subprocess.Popen([PY, str(LAUNCHER), "--vcan", VCAN, "--node", "1", "--node", "2",
+        node_args = [a for n in NODES for a in ("--node", str(n))]
+        nodes = subprocess.Popen([PY, str(LAUNCHER), "--vcan", VCAN, *node_args,
                                   "--log-dir", str(LOGDIR / "nodes")],
                                  stdin=subprocess.PIPE,  # "reset N" lines (repo 3's reset hook)
                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -162,6 +166,7 @@ def launcher_can_reset():
 class Rig:
     def __init__(self, gw, nodes, work):
         self.gw, self.nodes, self.work = gw, nodes, work
+        self.node_numbers = NODES
 
     def can_reset(self):
         return launcher_can_reset()

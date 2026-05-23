@@ -66,8 +66,8 @@ def samples(system):
     return int(system.gw.ok("sqlite3 /data/gatewayd/telemetry.db 'select count(*) from samples'"))
 
 
-def test_m13e_01_telemetry_from_two_nodes(system):
-    for n in (1, 2):
+def test_m13e_01_telemetry_from_the_nodes(system):
+    for n in system.node_numbers:     # GW_SYSTEM_NODES, default 1 and 2
         system.wait_node(n, lambda x: x["live"] == "online" and x["bad_crc"] == 0, timeout=900)
     t = system.gw.json("gwctl telemetry --node 1")
     assert "NODE_STATUS" in t["messages"], t
