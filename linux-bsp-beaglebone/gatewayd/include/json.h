@@ -33,5 +33,8 @@ void jb_raw(struct jbuf *b, const char *s);
 void jb_printf(struct jbuf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 /* A quoted, escaped JSON string. */
 void jb_str(struct jbuf *b, const char *s);
+/* A number, or null for NaN and infinities (a signal's "not available"
+ * value decodes to NaN, and JSON has no NaN). */
+void jb_num(struct jbuf *b, double v);
 
 #endif /* GW_JSON_H */

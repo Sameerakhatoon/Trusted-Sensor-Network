@@ -12,6 +12,8 @@
 
 #include <stdint.h>
 
+#include "tsn_board.h"
+
 #define TSN_FLASH_BASE        0x08000000u
 #define TSN_FLASH_SIZE        0x00100000u
 
@@ -42,6 +44,8 @@
 #define TSN_FLASH_SIZE_REG    0x1FFF7A22u /* RM0090 s39.2, in KB */
 
 #define TSN_SRAM_BASE         0x20000000u
+#define TSN_CCM_BASE          0x10000000u /* 64 KB, stacks (00-index.md node memory) */
+#define TSN_CCM_SIZE          0x00010000u
 #define TSN_BL_RAM_SIZE       0x00008000u
 #define TSN_BOOT_SHARE_BASE   0x2001F800u
 #define TSN_BOOT_SHARE_SIZE   0x00000400u
@@ -52,8 +56,18 @@
 #define TSN_SLOT_GOLDEN       2u
 #define TSN_SLOT_NONE         0xFFu
 
-#define TSN_BOARD_ID          0x4071u /* F407 Discovery node */
 #define TSN_MCU_DEV_ID        0x0413u /* DBGMCU_IDCODE DEV_ID of the F405/407 */
+
+/* SB-HO-01 as reconciled with the shared memory contract: the initial MSP
+ * is 8-byte aligned and lies at or below the top of SRAM below the boot
+ * share, or of the CCM, where repo 1's linker template and repo 3 put the
+ * main stack. Never inside or above the boot share. */
+static inline int tsn_msp_valid(uint32_t msp)
+{
+    int in_sram = (msp > TSN_SRAM_BASE) && (msp <= TSN_BOOT_SHARE_BASE);
+    int in_ccm = (msp > TSN_CCM_BASE) && (msp <= (TSN_CCM_BASE + TSN_CCM_SIZE));
+    return ((in_sram != 0) || (in_ccm != 0)) && ((msp & 7u) == 0u);
+}
 
 static inline uint32_t tsn_slot_base(uint8_t slot)
 {

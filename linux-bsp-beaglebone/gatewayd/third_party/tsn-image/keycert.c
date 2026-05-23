@@ -13,27 +13,18 @@
 
 #include "ed25519_port.h"
 #include "image.h"
-
-static uint32_t rd32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-static uint16_t rd16(const uint8_t *p)
-{
-    return (uint16_t)((uint16_t)p[0] | (uint16_t)((uint16_t)p[1] << 8));
-}
+#include "tsn_le.h"
 
 uint8_t keycert_parse(const uint8_t raw[KCRT_SIZE], keycert_t *out)
 {
-    out->magic = rd32(&raw[0x00]);
+    out->magic = le32(&raw[0x00]);
     out->version = raw[0x04];
     out->root_index = raw[0x05];
     out->key_usage = raw[0x06];
     out->flags = raw[0x07];
-    out->key_serial = rd16(&raw[0x08]);
-    out->board_id = rd16(&raw[0x0A]);
-    out->reserved = rd32(&raw[0x0C]);
+    out->key_serial = le16(&raw[0x08]);
+    out->board_id = le16(&raw[0x0A]);
+    out->reserved = le32(&raw[0x0C]);
     out->public_key = &raw[0x10];
     out->signature = &raw[0x30];
     out->raw = raw;

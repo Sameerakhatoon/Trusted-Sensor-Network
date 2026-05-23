@@ -62,10 +62,8 @@ int uplink_fmt_telemetry(char *out, size_t cap, uint8_t node, uint64_t ts_s,
 		if (i)
 			jb_raw(&b, ",");
 		jb_str(&b, names[i]);
-		if (isfinite(values[i]))
-			jb_printf(&b, ":%.6g", values[i]);
-		else
-			jb_raw(&b, ":null");
+		jb_raw(&b, ":");
+		jb_num(&b, values[i]);
 	}
 	jb_raw(&b, "}}");
 	return b.overflow ? -1 : (int)b.len;

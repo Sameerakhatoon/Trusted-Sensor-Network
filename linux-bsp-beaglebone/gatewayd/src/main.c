@@ -499,9 +499,10 @@ static void cmd_telemetry(struct jbuf *b, long node)
 		if (!lv->valid)
 			continue;
 		jb_printf(b, "%s\"%s\":{", first ? "" : ",", can_msgs[m].name);
-		for (size_t i = 0; i < can_msgs[m].n_signals; i++)
-			jb_printf(b, "%s\"%s\":%.6g", i ? "," : "", can_msgs[m].signals[i].name,
-				  lv->v[i]);
+		for (size_t i = 0; i < can_msgs[m].n_signals; i++) {
+			jb_printf(b, "%s\"%s\":", i ? "," : "", can_msgs[m].signals[i].name);
+			jb_num(b, lv->v[i]);	/* null when "not available" */
+		}
 		jb_raw(b, "}");
 		first = 0;
 	}

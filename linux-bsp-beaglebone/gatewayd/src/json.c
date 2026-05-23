@@ -2,6 +2,7 @@
 #include "json.h"
 
 #include <ctype.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -233,4 +234,12 @@ void jb_str(struct jbuf *b, const char *s)
 		}
 	}
 	jb_raw(b, "\"");
+}
+
+void jb_num(struct jbuf *b, double v)
+{
+	if (isfinite(v))
+		jb_printf(b, "%.6g", v);
+	else
+		jb_raw(b, "null");
 }

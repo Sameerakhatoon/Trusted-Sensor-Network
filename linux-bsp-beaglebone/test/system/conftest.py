@@ -140,6 +140,11 @@ def system(tmp_path_factory):
         assert "READY" in line, line
         yield Rig(gw, nodes, work)
     finally:
+        try:   # the gateway's side of every scenario, for the report
+            out, _ = gw.run("journalctl -b --no-pager -o short-monotonic -t gatewayd", timeout=120)
+            (LOGDIR / "gatewayd.journal").write_text(out)
+        except Exception as e:  # a dead console must not hide the test result
+            (LOGDIR / "gatewayd.journal").write_text(f"journal not captured: {e}\n")
         gw.stop()
         if nodes:
             nodes.terminate()

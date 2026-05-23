@@ -16,7 +16,8 @@ set -eu
 top=$(cd "$(dirname "$0")/.." && pwd)
 REPO2=${REPO2:-$HOME/embedded/secure-bootloader}
 REPO3=${REPO3:-$HOME/embedded/rtos-internals}
-REPO2_PIN=f883b772c81f76df4661bc6ea879287e6cc2823a
+#: the commit repo 3 builds its bootloader from and signs with (M13e)
+REPO2_PIN=d077c0803998b807dfacc1f0cf9ee3bbdbee42ba
 REPO3_PIN=v0.2.0
 
 check=0
@@ -38,6 +39,7 @@ vendor() { # repo pin src dst
 d2=$top/gatewayd/third_party/tsn-image
 for f in lib/image/image.h lib/image/tlv.c lib/image/hwid.c lib/image/keycert.c \
 	lib/image/verify.c lib/fih/fih.h lib/fih/fih.c lib/layout/tsn_layout.h \
+	lib/layout/tsn_board.h lib/layout/tsn_le.h \
 	lib/crypto/ed25519_port.h lib/crypto/sha256.h lib/crypto/sha256.c LICENSE; do
 	vendor "$REPO2" "$REPO2_PIN" "$f" "$d2/$(basename "$f")"
 done

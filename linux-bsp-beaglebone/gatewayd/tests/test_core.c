@@ -5,6 +5,7 @@
  * bounded queue), plus the config parser and the IIO scan decoder.
  */
 #include <stdio.h>
+#include <math.h>
 #include <string.h>
 
 #include "config.h"
@@ -143,6 +144,24 @@ static void test_json_writer_bounds(void)
 	TEST_ASSERT_TRUE(strlen(buf) < sizeof(buf));
 }
 
+/* M13e found "nan" in gwctl telemetry: a "not available" signal decodes to
+ * NaN, and the telemetry command printed it with %g. */
+static void test_json_numbers(void)
+{
+	char buf[64];
+	struct jbuf b;
+
+	jb_init(&b, buf, sizeof(buf));
+	jb_num(&b, 23.45);
+	jb_raw(&b, ",");
+	jb_num(&b, NAN);
+	jb_raw(&b, ",");
+	jb_num(&b, -INFINITY);
+	jb_raw(&b, ",");
+	jb_num(&b, 0);
+	TEST_ASSERT_EQUAL_STRING("23.45,null,null,0", buf);
+}
+
 /* ---- config ------------------------------------------------------------- */
 
 static void test_config(void)
@@ -277,6 +296,7 @@ int main(void)
 	RUN_TEST(test_ctl_peer_check);
 	RUN_TEST(test_json_fields);
 	RUN_TEST(test_json_writer_bounds);
+	RUN_TEST(test_json_numbers);
 	RUN_TEST(test_config);
 	RUN_TEST(test_uplink_payloads);
 	RUN_TEST(test_uplink_queue_bound);
