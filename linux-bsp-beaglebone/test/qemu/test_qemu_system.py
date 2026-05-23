@@ -29,7 +29,7 @@ def test_qemu01_boots_and_gatewayd_ready(booted):
 
 def test_qemu02_isotp_4095_byte_pdus(booted):
     """T-QEMU-02: kernel can-isotp, 0xCC padding, BS 8, STmin 1 ms."""
-    out = booted.ok("/usr/libexec/gw-test/isotp-smoke.sh", timeout=120)
+    out = booted.ok("/usr/libexec/gw-test/isotp-smoke.sh", timeout=600)
     assert "T-QEMU-02 PASS" in out
 
 
@@ -43,7 +43,7 @@ def test_qemu03_fit_verified_line(booted):
 
 def test_qemu06_as7341_on_i2c_stub(booted):
     """T-QEMU-06: probe, ID mismatch rejected, register sequences, -EIO path."""
-    out = booted.ok("/usr/libexec/gw-test/as7341-stub.sh", timeout=300)
+    out = booted.ok("/usr/libexec/gw-test/as7341-stub.sh", timeout=900)
     assert "T-QEMU-06 PASS" in out
 
 
@@ -56,23 +56,23 @@ def test_qemu07_gw_status_with_gpio_sim(booted):
 
 def test_qemu08_telemetry_stored(booted):
     """T-QEMU-08: telemetry from simulated nodes decoded, stored, logged."""
-    out = booted.ok("/usr/libexec/gw-test/update-test.sh telemetry", timeout=120)
+    out = booted.ok("/usr/libexec/gw-test/update-test.sh telemetry", timeout=900)
     assert "T-QEMU-08 PASS" in out
 
 
 def test_gw_img05_tampered_image_no_traffic(booted):
     """GW-IMG-05 / T-HOST-22 on the real stack: no ISO-TP frames at all."""
-    out = booted.ok("/usr/libexec/gw-test/update-test.sh tampered", timeout=120)
+    out = booted.ok("/usr/libexec/gw-test/update-test.sh tampered", timeout=900)
     assert "GW-IMG-05 PASS" in out
 
 
 def test_qemu09_two_nodes_updated_concurrently(booted):
     """T-QEMU-09: full update of two nodes at once, image hash matched."""
-    out = booted.ok("/usr/libexec/gw-test/update-test.sh update", timeout=900)
+    out = booted.ok("/usr/libexec/gw-test/update-test.sh update", timeout=2400)
     assert "T-QEMU-09 PASS" in out
 
 
 def test_qemu10_nrc_injection(booted):
     """T-QEMU-10: 0x78 waits, 0x21 retries, a lost reply is resent, 0x73 aborts."""
-    out = booted.ok("/usr/libexec/gw-test/update-test.sh faults", timeout=900)
+    out = booted.ok("/usr/libexec/gw-test/update-test.sh faults", timeout=2400)
     assert "T-QEMU-10 PASS" in out

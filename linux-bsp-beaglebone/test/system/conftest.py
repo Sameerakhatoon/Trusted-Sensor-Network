@@ -122,25 +122,31 @@ def system(tmp_path_factory):
     LOGDIR.mkdir(parents=True, exist_ok=True)
     work = make_test_images(tmp_path_factory.mktemp("m13"))
     sd = prepare_sd(work)
-    nodes = subprocess.Popen([PY, str(LAUNCHER), "--vcan", VCAN, "--node", "1", "--node", "2",
-                              "--log-dir", str(LOGDIR / "nodes")],
-                             stdin=subprocess.PIPE,  # "reset N" lines (repo 3's reset hook)
-                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=REPO3)
-    line = nodes.stdout.readline()
-    assert "READY" in line, line
-    # run-qemu.sh joins QEMU's CAN bus (both kvaser cards) to the host interface
+    # run-qemu.sh joins QEMU's CAN bus (both kvaser cards) to the host interface.
+    # The gateway boots first and the nodes start once it has settled: the
+    # emulated SD card is slow enough without two Renode machines competing
+    # for the host while it boots.
     gw = gwqemu.Gateway(IMAGES, sd=sd, log=str(LOGDIR / "gateway.console.log"), vcan=VCAN)
+    nodes = None
     gw.start()
     try:
         gw.wait_login()
+        nodes = subprocess.Popen([PY, str(LAUNCHER), "--vcan", VCAN, "--node", "1", "--node", "2",
+                                  "--log-dir", str(LOGDIR / "nodes")],
+                                 stdin=subprocess.PIPE,  # "reset N" lines (repo 3's reset hook)
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                 cwd=REPO3)
+        line = nodes.stdout.readline()
+        assert "READY" in line, line
         yield Rig(gw, nodes, work)
     finally:
         gw.stop()
-        nodes.terminate()
-        try:
-            nodes.wait(60)
-        except subprocess.TimeoutExpired:
-            nodes.kill()
+        if nodes:
+            nodes.terminate()
+            try:
+                nodes.wait(60)
+            except subprocess.TimeoutExpired:
+                nodes.kill()
 
 
 def launcher_can_reset():

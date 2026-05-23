@@ -38,7 +38,10 @@ install -m 0644 "$common/fw_env.config" "$target/etc/fw_env.config"
 # 3. Mount points: / read-only, /data read-write outside both slots
 mkdir -p "$target/data"
 sed -i '\#[[:space:]]/data[[:space:]]#d' "$target/etc/fstab"
-echo "/dev/mmcblk0p4	/data	ext4	rw,noatime,nosuid,nodev,x-systemd.growfs,x-systemd.device-timeout=10min	0	2" >>"$target/etc/fstab"
+# no x-systemd.device-timeout: the device waits DefaultDeviceTimeoutSec
+# (systemd's 90 s on the boards, 20 min in the QEMU overlay, whose emulated
+# SD card is slow)
+echo "/dev/mmcblk0p4	/data	ext4	rw,noatime,nosuid,nodev,x-systemd.growfs	0	2" >>"$target/etc/fstab"
 
 # 4. RAUC: board compatible string and the CA keyring
 compatible="gateway-$board"

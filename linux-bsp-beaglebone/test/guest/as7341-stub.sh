@@ -19,13 +19,21 @@ set_reg() { i2cset -f -y "$bus" 0x39 "$1" "$2"; }
 get_reg() { i2cget -f -y "$bus" 0x39 "$1"; }
 newdev() { echo as7341 0x39 >/sys/bus/i2c/devices/i2c-$bus/new_device; }
 deldev() { echo 0x39 >/sys/bus/i2c/devices/i2c-$bus/delete_device; }
+# poll rather than sleep a fixed time: probing is slow in the emulator
+wait_for() { for _ in $(seq 1 60); do eval "$1" && return 0; sleep 1; done; return 1; }
+as7341_dev() {
+	dev=""
+	for d in /sys/bus/iio/devices/iio:device*; do
+		[ "$(cat "$d/name" 2>/dev/null)" = as7341 ] && dev=$d
+	done
+	[ -n "$dev" ]
+}
 
 # 1. wrong ID: probe must fail with -ENODEV
 set_reg 0x92 0x00
 dmesg -C
 newdev
-sleep 1
-dmesg | grep -q "unexpected ID 0x00" || fail "wrong ID not rejected"
+wait_for 'dmesg | grep -q "unexpected ID 0x00"' || fail "wrong ID not rejected"
 # (not "ls | xargs -r grep": xargs exits 0 on empty input, a false failure)
 grep -l as7341 /sys/bus/iio/devices/*/name 2>/dev/null && fail "bound with a wrong ID"
 deldev
@@ -34,12 +42,7 @@ echo "ok 1: wrong ID rejected"
 # 2. right ID (0x09 in bits 7:2): probes, registers channels and labels
 set_reg 0x92 0x24
 newdev
-sleep 1
-dev=""
-for d in /sys/bus/iio/devices/iio:device*; do
-	[ "$(cat "$d/name")" = as7341 ] && dev=$d
-done
-[ -n "$dev" ] || fail "no IIO device after probe"
+wait_for as7341_dev || fail "no IIO device after probe"
 [ "$(cat "$dev/in_intensity3_label")" = F4_515nm ] || fail "label F4"
 [ -e "$dev/in_intensity_clear_raw" ] && [ -e "$dev/in_intensity_ir_raw" ] || fail "clear/NIR channels"
 [ "$(get_reg 0x81)" = 0x11 ] || fail "ATIME default (17)"
@@ -86,7 +89,7 @@ echo "ok 5: timeout returns -EIO"
 # 6. unbind with no warning
 dmesg -C
 deldev
-sleep 1
+sleep 5
 dmesg | grep -qiE "WARNING|BUG|Oops" && fail "warning on unbind"
 echo "ok 6: unbind clean"
 modprobe -r i2c-stub
