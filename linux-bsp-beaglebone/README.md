@@ -30,9 +30,14 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 | M3, M4 AS7341 | six-patch series, each patch W=1 clean, checkpatch --strict and kernel-doc clean; i2c-stub test and KUnit written; sparse needs a newer sparse | pending hardware |
 | M5 telemetry | gatewayd host suite passes under ASan and UBSan (decoder against cantools and repo 3's DBC, store, liveness) | pending hardware |
 | M6 node updates | UDS tester and image verification pass against a scripted node; QEMU tests written | pending hardware, and the Renode nodes of repos 2 and 3 |
-| M7 verified boot | key with required="conf" in the built QEMU control DTB; sandbox tests written, build queued | pending hardware |
+| M7 verified boot | U-Boot 2026.10 sandbox T-UB-01 to T-UB-04 pass (good FIT, flipped byte, unsigned, image-only and rogue-key signatures, legacy and raw boots); QEMU boots the signed FIT (`sha256,rsa3072:gw-fit-2026+ OK`) to gatewayd ready (T-QEMU-01) | pending hardware |
 | M8 A/B | RAUC backend and version hook host tests pass; QEMU power-cut tests written | pending hardware |
 | M9 to M14 | written; see docs/requirements.md | pending hardware |
+| Whole system (coordinator's M13e) | `test/system`: QEMU gateway on host vcan0 with repo 3's nodes 1 and 2 in Renode behind repo 2's bootloader; first runs in progress | n/a |
+
+The emulated SD card of QEMU 8.2 reads at about 0.3 MB/s (one synchronous
+512-byte block read at a time in `hw/sd/sd.c`), so a QEMU boot takes 10 to
+15 minutes on the build machine; see `docs/emulator-vs-hardware.md`.
 
 ## Build
 
