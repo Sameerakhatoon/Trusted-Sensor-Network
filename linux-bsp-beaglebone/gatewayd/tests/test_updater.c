@@ -154,6 +154,18 @@ static void test_bootloader_server_erase_form(void)
 						    0x00 }), &FN.log[4].d[5], 8);
 }
 
+/* M13e: repo 3's application answers NRC 0x31 to 0xFD10; the mode comes
+ * from 0xFD00 and the application's erase form is used */
+static void test_application_without_fd10(void)
+{
+	FN.no_fd10 = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_FALSE(U.bootloader_server);
+	TEST_ASSERT_EQUAL_size_t(4, FN.log[4].n);      /* 31 01 FF 00, no arguments */
+}
+
 /* T-HOST-12: NRC 0x78 extends the wait to P2* each time */
 static void test_response_pending_extends(void)
 {
@@ -368,6 +380,7 @@ int main(void)
 	UNITY_BEGIN();
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
+	RUN_TEST(test_application_without_fd10);
 	RUN_TEST(test_response_pending_extends);
 	RUN_TEST(test_pending_gap_over_p2star_times_out);
 	RUN_TEST(test_silent_node_retries_then_resets);

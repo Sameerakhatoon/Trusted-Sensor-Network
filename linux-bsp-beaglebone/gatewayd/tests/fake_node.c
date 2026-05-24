@@ -103,7 +103,10 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 	}
 	switch (q[0]) {
 	case 0x22:
-		if (n == 3 && q[1] == 0xFD && q[2] == 0x10) {
+		if (n == 3 && q[1] == 0xFD && q[2] == 0x10 && fn->no_fd10) {
+			r[0] = 0x7F; r[1] = 0x22; r[2] = 0x31;
+			reply(fn, r, 3);
+		} else if (n == 3 && q[1] == 0xFD && q[2] == 0x10) {
 			r[0] = 0x62; r[1] = 0xFD; r[2] = 0x10; r[3] = fn->mode;
 			reply(fn, r, 4);
 		} else if (n == 3 && q[1] == 0xFD && q[2] == 0x00) {

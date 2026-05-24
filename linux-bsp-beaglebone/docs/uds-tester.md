@@ -179,7 +179,7 @@ coordinator and not changed** in any repo. gatewayd handles each as noted.
 | 5 | Software version DID | 0xF181, 4 bytes, packed semver of the active image | 0xF189, 8 bytes: major, minor, patch, build, 4 bytes of commit hash | reads neither; versions come from 0xFD00 |
 | 6 | 0xF191 hardware number | 8 bytes: board ID, board revision, flash KB, MCU 0x0413 | 4 bytes: revision letter (ASCII), accelerometer WHO_AM_I, BME280 chip ID, reserved | reads neither |
 | 7 | Board revision for the HW_ID check | the image's hardware-ID TLV has a board revision range; the verifier needs the node's revision as a number | no numeric revision; 0xF191 gives a letter | uses `node_board_rev = 1` and `node_flash_kb = 1024` from `gatewayd.conf`; needs an agreed source |
-| 8 | DID 0xFD10 | defined; "repo 3 answers 0x00" | not in `uds-application.md` nor in `can_ids.yaml`'s DID list | reads it twice; if the application answered NRC 0x31 the update would abort |
+| 8 | DID 0xFD10 | defined; "repo 3 answers 0x00" | not in `uds-application.md` nor in `can_ids.yaml`'s DID list | reads it twice. M13e confirmed repo 3's application answers NRC 0x31; the tester now takes NRC 0x31 to mean "application server": before the session it reads the mode from 0xFD00 byte 0, after `10 02` it uses the application's erase form (`test_application_without_fd10`). Reported to the coordinator |
 | 9 | 0xF18C serial | 24 ASCII hex characters | 12 raw bytes | not read |
 | 10 | Erase positive response | `71 01 FF 00 00` | "status record `71 01 FF00`", no status byte stated | accepts both |
 | 11 | 0xFF01 status codes | the repo 2 reason code | 0x00 to 0x06, repo 3's own list | only 0x00 is pass; other values are logged raw |

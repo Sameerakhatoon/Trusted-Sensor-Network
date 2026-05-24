@@ -367,6 +367,19 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 	case UDS_OK: handle_ok(u, r, n); return;
 	case UDS_NEGATIVE:
 		u->last_nrc = n >= 3 ? r[2] : 0;
+		/* Repo 2's contract defines 0xFD10, but repo 3's application does
+		 * not implement it (docs/uds-tester.md difference 8, found by
+		 * M13e): it answers NRC 0x31. Only an application server lacks
+		 * 0xFD10, and the mode is also byte 0 of 0xFD00, read next. */
+		if (u->last_nrc == 0x31 && u->state == UPD_READ_MODE) {
+			go(u, UPD_READ_STATE);
+			return;
+		}
+		if (u->last_nrc == 0x31 && u->state == UPD_READ_MODE2) {
+			u->bootloader_server = false;
+			go(u, UPD_ERASE);
+			return;
+		}
 		if (upd_nrc_action(u->last_nrc) == NRC_RETRY_BUSY &&
 		    ++u->busy_retries <= UPD_BUSY_RETRIES) {
 			later(u, UPD_BUSY_RETRY_MS);

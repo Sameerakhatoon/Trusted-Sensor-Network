@@ -46,6 +46,7 @@ struct fake_node {
 	uint8_t check_status;         /* 0xFF01 status */
 	int polls_until_confirm;      /* FD00 polls after reset before confirming */
 	bool roll_back;               /* trial fails: node returns to the old slot */
+	bool no_fd10;                 /* NRC 0x31 for 0xFD10, as repo 3's application */
 	/* observations */
 	struct fn_pdu log[FN_MAX_LOG];
 	unsigned int n_log;
