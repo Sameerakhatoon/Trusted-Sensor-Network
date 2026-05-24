@@ -47,6 +47,11 @@ TSNSIGN = REPO3 / "third_party/secure-bootloader/tools/tsnsign"
 PY = os.path.expanduser("~/embedded/.venv/bin/python")
 LOGDIR = pathlib.Path(os.environ.get("GW_TEST_LOGS", os.path.expanduser("~/bsp-build/test-logs"))) / "system"
 GUEST_DIR = "/data/m13"
+# Host seconds the gateway waits for the node's confirmation. The image's
+# 150 s is repo 2's 120 s trial deadline plus 30 s of real time; an emulated
+# node behind an emulated bootloader runs well below real time on a loaded
+# host, so the test gateway waits longer.
+CONFIRM_TIMEOUT_S = int(os.environ.get("GW_SYSTEM_CONFIRM_TIMEOUT", "1200"))
 
 
 def _missing():
@@ -107,7 +112,15 @@ def make_test_images(work):
 def prepare_sd(work):
     sd = gwqemu.copy_sd(IMAGES, work / "sdcard.img")
     keys = "/etc/gatewayd/node-keys"
-    cmds = [f"rm {keys}/root0.pub", f"rm {keys}/TEST-KEY-ONLY"]
+    conf = "/etc/gatewayd/gatewayd.conf"
+    text = gwqemu.read_file(sd, 2, conf).decode()
+    lines = [f"confirm_timeout_s = {CONFIRM_TIMEOUT_S}" if l.startswith("confirm_timeout_s") else l
+             for l in text.splitlines()]
+    text = "\n".join(lines) + "\n"
+    assert f"confirm_timeout_s = {CONFIRM_TIMEOUT_S}" in text
+    (work / "gatewayd.conf").write_text(text)
+    cmds = [f"rm {keys}/root0.pub", f"rm {keys}/TEST-KEY-ONLY", f"rm {conf}",
+            f"write {work}/gatewayd.conf {conf}"]
     cmds += [f"write {work}/root{i}.pub {keys}/root{i}.pub" for i in range(3)]
     for part in (2, 3):                      # both slots, whichever boots
         gwqemu.debugfs(sd, part, cmds)

@@ -29,7 +29,19 @@ UPDATE_TIMEOUT = int(os.environ.get("GW_SYSTEM_UPDATE_TIMEOUT", "3600"))
 VCAN = os.environ.get("GW_SYSTEM_VCAN", "vcan0")
 
 
-def uds_read(vcan, node, dids, timeout=10.0):
+def uds_read(vcan, node, dids, timeout=30.0, attempts=5):
+    """uds_read_once with retries: the emulated node may be busy rebooting
+    or lag host time right after an update."""
+    for i in range(attempts):
+        try:
+            return uds_read_once(vcan, node, dids, timeout)
+        except Exception:
+            if i == attempts - 1:
+                raise
+            time.sleep(20)
+
+
+def uds_read_once(vcan, node, dids, timeout):
     """Read DIDs from a node over kernel ISO-TP on the host, as an observer
     independent of the gateway (whose ISO-TP socket exists only during an
     update). Returns {did: bytes}."""
@@ -50,7 +62,7 @@ def uds_read(vcan, node, dids, timeout=10.0):
     conn = IsoTPSocketConnection(vcan, addr)
     conn.tpsock.set_opts(txpad=0xCC)
     cfg = dict(udsoncan.configs.default_client_config)
-    cfg["p2_timeout"] = 5.0          # emulated nodes lag host time on a loaded machine
+    cfg["p2_timeout"] = 10.0         # emulated nodes lag host time on a loaded machine
     cfg["p2_star_timeout"] = 5.0     # contract P2* = 5,000 ms
     cfg["request_timeout"] = timeout
     cfg["use_server_timing"] = False
