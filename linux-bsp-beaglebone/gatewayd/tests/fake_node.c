@@ -36,6 +36,9 @@ void fake_node_init(struct fake_node *fn, uint64_t (*now)(void))
 	fn->max_block_len = 0x0802;
 	fn->drop_block = -1;
 	fn->polls_until_confirm = 2;
+	fn->slot_state[0] = 0xA5;       /* slot A confirmed, B and golden empty */
+	fn->slot_state[1] = 0xFF;
+	fn->slot_state[2] = 0xFF;
 	memset(fn->flash, 0xFF, sizeof(fn->flash));
 }
 
@@ -73,6 +76,9 @@ static void fd00(struct fake_node *fn, uint8_t *r)
 	r[3] = fn->mode;
 	r[4] = fn->running_slot;
 	r[5] = fn->running_slot;
+	r[6] = fn->slot_state[0];
+	r[7] = fn->slot_state[1];
+	r[8] = fn->slot_state[2];
 	put_be32(&r[11], fn->version[0]);
 	put_be32(&r[15], fn->version[1]);
 	put_be32(&r[19], fn->version[2]);
@@ -115,9 +121,15 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 			if (fn->reset_seen && fn->polls_until_confirm == 0) {
 				if (fn->roll_back) {
 					fn->running_slot = fn->target ^ 1u;
+					fn->slot_state[fn->target] = 0x00;   /* BAD */
 					fn->flags &= (uint8_t)~0x20u;   /* trial over */
 				} else {
-					fn->flags &= (uint8_t)~0x20u;   /* confirmed */
+					/* bs_confirm_current: the slot is CONFIRMED at
+					 * once; repo 3 keeps the trial flag of this boot
+					 * until the next reset (M13e) */
+					fn->slot_state[fn->target] = 0xA5;
+					if (fn->trial_flag_clears)
+						fn->flags &= (uint8_t)~0x20u;
 				}
 			}
 			fd00(fn, r);
@@ -194,6 +206,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		fn->running_slot = fn->target;
 		fn->mode = 0;
 		fn->flags |= 0x20u;   /* trial */
+		fn->slot_state[fn->target] = 0x3C;   /* TRIAL */
 		fn->version[fn->target] = 0x01030000u;
 		break;
 	default:

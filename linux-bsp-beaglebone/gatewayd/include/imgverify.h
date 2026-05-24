@@ -53,6 +53,9 @@ struct node_boot_state {
 };
 #define NODE_FLAG_PRODUCTION 0x02u
 #define NODE_FLAG_TRIAL 0x20u
+/* FD00 slot states (repo 2 uds-contract.md section 4) */
+#define NODE_SLOT_TRIAL 0x3Cu
+#define NODE_SLOT_CONFIRMED 0xA5u
 
 int node_boot_state_parse(const uint8_t *data, size_t len, struct node_boot_state *out);
 

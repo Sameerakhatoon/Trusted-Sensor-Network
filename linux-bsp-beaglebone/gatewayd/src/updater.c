@@ -202,7 +202,12 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 	}
 	if (s.running_slot == u->target_slot && s.mode == 0) {
 		u->seen_new_slot = true;
-		if ((s.flags & NODE_FLAG_TRIAL) == 0 &&
+		/* Confirmed: the slot's state is CONFIRMED. The trial flag (byte 27
+		 * bit 5) describes how this boot started and stays set until the
+		 * next reset on repo 3's node (M13e), so it alone is not enough;
+		 * a clear flag is still accepted for a node that clears it. */
+		if ((s.slot_state[u->target_slot] == NODE_SLOT_CONFIRMED ||
+		     (s.flags & NODE_FLAG_TRIAL) == 0) &&
 		    s.version[u->target_slot] == u->sum.version) {
 			snprintf(u->why, sizeof(u->why), "slot %c confirmed",
 				 u->target_slot == TSN_SLOT_A ? 'A' : 'B');

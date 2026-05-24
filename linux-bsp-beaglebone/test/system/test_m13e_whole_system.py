@@ -89,6 +89,12 @@ def test_m13e_01_telemetry_from_the_nodes(system):
     rows2 = samples(system)
     assert rows2 > rows > 0, (rows, rows2)
     system.gw.ok("journalctl -o verbose -t gatewayd --no-pager | grep -q SUBSYS=telemetry")
+    # the application mirrors 0xFD10 (00-index.md; repo 3): 0x00
+    # means application. Before that fix it answered NRC 0x31, which the
+    # gateway still tolerates with an FD10_MISSING warning; this keeps the
+    # gap from coming back.
+    for n in system.node_numbers:
+        assert uds_read(VCAN, n, [0xFD10])[0xFD10] == b"\x00", n
 
 
 def test_m13e_02_tampered_image_refused_by_the_gateway(system):
