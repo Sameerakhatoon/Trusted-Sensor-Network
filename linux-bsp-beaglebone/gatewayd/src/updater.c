@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "updater.h"
+#include "gwlog.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -371,6 +372,11 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		 * not implement it (docs/uds-tester.md difference 8, found by
 		 * M13e): it answers NRC 0x31. Only an application server lacks
 		 * 0xFD10, and the mode is also byte 0 of 0xFD00, read next. */
+		if (u->last_nrc == 0x31 &&
+		    (u->state == UPD_READ_MODE || u->state == UPD_READ_MODE2))
+			gwlog(GWLOG_WARNING, u->node, "uds", "FD10_MISSING",
+			      "node %u answered 22 FD10 with NRC 0x31; mode taken from 0xFD00 "
+			      "(the contract requires 0xFD10)", u->node);
 		if (u->last_nrc == 0x31 && u->state == UPD_READ_MODE) {
 			go(u, UPD_READ_STATE);
 			return;
