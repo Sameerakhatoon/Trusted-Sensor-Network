@@ -49,6 +49,15 @@ sent physically to the node under update.
 | COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and NODE_STATUS shows `trial_boot` and `confirmed`; then back to CONFIRM |
 | ABORT_RESET | `11 01` | any | every abort ends here, then FAILED (GW-UDS-08) |
 
+Session lost: NRC 0x7F (serviceNotSupportedInActiveSession) in ERASE,
+DOWNLOAD_REQ, TRANSFER, TRANSFER_EXIT or CHECK means the node reset and is
+back in its default session (or is repo 2's recovery server, where 31, 34,
+36 and 37 need `10 02` first). A transfer has no resume in repo 2's protocol
+version 1, so the tester logs `SESSION_LOST`, goes back to SESSION (`10 02`)
+and starts again at the erase, at most `UPD_MAX_RESTARTS` (2) times, then
+aborts (repo 2's uds-contract.md step 7; `test_session_lost_restarts_at_erase`,
+`test_session_lost_too_often_fails`).
+
 The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
 2's 120 s trial deadline plus 30 s, in host time. The M13e test raises it on
 its SD copy, because an emulated node behind an emulated bootloader runs

@@ -195,6 +195,33 @@ static void test_p2_floor(void)
 	uds_set_p2_floor(0);
 }
 
+/* M13e: the node resets mid-download; the retried block meets NRC 0x7F, and
+ * the tester sends 10 02 and starts over at the erase */
+static void test_session_lost_restarts_at_erase(void)
+{
+	FN.session_lost_at_block = 1;   /* the second block: the test images are small */
+	start_both();
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_INT(1, U.restarts);
+	TEST_ASSERT_EQUAL_UINT(2, FN.erases);
+	TEST_ASSERT_EQUAL_UINT32(U.sum.image_len, FN.written);
+	TEST_ASSERT_EQUAL_MEMORY(img_b, FN.flash, U.sum.image_len);
+}
+
+/* a node that keeps losing the session: give up after UPD_MAX_RESTARTS */
+static void test_session_lost_too_often_fails(void)
+{
+	FN.nrc_on_sid = 0x36;
+	FN.nrc_value = 0x7F;
+	FN.nrc_times = -1;
+	start_both();
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_INT(UPD_MAX_RESTARTS, U.restarts);
+	TEST_ASSERT_EQUAL_UINT(UPD_MAX_RESTARTS + 1u, FN.erases);
+}
+
 /* a node that commits by itself needs no second reset */
 static void test_self_committing_node(void)
 {
@@ -447,6 +474,8 @@ int main(void)
 	RUN_TEST(test_application_without_fd10);
 	RUN_TEST(test_commit_reset_after_confirm_request);
 	RUN_TEST(test_self_committing_node);
+	RUN_TEST(test_session_lost_restarts_at_erase);
+	RUN_TEST(test_session_lost_too_often_fails);
 	RUN_TEST(test_p2_floor);
 	RUN_TEST(test_no_confirm_request_no_success);
 	RUN_TEST(test_response_pending_extends);

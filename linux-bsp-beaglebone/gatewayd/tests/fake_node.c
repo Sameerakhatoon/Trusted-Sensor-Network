@@ -35,6 +35,7 @@ void fake_node_init(struct fake_node *fn, uint64_t (*now)(void))
 	fn->app_floor = 5;
 	fn->max_block_len = 0x0802;
 	fn->drop_block = -1;
+	fn->session_lost_at_block = -1;
 	fn->polls_until_confirm = 2;
 	fn->slot_state[0] = 0xA5;       /* slot A confirmed, B and golden empty */
 	fn->slot_state[1] = 0xFF;
@@ -107,6 +108,11 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		reply(fn, r, 3);
 		return;
 	}
+	if (fn->session_lost && (q[0] == 0x31 || q[0] == 0x34 || q[0] == 0x36 || q[0] == 0x37)) {
+		r[0] = 0x7F; r[1] = q[0]; r[2] = 0x7F;   /* not in this (default) session */
+		reply(fn, r, 3);
+		return;
+	}
 	switch (q[0]) {
 	case 0x22:
 		if (n == 3 && q[1] == 0xFD && q[2] == 0x10 && fn->no_fd10) {
@@ -144,6 +150,8 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		}
 		break;
 	case 0x10:
+		if (q[1] == 0x02)
+			fn->session_lost = false;
 		if (fn->switch_to_bootloader && q[1] == 0x02)
 			fn->mode = 2;
 		r[0] = 0x50; r[1] = q[1]; r[2] = 0x00; r[3] = 0x32; r[4] = 0x01; r[5] = 0xF4;
@@ -152,6 +160,10 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 	case 0x31:
 		if (q[2] == 0xFF && q[3] == 0x00) {
 			uint64_t t = fn->now();
+
+			fn->erases++;
+			fn->written = 0;     /* the slot is erased: programming starts over */
+			fn->n_bsc = 0;
 
 			for (int i = 0; i < fn->erase_78_count; i++) {
 				r[0] = 0x7F; r[1] = 0x31; r[2] = 0x78;
@@ -172,6 +184,12 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		reply(fn, r, 4);
 		break;
 	case 0x36:
+		if (fn->session_lost_at_block >= 0 &&
+		    fn->n_bsc == (unsigned int)fn->session_lost_at_block) {
+			fn->session_lost_at_block = -1;   /* once */
+			fn->session_lost = true;          /* the node reset: no reply */
+			return;
+		}
 		if (fn->n_bsc < sizeof(fn->bsc_seen))
 			fn->bsc_seen[fn->n_bsc++] = q[1];
 		if (fn->drop_block >= 0 && (unsigned int)fn->drop_block + 1u == fn->n_bsc) {

@@ -51,6 +51,9 @@ struct fake_node {
 	bool roll_back;               /* trial fails: node returns to the old slot */
 	bool no_fd10;                 /* NRC 0x31 for 0xFD10, as repo 3's application */
 	bool self_commit;             /* commits at confirm, no second reset needed */
+	int session_lost_at_block;    /* after this many 0x36, act reset: 7F xx 7F until 10 02 */
+	bool session_lost;
+	unsigned int erases;
 	/* observations */
 	struct fn_pdu log[FN_MAX_LOG];
 	unsigned int n_log;

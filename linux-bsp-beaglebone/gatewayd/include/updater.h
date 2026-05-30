@@ -60,6 +60,7 @@ enum upd_result {
 };
 
 #define UPD_MAX_RETRIES 3     /* GW-UDS-06, spec 6.10 failure modes */
+#define UPD_MAX_RESTARTS 2    /* session lost mid-download: 10 02, erase again */
 #define UPD_BUSY_RETRY_MS 100 /* NRC 0x21 */
 #define UPD_BUSY_RETRIES 20
 #define UPD_CONFIRM_POLL_MS 2000
@@ -101,6 +102,7 @@ struct updater {
 	uint32_t confirm_timeout_s;
 	bool seen_new_slot;
 	bool commit_sent;
+	int restarts;
 	/* Whether the node's NODE_STATUS says the running trial image asked to
 	 * be confirmed (trial_boot and confirmed, CAN contract). Repo 2's
 	 * bs_confirm_current() only records the request: the bootloader makes
