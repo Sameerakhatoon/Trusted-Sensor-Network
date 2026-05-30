@@ -124,7 +124,10 @@ def test_m13e_03_signed_update_of_node_1(system):
 
 def test_m13e_04_rogue_signature_refused_by_the_node(system):
     r = system.update(1, "rogue_slotA.tsn", "node_slotB.tsn", UPDATE_TIMEOUT)
-    assert r["state"] in ("FAILED", "REJECTED") and r["result"] != "success", r
+    # downloaded in full and refused by the node's own check, not earlier
+    # (round 7 "passed" on an erase refused for another reason)
+    assert r["state"] == "FAILED" and "0xFF01" in r.get("why", ""), r
+    assert r["blocks_sent"] == r["blocks_total"] > 0, r
     st = system.wait_node(1, lambda x: not x["updating"], timeout=600)
     assert st["slot"] == "B", st
     fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
