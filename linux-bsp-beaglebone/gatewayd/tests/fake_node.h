@@ -34,6 +34,8 @@ struct fake_node {
 	uint16_t serial_floor;
 	uint8_t flags;
 	uint8_t slot_state[3];        /* FD00 bytes 3 to 5 (0xA5 confirmed) */
+	uint8_t active_slot;          /* FD00 byte 1: the store's active slot */
+	bool confirm_req;             /* NODE_STATUS confirmed in the trial boot */
 	/* behaviour knobs */
 	uint16_t max_block_len;       /* in the 0x74 reply (incl. SID and bsc) */
 	int erase_78_count;           /* 7F 31 78 before the erase reply */
@@ -48,7 +50,7 @@ struct fake_node {
 	int polls_until_confirm;      /* FD00 polls after reset before confirming */
 	bool roll_back;               /* trial fails: node returns to the old slot */
 	bool no_fd10;                 /* NRC 0x31 for 0xFD10, as repo 3's application */
-	bool trial_flag_clears;       /* old model: confirm clears the trial flag */
+	bool self_commit;             /* commits at confirm, no second reset needed */
 	/* observations */
 	struct fn_pdu log[FN_MAX_LOG];
 	unsigned int n_log;
@@ -58,6 +60,7 @@ struct fake_node {
 	unsigned int n_bsc;
 	unsigned int tester_present;
 	bool reset_seen;
+	unsigned int commit_resets;
 	uint8_t target;
 	/* responses waiting for their time */
 	struct fn_pdu q[FN_MAX_Q];

@@ -102,6 +102,13 @@ void tearDown(void)
 	free(img_bad);
 }
 
+static bool fn_confirm_requested(void *ctx, uint8_t node)
+{
+	(void)ctx;
+	(void)node;
+	return FN.confirm_req;
+}
+
 static void start_both(void)
 {
 	const uint8_t *imgs[2] = { img_a, img_b };
@@ -109,6 +116,7 @@ static void start_both(void)
 
 	TEST_ASSERT_EQUAL_INT(0, updater_start(&U, 1, &L, &P, &KS, imgs, lens, 2, 150, on_done,
 					       NULL));
+	U.confirm_requested = fn_confirm_requested;
 }
 
 /* T-HOST-11: the happy path, request by request */
@@ -134,7 +142,7 @@ static void test_happy_path(void)
 	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x08, 0x00, 0x00 }), &FN.log[5].d[3], 4);
 	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x37));
 	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x31));   /* erase, check */
-	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x11));   /* into trial, commit */
 	/* repo 3's application form: erase without address and size */
 	TEST_ASSERT_EQUAL_size_t(4, FN.log[4].n);
 }
@@ -154,13 +162,40 @@ static void test_bootloader_server_erase_form(void)
 						    0x00 }), &FN.log[4].d[5], 8);
 }
 
-/* M13e: a node that clears the trial flag on confirm is also accepted */
-static void test_confirm_by_cleared_trial_flag(void)
+/* M13e: repo 2's confirm is a request; the tester resets once more and the
+ * bootloader commits (CONFIRMED and active, contract section 5 step 13) */
+static void test_commit_reset_after_confirm_request(void)
 {
-	FN.trial_flag_clears = true;
 	start_both();
 	run_until_done(200ull * 1000000000ull);
 	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(1, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_EQUAL_HEX8(0xA5, FN.slot_state[1]);
+	TEST_ASSERT_EQUAL_UINT8(1, FN.active_slot);
+}
+
+/* a node that commits by itself needs no second reset */
+static void test_self_committing_node(void)
+{
+	FN.self_commit = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
+}
+
+/* without the confirm request the slot is never committed: no success */
+static void test_no_confirm_request_no_success(void)
+{
+	U.confirm_requested = NULL;
+	FN.polls_until_confirm = 1000000;
+	start_both();
+	U.confirm_requested = NULL;
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
 }
 
 /* M13e: repo 3's application answers NRC 0x31 to 0xFD10; the mode comes
@@ -390,7 +425,9 @@ int main(void)
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);
-	RUN_TEST(test_confirm_by_cleared_trial_flag);
+	RUN_TEST(test_commit_reset_after_confirm_request);
+	RUN_TEST(test_self_committing_node);
+	RUN_TEST(test_no_confirm_request_no_success);
 	RUN_TEST(test_response_pending_extends);
 	RUN_TEST(test_pending_gap_over_p2star_times_out);
 	RUN_TEST(test_silent_node_retries_then_resets);

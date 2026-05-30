@@ -74,7 +74,7 @@ static void fd00(struct fake_node *fn, uint8_t *r)
 	r[1] = 0xFD;
 	r[2] = 0x00;
 	r[3] = fn->mode;
-	r[4] = fn->running_slot;
+	r[4] = fn->active_slot;
 	r[5] = fn->running_slot;
 	r[6] = fn->slot_state[0];
 	r[7] = fn->slot_state[1];
@@ -124,12 +124,16 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 					fn->slot_state[fn->target] = 0x00;   /* BAD */
 					fn->flags &= (uint8_t)~0x20u;   /* trial over */
 				} else {
-					/* bs_confirm_current: the slot is CONFIRMED at
-					 * once; repo 3 keeps the trial flag of this boot
-					 * until the next reset (M13e) */
-					fn->slot_state[fn->target] = 0xA5;
-					if (fn->trial_flag_clears)
+					/* repo 2's bs_confirm_current() records a
+					 * request; the bootloader commits at the next
+					 * boot (FD00 shows TRIAL until then) */
+					if (fn->self_commit) {
+						fn->slot_state[fn->target] = 0xA5;
+						fn->active_slot = fn->target;
 						fn->flags &= (uint8_t)~0x20u;
+					} else {
+						fn->confirm_req = true;
+					}
 				}
 			}
 			fd00(fn, r);
@@ -201,6 +205,15 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 	case 0x11:
 		r[0] = 0x51; r[1] = q[1];
 		reply(fn, r, 2);
+		if (fn->reset_seen && fn->confirm_req) {
+			/* the bootloader commits the requested confirmation */
+			fn->commit_resets++;
+			fn->confirm_req = false;
+			fn->slot_state[fn->target] = 0xA5;
+			fn->active_slot = fn->target;
+			fn->flags &= (uint8_t)~0x20u;
+			break;
+		}
 		fn->reset_seen = true;
 		fn->target = fn->running_slot ^ 1u;
 		fn->running_slot = fn->target;

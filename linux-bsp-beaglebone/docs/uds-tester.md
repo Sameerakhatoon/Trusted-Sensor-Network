@@ -46,6 +46,7 @@ sent physically to the node under update.
 | CHECK | `31 01 FF 01` | `71 01 FF 01 <status>` | status 0x00 is pass; anything else aborts |
 | RESET | `11 01` | `51 01` | a timeout here counts as success: the node may reset before replying |
 | CONFIRM | `22 FD 00` every 2 s | `62 FD 00 <32 bytes>` | until success, rolled back, or the confirm window ends |
+| COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and NODE_STATUS shows `trial_boot` and `confirmed`; then back to CONFIRM |
 | ABORT_RESET | `11 01` | any | every abort ends here, then FAILED (GW-UDS-08) |
 
 The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
@@ -53,11 +54,17 @@ The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
 its SD copy, because an emulated node behind an emulated bootloader runs
 below real time.
 
+Why COMMIT exists (found by M13e): repo 2's
+`bs_confirm_current()` only records a confirm request; the bootloader makes
+the slot CONFIRMED and active at the next boot. 0xFD00 shows TRIAL until
+then, and the request itself is visible only in NODE_STATUS (`confirmed` in
+the trial boot). Repo 2's step 13 polls for CONFIRMED and active = new slot
+but names no reset in between; repo 3's T-RENODE-03 sends a second `11 01`,
+and so does the gateway. Reported to the coordinator as a contract gap.
+
 Results stored in the `updates` table: `success` (the node runs the target
-slot in application mode, the slot's state in 0xFD00 is CONFIRMED `0xA5` or
-the trial flag is clear, and the slot's version equals the image's; repo 3's
-node keeps the trial flag of the trial boot set until its next reset, so the
-slot state is what changes at confirmation, found by M13e), `rolled_back` (the
+slot in application mode, and 0xFD00 shows the slot CONFIRMED `0xA5`, active,
+with the image's version: repo 2's step 13), `rolled_back` (the
 node was seen on the new slot and is back on the old one, or never left the
 old one in the window), `failed`, `rejected`, or `interrupted` (a gateway
 restart found the row still running; the node is reset at start).

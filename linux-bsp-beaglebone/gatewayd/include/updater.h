@@ -48,6 +48,7 @@ enum upd_state {
 	UPD_ABORT_RESET,
 	UPD_FAILED,
 	UPD_REJECTED,
+	UPD_COMMIT, /* 11 01 after the trial image asked to be confirmed */
 };
 
 enum upd_result {
@@ -99,6 +100,16 @@ struct updater {
 	uint64_t confirm_deadline_ns;
 	uint32_t confirm_timeout_s;
 	bool seen_new_slot;
+	bool commit_sent;
+	/* Whether the node's NODE_STATUS says the running trial image asked to
+	 * be confirmed (trial_boot and confirmed, CAN contract). Repo 2's
+	 * bs_confirm_current() only records the request: the bootloader makes
+	 * the slot CONFIRMED and active at the next boot, so the tester resets
+	 * the node once more to commit it (repo 3's T-RENODE-03 does the same;
+	 * found by M13e). Set by the owner after updater_start(); NULL means
+	 * the node commits by itself. */
+	bool (*confirm_requested)(void *ctx, uint8_t node);
+	void *confirm_ctx;
 	uint64_t started_ns;
 	uint64_t finished_ns;
 

@@ -159,6 +159,7 @@ static void step(struct updater *u)
 		(void)send(u, req, 4);
 		break;
 	case UPD_RESET:
+	case UPD_COMMIT:
 		req[0] = 0x11;
 		req[1] = 0x01;
 		(void)send(u, req, 2);
@@ -202,16 +203,25 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 	}
 	if (s.running_slot == u->target_slot && s.mode == 0) {
 		u->seen_new_slot = true;
-		/* Confirmed: the slot's state is CONFIRMED. The trial flag (byte 27
-		 * bit 5) describes how this boot started and stays set until the
-		 * next reset on repo 3's node (M13e), so it alone is not enough;
-		 * a clear flag is still accepted for a node that clears it. */
-		if ((s.slot_state[u->target_slot] == NODE_SLOT_CONFIRMED ||
-		     (s.flags & NODE_FLAG_TRIAL) == 0) &&
+		/* Success as repo 2's uds-contract.md section 5 step 13 states it:
+		 * the slot is CONFIRMED and active, with the image's version. */
+		if (s.slot_state[u->target_slot] == NODE_SLOT_CONFIRMED &&
+		    s.active_slot == u->target_slot &&
 		    s.version[u->target_slot] == u->sum.version) {
 			snprintf(u->why, sizeof(u->why), "slot %c confirmed",
 				 u->target_slot == TSN_SLOT_A ? 'A' : 'B');
 			finish(u, UPD_DONE, UPD_RES_SUCCESS); /* GW-UDS-10 */
+			return;
+		}
+		/* Still the trial boot: once the image has asked to be confirmed,
+		 * reset the node so the bootloader commits the slot. */
+		if (s.slot_state[u->target_slot] == NODE_SLOT_TRIAL && !u->commit_sent &&
+		    u->confirm_requested && u->confirm_requested(u->confirm_ctx, u->node)) {
+			u->commit_sent = true;
+			gwlog(GWLOG_NOTICE, u->node, "uds", "UPDATE_COMMIT",
+			      "node %u trial image asked to be confirmed; reset to commit slot %c",
+			      u->node, u->target_slot == TSN_SLOT_A ? 'A' : 'B');
+			go(u, UPD_COMMIT);
 			return;
 		}
 	} else if (u->seen_new_slot && s.running_slot == u->before.running_slot &&
@@ -352,6 +362,10 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 		later(u, UPD_CONFIRM_POLL_MS);
 		break;
 	case UPD_CONFIRM: handle_confirm(u, r, n); break;
+	case UPD_COMMIT:
+		u->state = UPD_CONFIRM; /* the deadline keeps running */
+		later(u, UPD_CONFIRM_POLL_MS);
+		break;
 	case UPD_ABORT_RESET: finish(u, UPD_FAILED, UPD_RES_FAILED); break;
 	default: break;
 	}
@@ -365,7 +379,8 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		finish(u, UPD_FAILED, UPD_RES_FAILED); /* whatever the reset said */
 		return;
 	}
-	if (u->state == UPD_CONFIRM && st != UDS_OK) {
+	if ((u->state == UPD_CONFIRM || u->state == UPD_COMMIT) && st != UDS_OK) {
+		u->state = UPD_CONFIRM; /* a reset may cut its own reply */
 		confirm_poll(u); /* the node is rebooting: keep asking */
 		return;
 	}
@@ -485,7 +500,7 @@ const char *upd_state_name(enum upd_state s)
 		"IDLE",		 "VERIFY_LOCAL", "READ_MODE", "READ_STATE",   "VERIFY_NODE",
 		"SESSION",	 "READ_MODE2",	 "ERASE",     "DOWNLOAD_REQ", "TRANSFER",
 		"TRANSFER_EXIT", "CHECK",	 "RESET",     "CONFIRM",      "DONE",
-		"ABORT_RESET",	 "FAILED",	 "REJECTED",
+		"ABORT_RESET",	 "FAILED",	 "REJECTED",  "COMMIT",
 	};
 
 	return (unsigned int)s < sizeof(n) / sizeof(n[0]) ? n[s] : "?";
