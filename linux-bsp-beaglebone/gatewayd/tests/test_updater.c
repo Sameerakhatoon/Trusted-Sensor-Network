@@ -175,6 +175,26 @@ static void test_commit_reset_after_confirm_request(void)
 	TEST_ASSERT_EQUAL_UINT8(1, FN.active_slot);
 }
 
+/* uds_p2_min_ms: a floor under the node's announced P2 (emulated nodes) */
+static void test_p2_floor(void)
+{
+	struct uds_client c;
+	static const uint8_t r50[] = { 0x50, 0x02, 0x00, 0x32, 0x01, 0xF4 };
+
+	uds_set_p2_floor(0);
+	uds_init(&c, &P, &L);
+	uds_apply_session_timing(&c, r50, sizeof(r50));
+	TEST_ASSERT_EQUAL_UINT32(50, c.p2_ms);
+	TEST_ASSERT_EQUAL_UINT32(5000, c.p2star_ms);
+	uds_set_p2_floor(2000);
+	uds_init(&c, &P, &L);
+	TEST_ASSERT_EQUAL_UINT32(2000, c.p2_ms);
+	uds_apply_session_timing(&c, r50, sizeof(r50));
+	TEST_ASSERT_EQUAL_UINT32(2000, c.p2_ms);
+	TEST_ASSERT_EQUAL_UINT32(5000, c.p2star_ms);
+	uds_set_p2_floor(0);
+}
+
 /* a node that commits by itself needs no second reset */
 static void test_self_committing_node(void)
 {
@@ -427,6 +447,7 @@ int main(void)
 	RUN_TEST(test_application_without_fd10);
 	RUN_TEST(test_commit_reset_after_confirm_request);
 	RUN_TEST(test_self_committing_node);
+	RUN_TEST(test_p2_floor);
 	RUN_TEST(test_no_confirm_request_no_success);
 	RUN_TEST(test_response_pending_extends);
 	RUN_TEST(test_pending_gap_over_p2star_times_out);

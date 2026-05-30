@@ -55,6 +55,21 @@ static void tester_present(void *ctx)
 		c->st.tester_present++;
 }
 
+static uint32_t p2_floor_ms;
+
+void uds_set_p2_floor(uint32_t ms)
+{
+	p2_floor_ms = ms;
+}
+
+static void apply_floor(struct uds_client *c)
+{
+	if (c->p2_ms < p2_floor_ms)
+		c->p2_ms = p2_floor_ms;
+	if (c->p2star_ms < p2_floor_ms)
+		c->p2star_ms = p2_floor_ms;
+}
+
 void uds_init(struct uds_client *c, struct isotp_port *port, struct loop *loop)
 {
 	memset(c, 0, sizeof(*c));
@@ -63,6 +78,7 @@ void uds_init(struct uds_client *c, struct isotp_port *port, struct loop *loop)
 	c->p2_ms = can_uds.p2_ms;
 	c->p2star_ms = can_uds.p2star_ms;
 	c->pending_limit_ms = UDS_PENDING_LIMIT_MS;
+	apply_floor(c);
 }
 
 void uds_stop(struct uds_client *c)
@@ -160,6 +176,7 @@ void uds_apply_session_timing(struct uds_client *c, const uint8_t *resp, size_t 
 		c->p2_ms = can_uds.p2_ms; /* absent: contract defaults */
 		c->p2star_ms = can_uds.p2star_ms;
 	}
+	apply_floor(c);
 }
 
 static void handle_pdu(struct uds_client *c, const uint8_t *r, size_t n)

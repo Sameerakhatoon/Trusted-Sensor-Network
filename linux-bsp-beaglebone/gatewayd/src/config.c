@@ -112,6 +112,7 @@ static int set(struct gw_config *c, const char *key, const char *val)
 	NUM("node_flash_kb", c->node_flash_kb, 0xFFFFu);
 	BOOL("production_keys", c->production_keys);
 	NUM("confirm_timeout_s", c->confirm_timeout_s, 3600u);
+	NUM("uds_p2_min_ms", c->uds_p2_min_ms, 60000u);
 	BOOL("send_heartbeat", c->send_heartbeat);
 	BOOL("mqtt", c->uplink.enabled);
 	STR("mqtt_host", c->uplink.host);

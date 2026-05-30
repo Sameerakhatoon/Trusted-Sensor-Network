@@ -52,6 +52,7 @@ GUEST_DIR = "/data/m13"
 # node behind an emulated bootloader runs well below real time on a loaded
 # host, so the test gateway waits longer.
 CONFIRM_TIMEOUT_S = int(os.environ.get("GW_SYSTEM_CONFIRM_TIMEOUT", "1200"))
+P2_MIN_MS = int(os.environ.get("GW_SYSTEM_P2_MIN_MS", "2000"))
 
 
 def _missing():
@@ -116,6 +117,9 @@ def prepare_sd(work):
     text = gwqemu.read_file(sd, 2, conf).decode()
     lines = [f"confirm_timeout_s = {CONFIRM_TIMEOUT_S}" if l.startswith("confirm_timeout_s") else l
              for l in text.splitlines()]
+    # P2 floor: the node announces 50 ms, which an emulated node on a loaded
+    # host misses part-way through a download (round 8, block 30 of 35)
+    lines.append(f"uds_p2_min_ms = {P2_MIN_MS}")
     text = "\n".join(lines) + "\n"
     assert f"confirm_timeout_s = {CONFIRM_TIMEOUT_S}" in text
     (work / "gatewayd.conf").write_text(text)

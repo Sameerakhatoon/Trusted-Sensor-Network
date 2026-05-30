@@ -32,9 +32,12 @@ VCAN = os.environ.get("GW_SYSTEM_VCAN", "vcan0")
 def uds_read(vcan, node, dids, timeout=30.0, attempts=5):
     """uds_read_once with retries: the emulated node may be busy rebooting
     or lag host time right after an update."""
+    import udsoncan.exceptions as ue
     for i in range(attempts):
         try:
             return uds_read_once(vcan, node, dids, timeout)
+        except ue.NegativeResponseException:
+            raise                      # an answer, not a lost frame
         except Exception:
             if i == attempts - 1:
                 raise
@@ -111,7 +114,16 @@ def test_m13e_03_signed_update_of_node_1(system):
     assert r["state"] == "DONE" and r["result"] == "success", r
     after = system.wait_node(1, lambda x: x["slot"] == "B" and not x["updating"], timeout=600)
     assert after["bad_crc"] == 0, after
-    d = uds_read(VCAN, 1, [0xFD00] + list(range(0xFD20, 0xFD27)))
+    import udsoncan.exceptions as ue
+    d, refused = {}, {}
+    for did in [0xFD00] + list(range(0xFD20, 0xFD27)):
+        try:
+            d.update(uds_read(VCAN, 1, [did]))
+        except ue.NegativeResponseException as e:
+            refused[hex(did)] = str(e.response.code_name)
+    # every one is defined in repo 3's uds-application.md (NRC 0x31 is for
+    # unknown DIDs only)
+    assert not refused, refused
     fd00 = d[0xFD00]
     # repo 2's 32-byte boot slot state: the node runs B, B confirmed, no
     # trial flag, security floor raised to B's counter (2)

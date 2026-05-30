@@ -31,6 +31,7 @@
 #include "nodes.h"
 #include "store.h"
 #include "updater.h"
+#include "uds_client.h"
 #include "uplink.h"
 
 #ifndef GATEWAYD_VERSION
@@ -693,6 +694,7 @@ int main(int argc, char **argv)
 		gwlog(GWLOG_ERR, 0, "core", "CONFIG", "%s: error at line %d", conf, rc);
 		return 1;
 	}
+	uds_set_p2_floor(G.cfg.uds_p2_min_ms);
 	if (loop_init(&G.loop, NULL) < 0)
 		return 1;
 

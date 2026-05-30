@@ -25,6 +25,7 @@ struct gw_config {
 	uint16_t node_flash_kb;
 	bool production_keys;
 	uint32_t confirm_timeout_s;
+	uint32_t uds_p2_min_ms;
 	bool send_heartbeat;
 	struct uplink_cfg uplink;
 };
