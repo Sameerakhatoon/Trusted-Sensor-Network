@@ -110,7 +110,12 @@ struct updater {
 	 * the node once more to commit it (repo 3's T-RENODE-03 does the same;
 	 * found by M13e). Set by the owner after updater_start(); NULL means
 	 * the node commits by itself. */
-	bool (*confirm_requested)(void *ctx, uint8_t node);
+	bool (*confirm_requested)(void *ctx, uint8_t node, uint32_t since);
+	/* A mark taken when the trial reset is sent; confirm_requested() counts
+	 * only NODE_STATUS frames newer than it, so bits from before the reset
+	 * cannot be taken for the trial image's request. */
+	uint32_t (*status_mark)(void *ctx, uint8_t node);
+	uint32_t mark_at_reset;
 	void *confirm_ctx;
 	uint64_t started_ns;
 	uint64_t finished_ns;

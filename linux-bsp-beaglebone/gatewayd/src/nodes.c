@@ -122,6 +122,7 @@ void nodes_rx(struct nodes *ns, const struct gw_frame *f, uint64_t ts_ns)
 			else if (strcmp(s, "confirmed") == 0)
 				ni->confirmed = v[i] != 0.0;
 		}
+		ni->status_count++;
 		ni->last_seen_ns = ts_ns;
 		set_live(ns, node, NODE_ONLINE);
 	}

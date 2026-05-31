@@ -102,11 +102,22 @@ void tearDown(void)
 	free(img_bad);
 }
 
-static bool fn_confirm_requested(void *ctx, uint8_t node)
+static uint32_t fn_status_count;
+
+static bool fn_confirm_requested(void *ctx, uint8_t node, uint32_t since)
 {
 	(void)ctx;
 	(void)node;
-	return FN.confirm_req;
+	if (FN.confirm_req)
+		fn_status_count++;   /* a fresh NODE_STATUS with the request */
+	return FN.confirm_req && fn_status_count != since;
+}
+
+static uint32_t fn_status_mark(void *ctx, uint8_t node)
+{
+	(void)ctx;
+	(void)node;
+	return fn_status_count;
 }
 
 static void start_both(void)
@@ -117,6 +128,7 @@ static void start_both(void)
 	TEST_ASSERT_EQUAL_INT(0, updater_start(&U, 1, &L, &P, &KS, imgs, lens, 2, 150, on_done,
 					       NULL));
 	U.confirm_requested = fn_confirm_requested;
+	U.status_mark = fn_status_mark;
 }
 
 /* T-HOST-11: the happy path, request by request */
@@ -163,7 +175,7 @@ static void test_bootloader_server_erase_form(void)
 }
 
 /* M13e: repo 2's confirm is a request; the tester resets once more and the
- * bootloader commits (CONFIRMED and active, contract section 5 step 13) */
+ * bootloader commits (CONFIRMED and active, contract section 5 steps 13 to 15) */
 static void test_commit_reset_after_confirm_request(void)
 {
 	start_both();
@@ -220,6 +232,34 @@ static void test_session_lost_too_often_fails(void)
 	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
 	TEST_ASSERT_EQUAL_INT(UPD_MAX_RESTARTS, U.restarts);
 	TEST_ASSERT_EQUAL_UINT(UPD_MAX_RESTARTS + 1u, FN.erases);
+}
+
+/* NODE_STATUS bits from before the trial reset are not the trial image's
+ * request: no commit until a newer frame says so */
+static bool stale_confirm(void *ctx, uint8_t node, uint32_t since)
+{
+	(void)ctx;
+	(void)node;
+	return since != 41u;   /* the status count never moves past the mark */
+}
+
+static uint32_t stale_mark(void *ctx, uint8_t node)
+{
+	(void)ctx;
+	(void)node;
+	return 41u;
+}
+
+static void test_stale_confirm_bits_ignored(void)
+{
+	FN.polls_until_confirm = 1000000;   /* the node never asks */
+	start_both();
+	U.confirm_requested = stale_confirm;
+	U.status_mark = stale_mark;
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(0, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
 }
 
 /* a node that commits by itself needs no second reset */
@@ -474,6 +514,7 @@ int main(void)
 	RUN_TEST(test_application_without_fd10);
 	RUN_TEST(test_commit_reset_after_confirm_request);
 	RUN_TEST(test_self_committing_node);
+	RUN_TEST(test_stale_confirm_bits_ignored);
 	RUN_TEST(test_session_lost_restarts_at_erase);
 	RUN_TEST(test_session_lost_too_often_fails);
 	RUN_TEST(test_p2_floor);

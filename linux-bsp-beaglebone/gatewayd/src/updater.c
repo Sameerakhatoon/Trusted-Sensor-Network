@@ -203,7 +203,7 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 	}
 	if (s.running_slot == u->target_slot && s.mode == 0) {
 		u->seen_new_slot = true;
-		/* Success as repo 2's uds-contract.md section 5 step 13 states it:
+		/* Success as repo 2's uds-contract.md section 5 step 15 states it:
 		 * the slot is CONFIRMED and active, with the image's version. */
 		if (s.slot_state[u->target_slot] == NODE_SLOT_CONFIRMED &&
 		    s.active_slot == u->target_slot &&
@@ -216,7 +216,8 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 		/* Still the trial boot: once the image has asked to be confirmed,
 		 * reset the node so the bootloader commits the slot. */
 		if (s.slot_state[u->target_slot] == NODE_SLOT_TRIAL && !u->commit_sent &&
-		    u->confirm_requested && u->confirm_requested(u->confirm_ctx, u->node)) {
+		    u->confirm_requested &&
+		    u->confirm_requested(u->confirm_ctx, u->node, u->mark_at_reset)) {
 			u->commit_sent = true;
 			gwlog(GWLOG_NOTICE, u->node, "uds", "UPDATE_COMMIT",
 			      "node %u trial image asked to be confirmed; reset to commit slot %c",
@@ -356,6 +357,8 @@ static void handle_ok(struct updater *u, const uint8_t *r, size_t n)
 		break;
 	case UPD_RESET:
 		uds_set_session_active(&u->uds, false);
+		if (u->status_mark)
+			u->mark_at_reset = u->status_mark(u->confirm_ctx, u->node);
 		u->state = UPD_CONFIRM;
 		u->confirm_deadline_ns =
 			u->loop->now() + (uint64_t)u->confirm_timeout_s * 1000000000ull;
@@ -413,8 +416,8 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		if (u->last_nrc == 0x31 &&
 		    (u->state == UPD_READ_MODE || u->state == UPD_READ_MODE2))
 			gwlog(GWLOG_WARNING, u->node, "uds", "FD10_MISSING",
-			      "node %u answered 22 FD10 with NRC 0x31; mode taken from 0xFD00 "
-			      "(the contract requires 0xFD10)", u->node);
+			      "node %u answered 22 FD10 with NRC 0x31; taken as an application "
+			      "server (the contract requires 0xFD10)", u->node);
 		if (u->last_nrc == 0x31 && u->state == UPD_READ_MODE) {
 			go(u, UPD_READ_STATE);
 			return;

@@ -34,6 +34,7 @@ struct node_info {
 	uint8_t active_slot;
 	bool trial_boot;
 	bool confirmed;
+	uint32_t status_count; /* NODE_STATUS frames accepted so far */
 	bool updating;	       /* set by the updater */
 	struct e2e_state *e2e; /* one per message definition */
 };

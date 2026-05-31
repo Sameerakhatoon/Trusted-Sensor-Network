@@ -67,13 +67,15 @@ Why COMMIT exists (found by M13e): repo 2's
 `bs_confirm_current()` only records a confirm request; the bootloader makes
 the slot CONFIRMED and active at the next boot. 0xFD00 shows TRIAL until
 then, and the request itself is visible only in NODE_STATUS (`confirmed` in
-the trial boot). Repo 2's step 13 polls for CONFIRMED and active = new slot
-but names no reset in between; repo 3's T-RENODE-03 sends a second `11 01`,
-and so does the gateway. Reported to the coordinator as a contract gap.
+the trial boot). Repo 2's step 13 used to poll for CONFIRMED and active =
+new slot with no reset in between; repo 3's T-RENODE-03 sent a second
+`11 01`, and so does the gateway. Reported to the coordinator as a contract
+gap; repo 2's contract now names it (its): step 13 waits for
+the confirm request, step 14 is the commit reset, step 15 is success.
 
 Results stored in the `updates` table: `success` (the node runs the target
 slot in application mode, and 0xFD00 shows the slot CONFIRMED `0xA5`, active,
-with the image's version: repo 2's step 13), `rolled_back` (the
+with the image's version: repo 2's step 15), `rolled_back` (the
 node was seen on the new slot and is back on the old one, or never left the
 old one in the window), `failed`, `rejected`, or `interrupted` (a gateway
 restart found the row still running; the node is reset at start).

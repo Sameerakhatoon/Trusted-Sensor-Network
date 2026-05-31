@@ -302,11 +302,17 @@ static int load_file(const char *path, uint8_t **buf, size_t *len)
 
 /* NODE_STATUS of the trial image: it booted as a trial and has asked to be
  * confirmed (CAN contract signals trial_boot and confirmed). */
-static bool node_confirm_requested(void *ctx, uint8_t node)
+static bool node_confirm_requested(void *ctx, uint8_t node, uint32_t since)
 {
 	(void)ctx;
-	return node >= 1 && node <= NODES_MAX && G.nodes.n[node].trial_boot &&
-	       G.nodes.n[node].confirmed;
+	return node >= 1 && node <= NODES_MAX && G.nodes.n[node].status_count != since &&
+	       G.nodes.n[node].trial_boot && G.nodes.n[node].confirmed;
+}
+
+static uint32_t node_status_mark(void *ctx, uint8_t node)
+{
+	(void)ctx;
+	return node >= 1 && node <= NODES_MAX ? G.nodes.n[node].status_count : 0;
 }
 
 static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size_t errcap)
@@ -356,6 +362,7 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 	rc = updater_start(&s->u, node, &G.loop, &s->port, &G.keys, imgs, s->len, (unsigned int)n,
 			   G.cfg.confirm_timeout_s, upd_done, s);
 	s->u.confirm_requested = node_confirm_requested;
+	s->u.status_mark = node_status_mark;
 	if (rc < 0) {
 		snprintf(err, errcap, "updater: %s", strerror(-rc));
 		upd_release(s);
