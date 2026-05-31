@@ -31,6 +31,11 @@ def run(tmp_path, running, bundle, allow=False):
     ("0.3.0-5-g1234567", "0.3.0-4-gabcdef1", False),
     ("v0.3.0", "0.3.1", True),
     ("0.3.0-dirty", "0.3.0", True),
+    # before the first tag, post-build.sh writes 0.0.0-<commits>-g<hash>; bare
+    # hashes (the old fallback) could not be ordered at all
+    ("0.0.0", "0.0.0", True),
+    ("0.0.0", "0.0.0", False),
+    ("0.0.0", "0.1.0", True),
 ])
 def test_version_order(tmp_path, running, bundle, ok):
     assert (run(tmp_path, running, bundle) == 0) is ok

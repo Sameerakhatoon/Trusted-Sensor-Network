@@ -21,7 +21,11 @@ die() { echo "post-build: $*" >&2; exit 1; }
 cfg() { grep -q "^$1=y" "$BR2_CONFIG"; }
 
 # 1. Version: /etc/os-release VERSION_ID from git describe
-version=$(git -C "$ext" describe --tags --dirty --always 2>/dev/null || echo unknown)
+# Before the first v* tag, "git describe --always" gives a bare hash, which
+# the RAUC version hook (check-version.sh, sort -V) cannot order: use
+# 0.0.0-<commits>-g<hash> instead, so versions grow along the history.
+version=$(git -C "$ext" describe --tags --match 'v[0-9]*' --dirty 2>/dev/null) ||
+	version=0.0.0-$(git -C "$ext" rev-list --count HEAD)-g$(git -C "$ext" rev-parse --short HEAD)$(git -C "$ext" diff --quiet HEAD -- 2>/dev/null || echo -dirty)
 version=${version#v}
 sed -i '/^VERSION_ID=/d; /^VERSION=/d; /^GATEWAY_BOARD=/d' "$target/usr/lib/os-release"
 {
