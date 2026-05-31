@@ -17,9 +17,9 @@ Rules the repo follows:
   which works for sleeping and non-sleeping GPIO controllers).
 - Every hardware test is written now and skipped with "pending hardware".
 
-No row below has been confirmed on the board yet. The QEMU image itself has
-not finished building, so the QEMU column describes the configuration, not
-an observed run, except where "How found" names a build result.
+No row below has been confirmed on the board yet. The QEMU image builds and
+boots (10 to 15 minutes, row 5); where "How found" names a test or a run,
+the QEMU column is observed, otherwise it describes the configuration.
 
 ## Differences
 

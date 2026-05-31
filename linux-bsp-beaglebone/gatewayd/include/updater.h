@@ -6,7 +6,11 @@
  *
  *   VERIFY_LOCAL -> READ_MODE -> READ_STATE -> VERIFY_NODE -> SESSION
  *   -> READ_MODE2 -> ERASE -> DOWNLOAD_REQ -> TRANSFER... -> TRANSFER_EXIT
- *   -> CHECK -> RESET -> CONFIRM -> DONE
+ *   -> CHECK -> RESET -> CONFIRM [-> COMMIT -> CONFIRM] -> DONE
+ *   COMMIT: one more 11 01 once NODE_STATUS shows the trial image's confirm
+ *   request, so the bootloader commits the slot (repo 2 steps 13 to 15)
+ *   ERASE .. CHECK on NRC 0x7F (the node reset): back to SESSION, at most
+ *   UPD_MAX_RESTARTS times (no resume in repo 2's protocol version 1)
  *   any step, on timeout after retries or an aborting NRC: ABORT_RESET -> FAILED
  *   VERIFY_LOCAL / VERIFY_NODE failing: REJECTED (no session change at all;
  *   VERIFY_LOCAL failing: no CAN traffic at all)

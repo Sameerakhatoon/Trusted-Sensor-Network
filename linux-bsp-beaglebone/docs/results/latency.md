@@ -26,6 +26,7 @@ variant defconfig yet.
 
 ## cyclictest matrix (RT-LAT-01 to RT-LAT-05; T-HIL-33, T-HIL-34)
 
+<!-- latency-table -->
 | Kernel | Load | Duration | Min (us) | Avg (us) | p99.9 (us) | p99.99 (us) | Max (us) | Overflows |
 |---|---|---|---|---|---|---|---|---|
 | stock | idle | 1 h | pending hardware | | | | | |
@@ -35,10 +36,11 @@ variant defconfig yet.
 | PREEMPT_RT | idle | 1 h | pending hardware | | | | | |
 | PREEMPT_RT | load | 1 h | pending hardware | | | | | |
 | PREEMPT_RT | load | 12 h | pending hardware | | | | | |
+<!-- /latency-table -->
 
 Histograms (log scale, from `tools/plot-latency.py`) go next to this file
-as `latency-<kernel>-<load>.png`. The plotting script is named in the spec
-and is not in `tools/` yet.
+as `latency-<kernel>-<load>.png`, made by `tools/plot-latency.py`, which
+also rewrites the table above between its `latency-table` markers (`--md`).
 
 ## Worst case traced (RT-LAT-06; T-HIL-35)
 

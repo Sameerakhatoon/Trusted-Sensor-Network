@@ -16,6 +16,8 @@ function(gw_test name)
   target_link_options(${name} PRIVATE ${GW_LINK})
   target_link_libraries(${name} PRIVATE gw_core unity)
   add_test(NAME ${name} COMMAND ${name})
+  # log to stderr, not into the build machine's journal as "gatewayd"
+  set_tests_properties(${name} PROPERTIES ENVIRONMENT GW_LOG_STDERR=1)
 endfunction()
 
 gw_test(test_decode)

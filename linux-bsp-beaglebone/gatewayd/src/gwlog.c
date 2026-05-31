@@ -36,7 +36,9 @@ uint64_t gwlog_suppressed_total(void)
 
 static int journal_fd(void)
 {
-	if (g_journal == -2) {
+	if (g_journal == -2 && getenv("GW_LOG_STDERR")) {
+		g_journal = -1; /* tests and debugging: never the machine's journal */
+	} else if (g_journal == -2) {
 		struct sockaddr_un a = {.sun_family = AF_UNIX};
 		int fd = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0);
 

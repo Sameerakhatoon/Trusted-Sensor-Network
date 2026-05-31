@@ -9,9 +9,13 @@ vendored at the commit in `third_party/PINNED`). It answers spec section
 6.10 (GW-IMG-01 to GW-IMG-06, GW-UDS-01 to GW-UDS-12).
 
 Status: the tester runs against a scripted fake node on a fake clock in the
-host tests (T-HOST-11 to T-HOST-22, passing under ASan and UBSan). The QEMU
-tests against `tools/node_sim.py` (T-QEMU-09, T-QEMU-10) are written, not
-yet run. Nothing has been sent to a real node (T-HIL-14, pending hardware).
+host tests (`gatewayd/tests/test_updater.c`, 25 tests, passing under ASan and
+UBSan). The QEMU tests against `tools/node_sim.py` (T-QEMU-09, T-QEMU-10) are
+written. The whole-system run (`test/system`) updated repo 3's
+node behind repo 2's real bootloader in Renode end to end: download, check,
+trial, confirm request, commit reset, CONFIRMED. Nothing has been sent to a
+real node (T-HIL-14, pending hardware). Timing for emulated nodes:
+`uds_p2_min_ms` in `gatewayd.conf` (default 0) puts a floor under P2 and P2*.
 
 ## 1. Addressing and transport
 
