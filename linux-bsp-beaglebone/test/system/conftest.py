@@ -164,6 +164,13 @@ def system(tmp_path_factory):
         try:   # the gateway's side of every scenario, for the report
             out, _ = gw.run("journalctl -b --no-pager -o short-monotonic -t gatewayd", timeout=120)
             (LOGDIR / "gatewayd.journal").write_text(out)
+            # systemd's own lines about the unit (watchdog kills, restarts)
+            # and the whole boot, for what -t gatewayd cannot show
+            out, _ = gw.run("systemctl status gatewayd --no-pager -l; "
+                            "journalctl -b --no-pager -o short-monotonic -u gatewayd", timeout=120)
+            (LOGDIR / "gatewayd.unit.log").write_text(out)
+            out, _ = gw.run("journalctl -b --no-pager -o short-monotonic | tail -n 3000", timeout=300)
+            (LOGDIR / "boot.journal").write_text(out)
         except Exception as e:  # a dead console must not hide the test result
             (LOGDIR / "gatewayd.journal").write_text(f"journal not captured: {e}\n")
         gw.stop()
