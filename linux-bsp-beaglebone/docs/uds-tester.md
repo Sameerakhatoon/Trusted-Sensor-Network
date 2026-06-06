@@ -41,7 +41,7 @@ sent physically to the node under update.
 | READ_MODE | `22 FD 10` | `62 FD 10 <mode>` | which server answers |
 | READ_STATE | `22 FD 00` | `62 FD 00 <32 bytes>` | boot state, section 4 |
 | VERIFY_NODE | none | n/a | stage 2 verification; failure ends as REJECTED with no session change |
-| SESSION | `10 02` | `50 02 <P2:2> <P2*:2>` | timing applied, TesterPresent starts |
+| SESSION | `10 02` | `50 02 <P2:2> <P2*:2>` | timing applied (with the `uds_p2_min_ms` floor), TesterPresent starts |
 | READ_MODE2 | `22 FD 10` | `62 FD 10 <mode>` | mode non-zero means the bootloader now answers |
 | ERASE | application: `31 01 FF 00`; bootloader: `31 01 FF 00 44 <base:4> <size:4>` | `71 01 FF 00 [status]` | expect NRC 0x78 per 128 KB sector; a status byte other than 0x00 aborts |
 | DOWNLOAD_REQ | `34 00 44 <slot base:4> <image length:4>` | `74 <LFID> <maxNumberOfBlockLength>` | length format nibble 1 to 4 bytes accepted |
@@ -151,7 +151,7 @@ golden image (running slot 2, recovery) is accepted and updated into slot A.
 | 0x78 total | 60 s from the end of the request, then timeout | `UDS_PENDING_LIMIT_MS` |
 | P2 start | single frame: at `write()`; multi-frame: when the socket reports `EPOLLOUT`, which the kernel withholds until the last consecutive frame has left | `transmit()`, `tx_complete()` |
 | Transmit allowance | P2* plus 5 s for a multi-frame request to leave | `UDS_TX_ALLOWANCE_MS` |
-| TesterPresent | `3E 80` every 2,000 ms while the session is active and no request is in flight; S3 on the node is 5,000 ms | `UDS_TESTER_PRESENT_MS` (GW-UDS-04) |
+| TesterPresent | `3E 80` every 2,000 ms while the session is active, also while a response is awaited (held back only while our own request is still leaving the socket); S3 on the node is 5,000 ms. Until  it paused during requests, and M13e saw a node drop its session mid-download | `UDS_TESTER_PRESENT_MS` (GW-UDS-04) |
 | Retries | a timeout resends the same request up to 3 times; NRC 0x21 is retried after 100 ms up to 20 times | `UPD_MAX_RETRIES`, `UPD_BUSY_*` |
 
 ## 6. Blocks and the sequence counter
