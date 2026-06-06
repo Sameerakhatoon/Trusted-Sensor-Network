@@ -8,7 +8,8 @@
  *   as often as the server sends it, up to a total wait limit (GW-UDS-03).
  * - P2 and P2* start at the contract values (50 ms, 5,000 ms) and are
  *   replaced by the values in a 0x50 positive response.
- * - TesterPresent 3E 80 every 2 s while a non-default session is active and
+ * - TesterPresent 3E 80 every 2 s while a non-default session is active,
+ *   also while a response is awaited (not while our own request is leaving), and
  *   no request is in flight (GW-UDS-04).
  * - A response for a different service is counted and ignored: there must
  *   be one tester on the bus (spec 6.10).

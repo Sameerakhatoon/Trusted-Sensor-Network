@@ -342,19 +342,23 @@ static void test_tester_present_cadence(void)
 	struct uds_client c;
 	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
 
+	uds_set_p2_floor(5000);	/* so the request below is awaited for 5 s */
 	uds_init(&c, &P, &L);
 	uds_set_session_active(&c, true);
 	run_for(6100ull * 1000000ull);
 	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
 	FN.silent = true;
 	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, NULL, NULL));
-	/* busy: the pending request keeps the session alive; no 3E */
-	(void)loop_run_timers(&L);
-	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
+	/* M13e: waiting for a response does not keep the server's S3 alive;
+	 * 3E 80 goes on every 2 s */
+	run_for(4100ull * 1000000ull);
+	TEST_ASSERT_TRUE(c.busy);
+	TEST_ASSERT_EQUAL_UINT(5, FN.tester_present);
+	uds_set_p2_floor(0);
 	uds_set_session_active(&c, false);
 	uds_stop(&c);
 	run_for(4100ull * 1000000ull);
-	TEST_ASSERT_EQUAL_UINT(3, FN.tester_present);
+	TEST_ASSERT_EQUAL_UINT(5, FN.tester_present);	/* none after the session ends */
 }
 
 /* T-HOST-14: block length from maxNumberOfBlockLength, capped at 4093 */

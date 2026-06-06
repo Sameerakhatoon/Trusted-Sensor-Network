@@ -49,8 +49,13 @@ static void tester_present(void *ctx)
 	struct uds_client *c = ctx;
 	static const uint8_t tp[2] = {0x3E, 0x80};
 
-	if (!c->session_active || c->busy)
-		return; /* a request in flight keeps the session alive itself */
+	/* Every 2 s while the session is held, also while a response is
+	 * awaited: a slow server (an emulated node writing flash, P2 raised,
+	 * NRC 0x78 extensions) can otherwise outlast its S3 of 5 s; M13e saw a
+	 * node drop its programming session mid-download. Only a request of
+	 * ours still leaving the socket holds it back. */
+	if (!c->session_active || c->waiting_tx || c->tx_in_progress)
+		return;
 	if (c->port->ops->send(c->port, tp, sizeof(tp)) == (ssize_t)sizeof(tp))
 		c->st.tester_present++;
 }
