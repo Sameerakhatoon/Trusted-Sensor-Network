@@ -216,8 +216,9 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 		/* Still the trial boot: once the image has asked to be confirmed,
 		 * reset the node so the bootloader commits the slot. */
 		if (s.slot_state[u->target_slot] == NODE_SLOT_TRIAL && !u->commit_sent &&
-		    u->confirm_requested &&
-		    u->confirm_requested(u->confirm_ctx, u->node, u->mark_at_reset)) {
+		    ((s.flags & NODE_FLAG_CONFIRM_REQ) != 0 || /* repo 2 v0.2.1 */
+		     (u->confirm_requested &&                  /* NODE_STATUS fallback */
+		      u->confirm_requested(u->confirm_ctx, u->node, u->mark_at_reset)))) {
 			u->commit_sent = true;
 			gwlog(GWLOG_NOTICE, u->node, "uds", "UPDATE_COMMIT",
 			      "node %u trial image asked to be confirmed; reset to commit slot %c",

@@ -53,6 +53,9 @@ struct node_boot_state {
 };
 #define NODE_FLAG_PRODUCTION 0x02u
 #define NODE_FLAG_TRIAL 0x20u
+/* repo 2 v0.2.1: the running TRIAL slot has a pending confirm request;
+ * older bootloaders and applications never set it */
+#define NODE_FLAG_CONFIRM_REQ 0x40u
 /* FD00 slot states (repo 2 uds-contract.md section 4) */
 #define NODE_SLOT_TRIAL 0x3Cu
 #define NODE_SLOT_CONFIRMED 0xA5u

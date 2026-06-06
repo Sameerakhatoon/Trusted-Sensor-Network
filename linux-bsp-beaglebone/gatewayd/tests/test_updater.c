@@ -262,6 +262,20 @@ static void test_stale_confirm_bits_ignored(void)
 	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
 }
 
+/* repo 2 v0.2.1: the request shows in 0xFD00 byte 27 bit 6, with no
+ * NODE_STATUS hook at all */
+static void test_commit_on_fd00_confirm_bit(void)
+{
+	FN.fd00_confirm_bit = true;
+	start_both();
+	U.confirm_requested = NULL;
+	U.status_mark = NULL;
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(1, FN.commit_resets);
+	TEST_ASSERT_EQUAL_HEX8(0x00, FN.flags & 0x40u);   /* cleared by the commit */
+}
+
 /* a node that commits by itself needs no second reset */
 static void test_self_committing_node(void)
 {
@@ -518,6 +532,7 @@ int main(void)
 	RUN_TEST(test_application_without_fd10);
 	RUN_TEST(test_commit_reset_after_confirm_request);
 	RUN_TEST(test_self_committing_node);
+	RUN_TEST(test_commit_on_fd00_confirm_bit);
 	RUN_TEST(test_stale_confirm_bits_ignored);
 	RUN_TEST(test_session_lost_restarts_at_erase);
 	RUN_TEST(test_session_lost_too_often_fails);

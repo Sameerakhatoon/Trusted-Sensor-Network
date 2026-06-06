@@ -50,7 +50,7 @@ sent physically to the node under update.
 | CHECK | `31 01 FF 01` | `71 01 FF 01 <status>` | status 0x00 is pass; anything else aborts |
 | RESET | `11 01` | `51 01` | a timeout here counts as success: the node may reset before replying |
 | CONFIRM | `22 FD 00` every 2 s | `62 FD 00 <32 bytes>` | until success, rolled back, or the confirm window ends |
-| COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and NODE_STATUS shows `trial_boot` and `confirmed`; then back to CONFIRM |
+| COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and the node has asked to be confirmed: 0xFD00 byte 27 bit 6 (repo 2 v0.2.1), or, from nodes that do not set it, a NODE_STATUS with `trial_boot` and `confirmed` received after the trial reset; then back to CONFIRM |
 | ABORT_RESET | `11 01` | any | every abort ends here, then FAILED (GW-UDS-08) |
 
 Session lost: NRC 0x7F (serviceNotSupportedInActiveSession) in ERASE,

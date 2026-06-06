@@ -137,8 +137,11 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 						fn->slot_state[fn->target] = 0xA5;
 						fn->active_slot = fn->target;
 						fn->flags &= (uint8_t)~0x20u;
-					} else {
+					} else if (fn->slot_state[fn->target] == 0x3C) {
+						/* only the trial image asks */
 						fn->confirm_req = true;
+						if (fn->fd00_confirm_bit)
+							fn->flags |= 0x40u;
 					}
 				}
 			}
@@ -227,6 +230,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 			/* the bootloader commits the requested confirmation */
 			fn->commit_resets++;
 			fn->confirm_req = false;
+			fn->flags &= (uint8_t)~0x40u;
 			fn->slot_state[fn->target] = 0xA5;
 			fn->active_slot = fn->target;
 			fn->flags &= (uint8_t)~0x20u;
