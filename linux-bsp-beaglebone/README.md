@@ -33,7 +33,7 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 | M7 verified boot | U-Boot 2026.10 sandbox T-UB-01 to T-UB-04 pass (good FIT, flipped byte, unsigned, image-only and rogue-key signatures, legacy and raw boots); QEMU boots the signed FIT (`sha256,rsa3072:gw-fit-2026+ OK`) to gatewayd ready (T-QEMU-01) | pending hardware |
 | M8 A/B | RAUC backend and version hook host tests pass; QEMU power-cut tests written | pending hardware |
 | M9 to M14 | written; see docs/requirements.md | pending hardware |
-| Whole system (coordinator's M13e) | `test/system`: QEMU gateway on host vcan0 with repo 3's nodes 1 and 2 in Renode behind repo 2's bootloader; first runs in progress | n/a |
+| Whole system (coordinator's M13e) | `test/system` passes, 5 of 5, with nodes 1 and 2 (, `docs/results/m13e-round12.md`): telemetry, tampered image refused by the gateway, signed update of node 1 through repo 2's real bootloader (trial, commit reset, CONFIRMED), rogue-root image refused by the node, node reset during a download | n/a |
 
 The emulated SD card of QEMU 8.2 reads at about 0.3 MB/s (one synchronous
 512-byte block read at a time in `hw/sd/sd.c`), so a QEMU boot takes 10 to
