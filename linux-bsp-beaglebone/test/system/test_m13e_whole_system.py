@@ -11,9 +11,10 @@
    the gateway trusts but the node does not is downloaded, refused by the
    node at RID 0xFF01, and the node stays on slot B.
 05 A node reset (power cycle, flash kept) part-way through the download of
-   a good slot A at counter 3: the update fails, the node comes back on its
-   confirmed slot B, and the same update sent again completes. Skipped
-   until repo 3's launcher has its reset hook ("reset N" on stdin).
+   a good slot A at counter 3: either the gateway recovers in place (10 02,
+   erase again, repo 2's step 7) or, if its restarts run out, the update
+   fails, the node comes back on its confirmed slot B and the same update
+   sent again completes. Either way node 1 ends on slot A at counter 3.
 
 MQTT with mutual TLS is T-QEMU-11 and needs a broker in the emulated
 network; it is reported separately.
@@ -162,22 +163,32 @@ def test_m13e_05_node_reset_during_download(system):
             break
         time.sleep(5)
     assert p.get("state") not in ("DONE", "FAILED", "REJECTED"), p
+    lines_before = len(system.gw.ok("journalctl -b -t gatewayd -o cat --no-pager").splitlines())
     system.reset_node(1)
-    end = time.time() + 900
+    end = time.time() + UPDATE_TIMEOUT
     while time.time() < end:
         p = system.gw.json("gwctl progress --node 1")
         if p.get("state") in ("DONE", "FAILED", "REJECTED"):
             break
         time.sleep(10)
-    assert p.get("state") == "FAILED", p
-    # the bootloader still names slot B: the node comes back on it, confirmed
-    system.wait_node(1, lambda x: x["live"] == "online" and x["slot"] == "B" and not x["updating"],
-                     timeout=900)
-    fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
-    assert fd00[2] == 1 and fd00[4] == 0xA5, fd00.hex()
-    # and the same update, sent again, completes
-    r = system.update(1, "good3_slotA.tsn", "node_slotB.tsn", UPDATE_TIMEOUT)
-    assert r["state"] == "DONE" and r["result"] == "success", r
+    after = system.gw.ok("journalctl -b -t gatewayd -o cat --no-pager").splitlines()[lines_before:]
+    if p.get("state") == "DONE":
+        # Recovered in place (repo 2 uds-contract.md step 7): the node came
+        # back in its default session, the retried block met NRC 0x7F, and
+        # the gateway sent 10 02 and erased again
+        assert p["result"] == "success", p
+        assert any("lost the programming session" in l for l in after), after
+    else:
+        # Or the restarts ran out: the update fails, the bootloader still
+        # names slot B and the node comes back on it, confirmed ...
+        assert p.get("state") == "FAILED", p
+        system.wait_node(1, lambda x: x["live"] == "online" and x["slot"] == "B" and not x["updating"],
+                         timeout=900)
+        fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
+        assert fd00[2] == 1 and fd00[4] == 0xA5, fd00.hex()
+        # ... and the same update, sent again, completes
+        r = system.update(1, "good3_slotA.tsn", "node_slotB.tsn", UPDATE_TIMEOUT)
+        assert r["state"] == "DONE" and r["result"] == "success", r
     system.wait_node(1, lambda x: x["slot"] == "A" and not x["updating"], timeout=600)
     fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
     assert fd00[2] == 0 and fd00[20:24] == (3).to_bytes(4, "big"), fd00.hex()
