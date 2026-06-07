@@ -10,6 +10,7 @@ T-HOST-31 fw_env.config matches the U-Boot environment offsets
           (the most common A/B bug, spec 6.5 gotchas)
           and the U-Boot environment keeps only the three writeable variables
 """
+import os
 import pathlib
 import re
 import subprocess
@@ -45,7 +46,13 @@ def test_defconfigs_are_fresh():
 def test_no_full_config_committed():
     files = subprocess.run(["git", "-C", str(REPO), "ls-files"], capture_output=True,
                            text=True).stdout.split()
-    assert not [f for f in files if f.endswith(".config") and "kunit" not in f]
+    # a full Kconfig dump (a saved .config), not any file named *.config:
+    # fw_env.config is the U-Boot environment tool's settings
+    def kconfig_dump(f):
+        lines = (REPO / f).read_text(errors="replace").splitlines()
+        cfg = [l for l in lines if l.startswith(("CONFIG_", "BR2_", "# CONFIG_", "# BR2_"))]
+        return len(cfg) > 200 or os.path.basename(f) == ".config"
+    assert not [f for f in files if f.endswith(".config") and "kunit" not in f and kconfig_dump(f)]
     for f in files:
         if f.endswith("_defconfig"):
             assert len((REPO / f).read_text().splitlines()) < 200, f
