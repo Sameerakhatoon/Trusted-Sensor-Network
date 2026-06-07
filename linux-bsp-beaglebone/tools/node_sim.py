@@ -64,6 +64,12 @@ class Node:
         self.version = [0x01020000, 0xFFFFFFFF, 0xFFFFFFFF]
         self.floor = 5
         self.flags = 0x00
+        # repo 2 boot state (v0.2.1): slot states A, B, golden; the active
+        # slot; a confirm request is recorded and committed at the next boot
+        self.state = [0xA5, 0xFF, 0xFF]     # CONFIRMED, EMPTY, EMPTY
+        self.active = 0
+        self.confirm_req = False
+        self.checked = False                # the received image passed 0xFF01
         self.trial_since = None
         self.down_until = 0.0
         self.counters = {}
@@ -77,15 +83,42 @@ class Node:
         self.drop_block = args.drop_block
         self.blocks = 0
         self.lock = threading.Lock()
+        # quiet mode (repo 3 RoutineControl 0xFF02): one NODE_STATUS with
+        # node_state 8, then silence until the timeout or any foreign frame
+        self.quiet = False
+        self.quiet_pending = None          # timeout (s) once accepted
+        self.quiet_until = None
+        self.last_wake = 0                 # 1 CAN, 3 timeout
+        self.own_ids = {0x100 + n, 0x180 + n, 0x200 + n, 0x7E8 + n - 1}
+
+    def wake(self, cause):
+        if self.quiet:
+            self.quiet = False
+            self.quiet_until = None
+            self.last_wake = cause
+            print("node %d: awake (%s)" % (self.n, "CAN" if cause == 1 else "timeout"), flush=True)
 
     # ---- telemetry --------------------------------------------------------
     def frames(self):
         if time.monotonic() < self.down_until:
             return []
+        if self.quiet and self.quiet_until and time.monotonic() >= self.quiet_until:
+            self.wake(3)
+        if self.quiet:
+            return []
         out = []
         state = 2 if self.flags & 0x20 else 1
-        b1 = (self.running & 1) | (0x02 if self.flags & 0x20 else 0) | \
-             (0x04 if not self.flags & 0x20 else 0)
+        if self.quiet_pending is not None:
+            state = 8                      # QUIET: the last frame before silence
+            self.quiet = True
+            t = self.quiet_pending
+            self.quiet_until = time.monotonic() + t if t else None
+            self.quiet_pending = None
+            print("node %d: quiet (timeout %d s)" % (self.n, t), flush=True)
+        self.tick_trial()
+        trial = bool(self.flags & 0x20)
+        b1 = (self.running & 1) | (0x02 if trial else 0) | \
+             (0x04 if (not trial or self.confirm_req) else 0)
         for base, body in ((0x200, bytes([state, b1, 1, 0, 0, 0])),
                            (0x180, struct.pack("<hHH", 2345, 4512, 50650)),
                            (0x100, struct.pack("<hhh", 12, -8, 1003))):
@@ -95,12 +128,32 @@ class Node:
             out.append((cid, seal(cid, body, c)))
         return out
 
+    def tick_trial(self):
+        """The trial image's health check: after --confirm-after seconds it
+        asks to be confirmed (repo 2 bs_confirm_current: a request, committed
+        by the bootloader at the next boot), or with --rollback it fails and
+        the node returns to the old slot."""
+        if not self.trial_since or self.confirm_req:
+            return
+        if time.monotonic() - self.trial_since <= self.args.confirm_after:
+            return
+        if self.args.rollback:
+            self.state[self.running] = 0x00          # BAD
+            self.running = self.active
+            self.flags &= ~0x60
+            self.trial_since = None
+        else:
+            self.confirm_req = True
+            self.flags |= 0x40                       # v0.2.1: FD00 byte 27 bit 6
+
     # ---- UDS server --------------------------------------------------------
     def fd00(self):
+        self.tick_trial()
         r = bytearray(32)
         r[0] = self.mode
-        r[1] = self.running
+        r[1] = self.active
         r[2] = self.running
+        r[3:6] = bytes(self.state)
         struct.pack_into(">III", r, 8, *self.version)
         struct.pack_into(">I", r, 20, self.floor)
         r[27] = self.flags
@@ -113,6 +166,8 @@ class Node:
             return
         if time.monotonic() < self.down_until:
             return                         # rebooting
+        if self.quiet:
+            return                         # asleep: the waking frame is lost
         sid = q[0]
         if sid == 0x3E:
             return                         # 3E 80: suppressed
@@ -126,12 +181,6 @@ class Node:
             if did == 0xFD10:
                 send(bytes([0x62, 0xFD, 0x10, self.mode]))
             elif did == 0xFD00:
-                if self.trial_since and time.monotonic() - self.trial_since > \
-                        self.args.confirm_after:
-                    if self.args.rollback:
-                        self.running ^= 1
-                    self.flags &= ~0x20
-                    self.trial_since = None
                 send(bytes([0x62, 0xFD, 0x00]) + self.fd00())
             else:
                 send(bytes([0x7F, 0x22, 0x31]))
@@ -139,6 +188,11 @@ class Node:
             if self.args.bootloader and q[1] == 0x02:
                 self.mode = 2
             send(bytes([0x50, q[1], 0x00, 0x32, 0x01, 0xF4]))
+        elif sid == 0x31 and q[1] == 0x01 and q[2:4] == b"\xff\x02" and len(q) >= 6:
+            self.quiet_pending = (q[4] << 8) | q[5]
+            send(bytes([0x71, 0x01, 0xFF, 0x02, 0x00]))
+        elif sid == 0x31 and q[1] == 0x03 and q[2:4] == b"\xff\x02":
+            send(bytes([0x71, 0x03, 0xFF, 0x02, 0x00, self.last_wake, 0, 0]))
         elif sid == 0x31 and q[2:4] == b"\xff\x00":
             self.target = self.running ^ 1
             for _ in range(self.erase_78):
@@ -146,6 +200,8 @@ class Node:
                 time.sleep(1.5)
             self.erase_78 = 0
             self.flash = bytearray()
+            self.checked = False
+            self.state[self.target] = 0xFF            # EMPTY
             send(bytes([0x71, 0x01, 0xFF, 0x00, 0x00]))
         elif sid == 0x34:
             addr, size = struct.unpack(">II", q[3:11])
@@ -181,14 +237,28 @@ class Node:
                 self.image_sha = hashlib.sha256(img).hexdigest()
                 print("node %d: image for slot %c received, sha256 %s" %
                       (self.n, "AB"[self.target], self.image_sha[:16]), flush=True)
+            if ok:
+                self.checked = True
+                self.state[self.target] = 0x5A        # PENDING
             send(bytes([0x71, 0x01, 0xFF, 0x01, 0x00 if ok else 0x03]))
         elif sid == 0x11:
             send(bytes([0x51, q[1]]))
-            if self.flash:
+            if self.confirm_req:
+                # the bootloader commits the requested confirmation
+                self.state[self.running] = 0xA5
+                self.active = self.running
+                self.flags &= ~0x60
+                self.confirm_req = False
+                self.trial_since = None
+            elif self.checked:
+                # boot the new slot as a trial
                 self.running = self.target
                 self.version[self.target] = self.parse_version(bytes(self.flash))
+                self.state[self.target] = 0x3C        # TRIAL
                 self.flags |= 0x20
                 self.trial_since = time.monotonic()
+                self.checked = False
+                self.flash = bytearray()
             self.mode = 0
             self.down_until = time.monotonic() + 1.0   # reboot: silent for 1 s
         else:
@@ -262,6 +332,17 @@ def main():
 
     for s, node in socks.values():
         threading.Thread(target=serve, args=(s, node), daemon=True).start()
+
+    def watch():
+        # the wake edge: any frame a node did not send itself wakes it
+        while True:
+            cid = struct.unpack("=I", raw.recv(16)[:4])[0] & 0x1FFFFFFF
+            for node in nodes.values():
+                if node.quiet and cid not in node.own_ids:
+                    with node.lock:
+                        node.wake(1)
+
+    threading.Thread(target=watch, daemon=True).start()
     print("node_sim: nodes %s on %s" % (sorted(nodes), args.iface), flush=True)
     start = time.monotonic()
     while not args.duration or time.monotonic() - start < args.duration:

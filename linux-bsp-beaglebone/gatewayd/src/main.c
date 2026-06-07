@@ -29,6 +29,7 @@
 #include "json.h"
 #include "loop.h"
 #include "nodes.h"
+#include "quiet.h"
 #include "store.h"
 #include "updater.h"
 #include "uds_client.h"
@@ -71,6 +72,7 @@ struct gw {
 	struct uplink up;
 	struct keyset keys;
 	struct upd_slot upd[MAX_UPDATES];
+	struct bus_quiet bq;
 	struct last_values last[NODES_MAX + 1][16];
 	uint8_t hb_counter;
 	uint64_t ticks;
@@ -103,6 +105,10 @@ static void on_sample(void *ctx, uint8_t node, const struct can_msg_def *def, co
 	size_t mi = (size_t)(def - can_msgs);
 
 	(void)ctx;
+	if (strcmp(def->name, NODES_HEARTBEAT_MSG) == 0 &&
+	    bq_on_status(&G.bq, node, G.nodes.n[node].node_state))
+		gwlog(GWLOG_NOTICE, node, "uds", "BUS_AWAKE",
+		      "node %u is awake again; the bus is no longer quiet, heartbeat resumes", node);
 	for (size_t i = 0; i < def->n_signals; i++)
 		if (G.store_ok)
 			store_queue_sample(&G.store, ts_ns, node, def->signals[i].signal_id, v[i]);
@@ -389,6 +395,7 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 struct reset_job {
 	struct isotp_port port;
 	struct uds_client uds;
+	bool done;
 };
 
 static void reset_done(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
@@ -400,7 +407,7 @@ static void reset_done(void *ctx, enum uds_status st, const uint8_t *r, size_t n
 	(void)n;
 	loop_del_fd(&G.loop, j->port.sock);
 	j->port.ops->close(&j->port);
-	free(j);
+	j->done = true; /* freed by reset_fd_cb, after uds_on_event() returns */
 }
 
 static void reset_fd_cb(void *ctx, uint32_t ev)
@@ -408,6 +415,8 @@ static void reset_fd_cb(void *ctx, uint32_t ev)
 	struct reset_job *j = ctx;
 
 	uds_on_event(&j->uds, ev);
+	if (j->done)
+		free(j);
 }
 
 static void reset_node(uint8_t node)
@@ -429,6 +438,148 @@ static void reset_node(uint8_t node)
 		j->port.ops->close(&j->port);
 		free(j);
 	}
+}
+
+/* Quiet mode, one job per node: 10 03 (extended session), then
+ * 31 01 FF02 <timeout s, u16 BE> (repo 3). */
+struct quiet_job {
+	struct isotp_port port;
+	struct uds_client uds;
+	uint8_t node;
+	int step;
+	uint16_t timeout_s;
+	bool done;
+};
+
+static void quiet_step(struct quiet_job *j);
+
+/* Close now, free later: this runs inside uds_on_event(), which still uses
+ * the client after the callback returns; quiet_fd_cb() frees the job. */
+static void quiet_finish(struct quiet_job *j)
+{
+	loop_del_fd(&G.loop, j->port.sock);
+	j->port.ops->close(&j->port);
+	j->done = true;
+}
+
+static void quiet_done(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
+{
+	struct quiet_job *j = ctx;
+
+	if (st != UDS_OK) {
+		gwlog(GWLOG_WARNING, j->node, "uds", "QUIET_REFUSED",
+		      "node %u did not accept quiet mode at step %d (%s, NRC 0x%02X)", j->node,
+		      j->step, st == UDS_NEGATIVE ? "negative" : "no response",
+		      st == UDS_NEGATIVE && n >= 3 ? r[2] : 0);
+		quiet_finish(j);
+		return;
+	}
+	if (++j->step < 2) {
+		quiet_step(j);
+		return;
+	}
+	gwlog(GWLOG_INFO, j->node, "uds", "QUIET_START", "node %u accepted quiet mode", j->node);
+	quiet_finish(j);
+}
+
+static void quiet_fd_cb(void *ctx, uint32_t ev)
+{
+	struct quiet_job *j = ctx;
+
+	uds_on_event(&j->uds, ev);
+	if (j->done)
+		free(j);
+}
+
+static void quiet_step(struct quiet_job *j)
+{
+	uint8_t req[6];
+	size_t n;
+
+	if (j->step == 0) {
+		req[0] = 0x10;
+		req[1] = 0x03;
+		n = 2;
+	} else {
+		req[0] = 0x31;
+		req[1] = 0x01;
+		req[2] = 0xFF;
+		req[3] = 0x02;
+		req[4] = (uint8_t)(j->timeout_s >> 8);
+		req[5] = (uint8_t)j->timeout_s;
+		n = 6;
+	}
+	if (uds_request(&j->uds, req, n, quiet_done, j) < 0)
+		quiet_finish(j);
+}
+
+static int quiet_node(uint8_t node, uint16_t timeout_s)
+{
+	struct quiet_job *j = calloc(1, sizeof(*j));
+
+	if (!j)
+		return -1;
+	j->node = node;
+	j->timeout_s = timeout_s;
+	j->port.ops = &isotp_port_socket_ops;
+	if (j->port.ops->open(&j->port, G.cfg.can_if, isotp_req_id(node), isotp_resp_id(node),
+			      can_uds.isotp_padding) < 0) {
+		free(j);
+		return -1;
+	}
+	uds_init(&j->uds, &j->port, &G.loop);
+	if (loop_add_fd(&G.loop, j->port.sock, EPOLLIN, quiet_fd_cb, j) < 0) {
+		j->port.ops->close(&j->port);
+		free(j);
+		return -1;
+	}
+	quiet_step(j);
+	if (j->done) { /* the first request could not be sent */
+		free(j);
+		return -1;
+	}
+	return 0;
+}
+
+/* gwctl quiet: the whole bus (see quiet.h) */
+static void cmd_quiet(struct jbuf *b, long timeout_s)
+{
+	unsigned int sent = 0;
+
+	for (int i = 0; i < MAX_UPDATES; i++)
+		if (G.upd[i].in_use) {
+			jb_raw(b, "{\"ok\":false,\"error\":\"an update is running\"}");
+			return;
+		}
+	if (timeout_s < 0 || timeout_s > 0xFFFF) {
+		jb_raw(b, "{\"ok\":false,\"error\":\"timeout out of range (0 to 65535 s)\"}");
+		return;
+	}
+	bq_enter(&G.bq, (uint16_t)timeout_s, loop_clock_monotonic());
+	jb_raw(b, "{\"ok\":true,\"quiet\":true,\"nodes\":[");
+	for (uint8_t n = 1; n <= NODES_MAX; n++) {
+		if (G.nodes.n[n].live != NODE_ONLINE)
+			continue;
+		if (quiet_node(n, (uint16_t)timeout_s) == 0)
+			jb_printf(b, "%s%u", sent++ ? "," : "", n);
+	}
+	jb_printf(b, "],\"timeout_s\":%ld}", timeout_s);
+	gwlog(GWLOG_NOTICE, 0, "uds", "BUS_QUIET",
+	      "bus quiet: 0xFF02 sent to %u node(s), timeout %ld s; the heartbeat is paused", sent,
+	      timeout_s);
+}
+
+/* gwctl wake: the heartbeat resumes; its first frame is the wake edge */
+static void cmd_wake(struct jbuf *b)
+{
+	bool was = G.bq.quiet;
+
+	bq_wake(&G.bq);
+	if (was && G.cfg.send_heartbeat)
+		send_heartbeat();
+	jb_printf(b, "{\"ok\":true,\"quiet\":false,\"was_quiet\":%s}", was ? "true" : "false");
+	if (was)
+		gwlog(GWLOG_NOTICE, 0, "uds", "BUS_AWAKE", "bus woken by the operator; heartbeat resumes");
 }
 
 static void recover_interrupted(void)
@@ -485,8 +636,9 @@ static void cmd_status(struct jbuf *b)
 			jb_printf(b, "%s\"%s\":%llu", i ? "," : "", edges[i],
 				  (unsigned long long)G.loop.stats.hist[i]);
 	}
-	jb_printf(b, "},\"loop_max_us\":%llu,\"nodes\":[",
-		  (unsigned long long)(G.loop.stats.max_ns / 1000u));
+	jb_printf(b, "},\"loop_max_us\":%llu,", (unsigned long long)(G.loop.stats.max_ns / 1000u));
+	jb_printf(b, "\"bus\":{\"quiet\":%s,\"timeout_s\":%u,\"wakes\":%u},\"nodes\":[",
+		  G.bq.quiet ? "true" : "false", G.bq.timeout_s, G.bq.wakes);
 	for (uint8_t i = 1, first = 1; i <= NODES_MAX; i++) {
 		const struct node_info *ni = &G.nodes.n[i];
 
@@ -577,6 +729,13 @@ static void ctl_handle(void *ctx, const char *js, char *out, size_t cap)
 		}
 	} else if (strcmp(cmd, "progress") == 0) {
 		cmd_progress(&b, node);
+	} else if (strcmp(cmd, "quiet") == 0) {
+		long t = 0;
+
+		(void)json_get_int(js, "timeout", &t);
+		cmd_quiet(&b, t);
+	} else if (strcmp(cmd, "wake") == 0) {
+		cmd_wake(&b);
 	} else if (strcmp(cmd, "abort") == 0) {
 		for (int i = 0; i < MAX_UPDATES; i++)
 			if (G.upd[i].in_use && G.upd[i].u.node == node)
@@ -598,8 +757,8 @@ static void tick_1s(void *ctx)
 	(void)ctx;
 	G.ticks++;
 	nodes_tick(&G.nodes, now);
-	if (G.cfg.send_heartbeat)
-		send_heartbeat();
+	if (G.cfg.send_heartbeat && bq_may_transmit(&G.bq))
+		send_heartbeat(); /* paused while the bus is quiet */
 	if (G.store_ok) {
 		if (G.iio_ok && G.iio.have_scan) {
 			/* node 0 is the gateway; signal ids 1..n are the scan

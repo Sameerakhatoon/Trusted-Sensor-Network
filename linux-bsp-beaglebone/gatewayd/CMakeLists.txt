@@ -79,7 +79,7 @@ target_compile_options(tsn_image PRIVATE -Wall -Wextra ${GW_HARDEN})
 
 add_library(gw_core STATIC
   src/can_port.c src/config.c src/ctl.c src/decode.c src/gwlog.c src/iio_reader.c
-  src/imgverify.c src/isotp_port.c src/json.c src/loop.c src/nodes.c src/store.c
+  src/imgverify.c src/isotp_port.c src/json.c src/loop.c src/nodes.c src/quiet.c src/store.c
   src/uds_client.c src/updater.c src/uplink.c gen/can_table.c)
 target_include_directories(gw_core PUBLIC include)
 target_compile_options(gw_core PRIVATE ${GW_WARN} ${GW_HARDEN})

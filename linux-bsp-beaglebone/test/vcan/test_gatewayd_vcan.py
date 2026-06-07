@@ -41,7 +41,10 @@ sysfs_root = {tmp_path}/sys
 confirm_timeout_s = 40
 """)
     log = open(tmp_path / "gatewayd.log", "w")
-    d = subprocess.Popen([str(BUILD / "gatewayd"), "-c", str(conf)], stdout=log, stderr=log)
+    # GW_LOG_STDERR: the log goes to the file the tests read, not the
+    # build machine's journal
+    d = subprocess.Popen([str(BUILD / "gatewayd"), "-c", str(conf)], stdout=log, stderr=log,
+                         env=dict(os.environ, GW_LOG_STDERR="1"))
     for _ in range(50):
         if ctl.exists():
             break
@@ -136,3 +139,90 @@ def test_tampered_image_sends_nothing(gw):
             pass
     assert r.get("result") == "rejected"
     assert not [c for c in seen if 0x7E0 <= c <= 0x7EF]
+
+
+def frames_on_bus(seconds):
+    """CAN ids seen on vcan0 for a while: {id: count}."""
+    import can
+    seen = {}
+    bus = can.Bus(interface="socketcan", channel="vcan0")
+    try:
+        end = time.time() + seconds
+        while time.time() < end:
+            m = bus.recv(0.2)
+            if m is not None:
+                seen[m.arbitration_id] = seen.get(m.arbitration_id, 0) + 1
+    finally:
+        bus.shutdown()
+    return seen
+
+
+def wait_online(g, nodes, limit=20):
+    end = time.time() + limit
+    while time.time() < end:
+        st = g.ctl("status")
+        if {n["node"] for n in st.get("nodes", []) if n["live"] == "online"} >= set(nodes):
+            return st
+        time.sleep(0.5)
+    raise AssertionError(f"nodes {nodes} not online: {st}")
+
+
+def test_quiet_and_wake_on_vcan(gw):
+    """Bus-wide quiet mode (quiet.h): gwctl quiet sends 0xFF02 to every node
+    and pauses the gateway heartbeat; gwctl wake resumes it, and its first
+    frame wakes the nodes."""
+    sim = node_sim("--nodes", "1,2")
+    try:
+        wait_online(gw, [1, 2])
+        r = gw.ctl("quiet")
+        assert r["ok"] and r["quiet"] and r["nodes"] == [1, 2], r
+        time.sleep(3)                       # the nodes' last QUIET status
+        seen = frames_on_bus(4)
+        assert seen.get(0x010, 0) == 0, seen                  # no heartbeat
+        assert not any(i in seen for i in (0x201, 0x202)), seen  # nodes silent
+        assert gw.ctl("status")["bus"]["quiet"] is True
+        r = gw.ctl("wake")
+        assert r["ok"] and r["was_quiet"], r
+        seen = frames_on_bus(4)
+        assert seen.get(0x010, 0) >= 2, seen                  # heartbeat back
+        assert seen.get(0x201, 0) >= 1 and seen.get(0x202, 0) >= 1, seen
+        st = gw.ctl("status")
+        assert st["bus"]["quiet"] is False and st["bus"]["wakes"] == 1, st
+        assert "BUS_QUIET" in gw.log() and "BUS_AWAKE" in gw.log()
+    finally:
+        sim.terminate()
+        sim.wait(10)
+
+
+def test_quiet_ends_on_a_node_timeout_on_vcan(gw):
+    """A node's own timeout wakes it; its NODE_STATUS (state no longer QUIET)
+    tells the gateway the bus is awake, and the heartbeat resumes."""
+    sim = node_sim("--nodes", "1")
+    try:
+        wait_online(gw, [1])
+        r = gw.ctl("quiet", "4")
+        assert r["ok"] and r["timeout_s"] == 4, r
+        time.sleep(2)
+        assert gw.ctl("status")["bus"]["quiet"] is True
+        end = time.time() + 15
+        while time.time() < end and gw.ctl("status")["bus"]["quiet"]:
+            time.sleep(0.5)
+        st = gw.ctl("status")
+        assert st["bus"]["quiet"] is False, st
+        assert frames_on_bus(3).get(0x010, 0) >= 1
+    finally:
+        sim.terminate()
+        sim.wait(10)
+
+
+def test_quiet_refused_during_an_update(gw):
+    sim = node_sim("--nodes", "1", "--confirm-after", "60")
+    try:
+        wait_online(gw, [1])
+        gw.ctl("update", "--node", "1", str(IMAGES / "good-a.simg"), str(IMAGES / "good-b.simg"))
+        r = gw.ctl("quiet")
+        assert r.get("ok") is False and "update" in r.get("error", ""), r
+    finally:
+        gw.ctl("abort", "--node", "1")
+        sim.terminate()
+        sim.wait(10)

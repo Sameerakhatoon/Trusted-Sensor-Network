@@ -164,7 +164,8 @@ static void usage(void)
 	fprintf(stderr,
 		"usage: gwctl [-s socket] status | telemetry --node N |\n"
 		"       update --node N [--wait] IMAGE_A [IMAGE_B] | progress --node N |\n"
-		"       abort --node N | pki csr --cn CN [--key F] | pki install CERT CHAIN\n"
+		"       abort --node N | quiet [TIMEOUT_S] | wake |\n"
+		"       pki csr --cn CN [--key F] | pki install CERT CHAIN\n"
 		"       [--out F] | pki days [--cert F]\n");
 }
 
@@ -216,6 +217,21 @@ int main(int argc, char **argv)
 		}
 		if (strcmp(cmd, "status") == 0)
 			return run("{\"cmd\":\"status\"}");
+		if (strcmp(cmd, "quiet") == 0) {
+			/* the whole bus: every online node, and the gateway's own
+			 * heartbeat (quiet.h); 0 = until woken */
+			char *end = NULL;
+			long t = optind < argc ? strtol(argv[optind], &end, 10) : 0;
+
+			if ((end && *end) || t < 0 || t > 65535) {
+				usage();
+				return 2;
+			}
+			snprintf(req, sizeof(req), "{\"cmd\":\"quiet\",\"timeout\":%ld}", t);
+			return run(req);
+		}
+		if (strcmp(cmd, "wake") == 0)
+			return run("{\"cmd\":\"wake\"}");
 		if (strcmp(cmd, "telemetry") == 0 || strcmp(cmd, "progress") == 0 ||
 		    strcmp(cmd, "abort") == 0) {
 			snprintf(req, sizeof(req), "{\"cmd\":\"%s\",\"node\":%ld}", cmd, node);

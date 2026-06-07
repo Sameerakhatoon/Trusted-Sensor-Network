@@ -12,6 +12,7 @@
 #include "ctl.h"
 #include "iio_reader.h"
 #include "json.h"
+#include "quiet.h"
 #include "loop.h"
 #include "uplink.h"
 #include "unity.h"
@@ -162,6 +163,42 @@ static void test_json_numbers(void)
 	TEST_ASSERT_EQUAL_STRING("23.45,null,null,0", buf);
 }
 
+/* ---- bus-wide quiet mode ---------------------------------------------------- */
+
+static void test_quiet_bus_rules(void)
+{
+	struct bus_quiet q;
+
+	memset(&q, 0, sizeof(q));
+	TEST_ASSERT_TRUE(bq_may_transmit(&q));
+	bq_enter(&q, 600, 1000);
+	TEST_ASSERT_FALSE(bq_may_transmit(&q));        /* heartbeat paused */
+	/* a node's last RUNNING status before it goes quiet does not wake */
+	TEST_ASSERT_FALSE(bq_on_status(&q, 1, 1));
+	TEST_ASSERT_FALSE(bq_on_status(&q, 1, NODE_STATE_QUIET));
+	TEST_ASSERT_FALSE(bq_on_status(&q, 2, NODE_STATE_QUIET));
+	TEST_ASSERT_FALSE(q.reported_quiet[3]);
+	/* a node that never reported QUIET (no 0xFF02) cannot wake the bus */
+	TEST_ASSERT_FALSE(bq_on_status(&q, 3, 1));
+	TEST_ASSERT_TRUE(q.quiet);
+	/* node 2's own timeout: it wakes and reports RUNNING; the bus is awake */
+	TEST_ASSERT_TRUE(bq_on_status(&q, 2, 1));
+	TEST_ASSERT_TRUE(bq_may_transmit(&q));
+	TEST_ASSERT_EQUAL_UINT(1, q.wakes);
+	/* nothing changes once awake */
+	TEST_ASSERT_FALSE(bq_on_status(&q, 1, 1));
+	/* gwctl wake */
+	bq_enter(&q, 0, 2000);
+	TEST_ASSERT_EQUAL_UINT16(0, q.timeout_s);
+	TEST_ASSERT_FALSE(q.reported_quiet[2]);        /* a new quiet period */
+	bq_wake(&q);
+	TEST_ASSERT_TRUE(bq_may_transmit(&q));
+	TEST_ASSERT_EQUAL_UINT(2, q.wakes);
+	bq_wake(&q);                                   /* waking an awake bus */
+	TEST_ASSERT_EQUAL_UINT(2, q.wakes);
+	TEST_ASSERT_FALSE(bq_on_status(&q, 0, 1));     /* node 0 is the gateway */
+}
+
 /* ---- config ------------------------------------------------------------- */
 
 static void test_config(void)
@@ -297,6 +334,7 @@ int main(void)
 	RUN_TEST(test_json_fields);
 	RUN_TEST(test_json_writer_bounds);
 	RUN_TEST(test_json_numbers);
+	RUN_TEST(test_quiet_bus_rules);
 	RUN_TEST(test_config);
 	RUN_TEST(test_uplink_payloads);
 	RUN_TEST(test_uplink_queue_bound);
