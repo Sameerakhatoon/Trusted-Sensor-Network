@@ -16,8 +16,8 @@ set -eu
 top=$(cd "$(dirname "$0")/.." && pwd)
 REPO2=${REPO2:-$HOME/embedded/secure-bootloader}
 REPO3=${REPO3:-$HOME/embedded/rtos-internals}
-#: the commit repo 3 builds its bootloader from and signs with (M13e)
-REPO2_PIN=d077c0803998b807dfacc1f0cf9ee3bbdbee42ba
+# v0.2.1 (repo 2's release tag; its image library is unchanged, which repo 3 signs with)
+REPO2_PIN=v0.2.1
 REPO3_PIN=v0.2.0
 
 check=0
