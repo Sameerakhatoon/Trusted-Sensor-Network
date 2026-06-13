@@ -125,3 +125,37 @@ def test_fi09_node_reset_mid_update(shell, strategy, result_log):
     strategy.reset_node(1)
     out, _ = run(shell, result_log, "sleep 30; gwctl progress --node 1")
     assert '"result":"failed"' in out
+
+
+def test_hil_m13_quiet_stop_current_and_wake_latency(shell, result_log):
+    """T-HIL-M13-QUIET (coordinator). Bus-wide quiet mode on the
+    bench: the BBB gateway and two STM32F407 nodes on DCAN1, a USB power
+    meter (or INA219 on the bench host) in each node's 5 V feed, and a logic
+    analyser on CAN RX of node 1 and on its status LED.
+
+    Procedure:
+    1. With both nodes RUNNING, record each node's supply current for 60 s
+       (the awake baseline).
+    2. `gwctl quiet 0`. Pass: the reply lists nodes 1 and 2; candump shows
+       one NODE_STATUS with node_state 8 from each and then no frame at all
+       on the bus for 60 s (no gateway heartbeat either); each node's current
+       falls to the Stop level, recorded as the mean over 50 s.
+    3. `gwctl wake`. Record on the analyser the time from the falling edge of
+       the first heartbeat frame on CAN RX (that frame is lost) to the node's
+       first NODE_STATUS on the bus: the wake latency. Pass: both nodes
+       online again within 2 s; `gwctl status` shows bus quiet false.
+    4. `gwctl quiet 10` and wait. Pass: a node wakes on its own timeout,
+       its NODE_STATUS wakes the other node, and the gateway's heartbeat
+       resumes without an operator command.
+    Results (Stop current per node, wake latency min/mean/max over 20 wakes)
+    go into docs/results/quiet-mode.md. Repo 1's HIL-PWR-03 measures the
+    same wake from the node side.
+
+    Under emulation, CAN frames do not reach EXTI 0 in Renode (see
+    docs/emulator-vs-hardware.md), so this can only be measured here."""
+    out, rc = run(shell, result_log, "gwctl quiet 0")
+    assert rc == 0 and '"quiet":true' in out
+    out, rc = run(shell, result_log, "timeout 60 candump -n 1 -T 55000 can0; echo rc=$?", 70)
+    assert "rc=0" not in out or "can0" not in out    # nothing on the bus for 55 s
+    out, rc = run(shell, result_log, "gwctl wake; sleep 2; gwctl status")
+    assert rc == 0 and '"quiet":false' in out

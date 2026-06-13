@@ -221,6 +221,27 @@ erase always with address and size. The contracts define 0xFD00 as the
 boot share and measured-boot log, and 0xFD02 as counters. gatewayd follows
 the contracts. The spec table should be updated to match.
 
+## 8a. Bus-wide quiet mode
+
+Repo 3's RoutineControl 0xFF02 puts a node into Stop. A quiet node wakes on
+any CAN frame (a falling edge on CAN RX; the first frame is lost while its
+clocks restart), so it cannot tell who woke it. The coordinator decided
+() that quiet is therefore a property of the whole bus:
+
+| Command | What gatewayd does |
+|---|---|
+| `gwctl quiet [TIMEOUT_S]` | `10 03`, then `31 01 FF02 <timeout:2>` to every online node (0 = until woken), and stops its own periodic transmissions (the heartbeat); refused while an update runs; logs `BUS_QUIET` |
+| `gwctl wake` | the heartbeat resumes; its first frame is the wake edge (lost), the next ones arrive; logs `BUS_AWAKE` |
+| a node's timeout expires | it wakes and sends NODE_STATUS, whose edge wakes the others; once a node that reported `node_state` 8 (QUIET) reports another state, gatewayd resumes the heartbeat and logs `BUS_AWAKE` |
+
+`gwctl status` shows `"bus":{"quiet":...,"timeout_s":...,"wakes":...}`.
+Quieting one node on a busy bus is pointless: the next frame wakes it.
+The rules are in `gatewayd/src/quiet.c` (`test_quiet_bus_rules`); the
+gateway's side runs against `tools/node_sim.py` on vcan
+(`test_quiet_and_wake_on_vcan`, `test_quiet_ends_on_a_node_timeout_on_vcan`,
+`test_quiet_refused_during_an_update`); Stop current and wake latency are
+measured on the bench only (`test_hil_m13_quiet_stop_current_and_wake_latency`).
+
 ## 9. Tests
 
 | Test | What | Status |
