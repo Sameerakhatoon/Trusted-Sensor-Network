@@ -25,7 +25,7 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 
 | Milestone | Emulator (Me) | Board (Mh) |
 |---|---|---|
-| M0, M1 images | external tree, five defconfigs from shared fragments; QEMU U-Boot built, kernel and images queued | pending hardware |
+| M0, M1 images | external tree, five defconfigs from shared fragments; QEMU image builds and boots; BBB production image built (: MLO 104,416 bytes, signed FIT, SD and eMMC images, RAUC bundle `gateway-0.0.0.raucb`); RT and debug images queued | pending hardware |
 | M2 overlays and buses | composite `am335x-boneblack-gateway.dtb` builds with the three overlays; CAN in QEMU written | pending hardware |
 | M3, M4 AS7341 | six-patch series, each patch W=1 clean, checkpatch --strict and kernel-doc clean; i2c-stub test and KUnit written; sparse needs a newer sparse | pending hardware |
 | M5 telemetry | gatewayd host suite passes under ASan and UBSan (decoder against cantools and repo 3's DBC, store, liveness) | pending hardware |
