@@ -164,7 +164,7 @@ static void usage(void)
 	fprintf(stderr,
 		"usage: gwctl [-s socket] status | telemetry --node N |\n"
 		"       update --node N [--wait] IMAGE_A [IMAGE_B] | progress --node N |\n"
-		"       abort --node N | quiet [TIMEOUT_S] | wake |\n"
+		"       abort --node N | quiet [TIMEOUT_S] | wake | crash --node N |\n"
 		"       pki csr --cn CN [--key F] | pki install CERT CHAIN\n"
 		"       [--out F] | pki days [--cert F]\n");
 }
@@ -232,6 +232,30 @@ int main(int argc, char **argv)
 		}
 		if (strcmp(cmd, "wake") == 0)
 			return run("{\"cmd\":\"wake\"}");
+		if (strcmp(cmd, "crash") == 0) {
+			/* read the node's DID 0xFD23 (layout 1 or 2) through the gateway */
+			static char resp[CTL_REPLY_BUF];
+			char state[16] = "";
+
+			if (node < 1) {
+				usage();
+				return 2;
+			}
+			snprintf(req, sizeof(req), "{\"cmd\":\"crash\",\"node\":%ld,\"start\":1}", node);
+			if (transact(req, resp, sizeof(resp)) < 0)
+				return 1;
+			snprintf(req, sizeof(req), "{\"cmd\":\"crash\",\"node\":%ld}", node);
+			for (int i = 0; i < 60; i++) {
+				(void)json_get_str(resp, "state", state, sizeof(state));
+				if (strcmp(state, "reading") != 0)
+					break;
+				usleep(500000);
+				if (transact(req, resp, sizeof(resp)) < 0)
+					return 1;
+			}
+			puts(resp);
+			return strcmp(state, "done") == 0 ? 0 : 1;
+		}
 		if (strcmp(cmd, "telemetry") == 0 || strcmp(cmd, "progress") == 0 ||
 		    strcmp(cmd, "abort") == 0) {
 			snprintf(req, sizeof(req), "{\"cmd\":\"%s\",\"node\":%ld}", cmd, node);

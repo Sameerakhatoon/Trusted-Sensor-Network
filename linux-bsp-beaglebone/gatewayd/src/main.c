@@ -28,6 +28,7 @@
 #include "imgverify.h"
 #include "json.h"
 #include "loop.h"
+#include "crashrec.h"
 #include "nodes.h"
 #include "quiet.h"
 #include "store.h"
@@ -73,6 +74,12 @@ struct gw {
 	struct keyset keys;
 	struct upd_slot upd[MAX_UPDATES];
 	struct bus_quiet bq;
+	struct crash_read {
+		int state; /* 0 none, 1 reading, 2 done, 3 failed */
+		uint8_t data[640];
+		size_t n;
+		char why[64];
+	} crash[NODES_MAX + 1];
 	struct last_values last[NODES_MAX + 1][16];
 	uint8_t hb_counter;
 	uint64_t ticks;
@@ -541,6 +548,125 @@ static int quiet_node(uint8_t node, uint16_t timeout_s)
 	return 0;
 }
 
+/* gwctl crash: read DID 0xFD23 once (the node marks its record as read) */
+struct crash_job {
+	struct isotp_port port;
+	struct uds_client uds;
+	uint8_t node;
+	bool done;
+};
+
+static void crash_job_close(struct crash_job *j)
+{
+	loop_del_fd(&G.loop, j->port.sock);
+	j->port.ops->close(&j->port);
+	j->done = true; /* freed after uds_on_event() returns */
+}
+
+static void crash_done(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
+{
+	struct crash_job *j = ctx;
+	struct crash_read *c = &G.crash[j->node];
+
+	if (st == UDS_OK && n >= 3 && n - 3 <= sizeof(c->data)) {
+		memcpy(c->data, &r[3], n - 3);
+		c->n = n - 3;
+		c->state = 2;
+	} else {
+		snprintf(c->why, sizeof(c->why), "%s", st == UDS_NEGATIVE ? "negative response"
+						       : st == UDS_OK ? "reply too long"
+								      : "no response");
+		c->state = 3;
+	}
+	crash_job_close(j);
+}
+
+static void crash_fd_cb(void *ctx, uint32_t ev)
+{
+	struct crash_job *j = ctx;
+
+	uds_on_event(&j->uds, ev);
+	if (j->done)
+		free(j);
+}
+
+static int crash_start(uint8_t node)
+{
+	static const uint8_t req[3] = {0x22, 0xFD, 0x23};
+	struct crash_job *j;
+
+	for (int i = 0; i < MAX_UPDATES; i++)
+		if (G.upd[i].in_use && G.upd[i].u.node == node)
+			return -EBUSY;
+	if (G.bq.quiet)
+		return -EAGAIN;
+	j = calloc(1, sizeof(*j));
+	if (!j)
+		return -ENOMEM;
+	j->node = node;
+	j->port.ops = &isotp_port_socket_ops;
+	if (j->port.ops->open(&j->port, G.cfg.can_if, isotp_req_id(node), isotp_resp_id(node),
+			      can_uds.isotp_padding) < 0) {
+		free(j);
+		return -EIO;
+	}
+	uds_init(&j->uds, &j->port, &G.loop);
+	if (loop_add_fd(&G.loop, j->port.sock, EPOLLIN, crash_fd_cb, j) < 0) {
+		j->port.ops->close(&j->port);
+		free(j);
+		return -EIO;
+	}
+	G.crash[node].state = 1;
+	G.crash[node].n = 0;
+	if (uds_request(&j->uds, req, sizeof(req), crash_done, j) < 0) {
+		crash_job_close(j);
+		free(j);
+		G.crash[node].state = 3;
+		return -EIO;
+	}
+	return 0;
+}
+
+static void cmd_crash(struct jbuf *b, long node, bool start)
+{
+	struct crash_read *c;
+	struct crash_record rec;
+
+	if (node < 1 || node > NODES_MAX) {
+		jb_raw(b, "{\"ok\":false,\"error\":\"bad node\"}");
+		return;
+	}
+	c = &G.crash[node];
+	if (start) {
+		int rc = crash_start((uint8_t)node);
+
+		if (rc < 0) {
+			jb_printf(b, "{\"ok\":false,\"error\":\"%s\"}",
+				  rc == -EBUSY ? "an update is running on this node"
+				  : rc == -EAGAIN ? "the bus is quiet" : "could not start the read");
+			return;
+		}
+	}
+	switch (c->state) {
+	case 1: jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"reading\"}", node); return;
+	case 3:
+		jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"failed\",\"why\":", node);
+		jb_str(b, c->why);
+		jb_raw(b, "}");
+		return;
+	case 2: break;
+	default: jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"none\"}", node); return;
+	}
+	if (crashrec_parse(c->data, c->n, &rec) < 0) {
+		jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"done\",\"error\":"
+			  "\"unknown or truncated 0xFD23 layout\",\"bytes\":%zu}", node, c->n);
+		return;
+	}
+	jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"done\",\"record\":", node);
+	crashrec_json(b, &rec);
+	jb_raw(b, "}");
+}
+
 /* gwctl quiet: the whole bus (see quiet.h) */
 static void cmd_quiet(struct jbuf *b, long timeout_s)
 {
@@ -736,6 +862,11 @@ static void ctl_handle(void *ctx, const char *js, char *out, size_t cap)
 		cmd_quiet(&b, t);
 	} else if (strcmp(cmd, "wake") == 0) {
 		cmd_wake(&b);
+	} else if (strcmp(cmd, "crash") == 0) {
+		long start = 0;
+
+		(void)json_get_int(js, "start", &start);
+		cmd_crash(&b, node, start != 0);
 	} else if (strcmp(cmd, "abort") == 0) {
 		for (int i = 0; i < MAX_UPDATES; i++)
 			if (G.upd[i].in_use && G.upd[i].u.node == node)

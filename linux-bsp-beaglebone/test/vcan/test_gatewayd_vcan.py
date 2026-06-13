@@ -60,6 +60,7 @@ confirm_timeout_s = 40
             return (tmp_path / "gatewayd.log").read_text()
 
         db = tmp_path / "telemetry.db"
+        ctl_path = tmp_path / "ctl"   # (inside the class, ctl is the method)
 
     yield G()
     d.terminate()
@@ -224,5 +225,29 @@ def test_quiet_refused_during_an_update(gw):
         assert r.get("ok") is False and "update" in r.get("error", ""), r
     finally:
         gw.ctl("abort", "--node", "1")
+        sim.terminate()
+        sim.wait(10)
+
+
+@pytest.mark.parametrize("layout", [2, 1, 0])
+def test_crash_record_read_on_vcan(gw, layout):
+    """gwctl crash reads DID 0xFD23 through the gateway and decodes repo 3's
+    layout 2 (whole record), the older layout 1 (truncated) or no record."""
+    sim = node_sim("--nodes", "1", "--crash-layout", str(layout))
+    try:
+        wait_online(gw, [1])
+        r = subprocess.run([str(BUILD / "gwctl"), "-s", str(gw.ctl_path), "crash", "--node", "1"],
+                           capture_output=True, text=True, timeout=60)
+        out = json.loads(r.stdout.strip().splitlines()[-1])
+        assert r.returncode == 0 and out["state"] == "done", (r.stdout, r.stderr)
+        rec = out["record"]
+        if layout == 0:
+            assert rec["valid"] is False and rec["version"] == 2, rec
+        else:
+            assert rec["valid"] and rec["version"] == layout, rec
+            assert rec["reason"] == "BusFault" and rec["pc"] == "0x0802a1f0", rec
+            assert rec["truncated"] is (layout == 1), rec
+            assert ("task" in rec) is (layout == 2), rec
+    finally:
         sim.terminate()
         sim.wait(10)

@@ -70,6 +70,7 @@ class Node:
         self.active = 0
         self.confirm_req = False
         self.checked = False                # the received image passed 0xFF01
+        self.crash_read = False
         self.trial_since = None
         self.down_until = 0.0
         self.counters = {}
@@ -146,6 +147,26 @@ class Node:
             self.confirm_req = True
             self.flags |= 0x40                       # v0.2.1: FD00 byte 27 bit 6
 
+    def fd23(self):
+        """DID 0xFD23 in repo 3's layout 2 (whole 416-byte record) or the
+        older layout 1 (first 124 bytes), or <version> <flags> 00 00 with no
+        record (--crash-layout 0)."""
+        layout = self.args.crash_layout
+        if layout == 0:
+            return bytes([2, 0x02 if self.crash_read else 0x00, 0, 0])
+        rec = bytearray(416)
+        struct.pack_into("<HH", rec, 24, 3, 0)                  # BusFault
+        struct.pack_into("<8I", rec, 64, 1, 2, 3, 4, 12, 0x08021235, 0x0802A1F0, 0x21000000)
+        struct.pack_into("<7I", rec, 96, 0x8200, 0, 0, 0x20030000, 0, 0, 0)
+        rec[136:146] = b"uds_server"
+        rec[148], rec[149], rec[150], rec[151] = 7, 4, 0, ord("R")
+        struct.pack_into("<IH", rec, 152, 0x20001000, 256)
+        base = bytes(rec) if layout == 2 else bytes(rec[:124])
+        flags = 0x01 | (0x02 if self.crash_read else 0)
+        self.crash_read = True
+        ext = b"RX\x01" + bytes(125)
+        return struct.pack("<BBH", layout, flags, len(base)) + base + ext
+
     # ---- UDS server --------------------------------------------------------
     def fd00(self):
         self.tick_trial()
@@ -182,6 +203,8 @@ class Node:
                 send(bytes([0x62, 0xFD, 0x10, self.mode]))
             elif did == 0xFD00:
                 send(bytes([0x62, 0xFD, 0x00]) + self.fd00())
+            elif did == 0xFD23:
+                send(bytes([0x62, 0xFD, 0x23]) + self.fd23())
             else:
                 send(bytes([0x7F, 0x22, 0x31]))
         elif sid == 0x10:
@@ -312,6 +335,8 @@ def main():
     ap.add_argument("--bootloader", action="store_true")
     ap.add_argument("--no-telemetry", action="store_true")
     ap.add_argument("--duration", type=float, default=0)
+    ap.add_argument("--crash-layout", type=int, choices=(0, 1, 2), default=0,
+                    help="DID 0xFD23: 0 no record, 1 or 2 (repo 3 layouts)")
     args = ap.parse_args()
     args.nrc = parse_nrc(args.nrc)
     nodes = {int(n): Node(int(n), args) for n in args.nodes.split(",")}

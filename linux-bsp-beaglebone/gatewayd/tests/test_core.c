@@ -12,6 +12,7 @@
 #include "ctl.h"
 #include "iio_reader.h"
 #include "json.h"
+#include "crashrec.h"
 #include "quiet.h"
 #include "loop.h"
 #include "uplink.h"
@@ -199,6 +200,104 @@ static void test_quiet_bus_rules(void)
 	TEST_ASSERT_FALSE(bq_on_status(&q, 0, 1));     /* node 0 is the gateway */
 }
 
+/* ---- DID 0xFD23 crash record, layouts 1 and 2 ------------------------------ */
+
+static void put32(uint8_t *p, uint32_t v)
+{
+	p[0] = (uint8_t)v;
+	p[1] = (uint8_t)(v >> 8);
+	p[2] = (uint8_t)(v >> 16);
+	p[3] = (uint8_t)(v >> 24);
+}
+
+/* header + repo 1 record (first len bytes) + optional 128-byte extension */
+static size_t crash_payload(uint8_t *d, uint8_t version, uint16_t len, bool ext)
+{
+	uint8_t *r = &d[4];
+
+	memset(d, 0, 4 + CRASHREC_FULL + CRASHREC_EXT);
+	d[0] = version;
+	d[1] = 0x01; /* valid */
+	d[2] = (uint8_t)len;
+	d[3] = (uint8_t)(len >> 8);
+	r[24] = 3;                       /* BusFault */
+	put32(&r[64 + 4 * 5], 0x08021235u); /* lr */
+	put32(&r[64 + 4 * 6], 0x0802a1f0u); /* pc */
+	put32(&r[64 + 4 * 7], 0x21000000u); /* xpsr */
+	put32(&r[96], 0x00008200u);      /* cfsr: PRECISERR, BFARVALID */
+	put32(&r[108], 0x20030000u);     /* bfar */
+	put32(&r[132], 0);               /* assert line */
+	memcpy(&r[136], "uds_server", 10);
+	r[136 + 12] = 7;                 /* trace id */
+	r[136 + 13] = 4;                 /* task index */
+	r[136 + 14] = 0;                 /* vectactive */
+	r[136 + 15] = 'R';
+	put32(&r[152], 0x20001000u);
+	return 4u + len + (ext ? CRASHREC_EXT : 0);
+}
+
+static void test_crashrec_layout_2(void)
+{
+	static uint8_t d[4 + CRASHREC_FULL + CRASHREC_EXT];
+	struct crash_record c;
+	size_t n = crash_payload(d, 2, CRASHREC_FULL, true);
+
+	TEST_ASSERT_EQUAL_size_t(548, n);       /* repo 3 */
+	TEST_ASSERT_EQUAL_INT(0, crashrec_parse(d, n, &c));
+	TEST_ASSERT_TRUE(c.valid && c.have_full && c.have_ext && c.have_task);
+	TEST_ASSERT_EQUAL_STRING("BusFault", crashrec_reason_name(c.reason));
+	TEST_ASSERT_EQUAL_HEX32(0x0802a1f0u, c.regs[6]);
+	TEST_ASSERT_EQUAL_HEX32(0x20030000u, c.bfar);
+	TEST_ASSERT_EQUAL_STRING("uds_server", c.task);
+	TEST_ASSERT_EQUAL_UINT8(4, c.task_index);
+	TEST_ASSERT_EQUAL_HEX32(0x20001000u, c.stack_base);
+}
+
+static void test_crashrec_layout_1_truncated(void)
+{
+	static uint8_t d[4 + CRASHREC_FULL + CRASHREC_EXT];
+	struct crash_record c;
+	size_t n = crash_payload(d, 1, 124, true);
+
+	TEST_ASSERT_EQUAL_size_t(256, n);       /* the old 256-byte cap */
+	TEST_ASSERT_EQUAL_INT(0, crashrec_parse(d, n, &c));
+	TEST_ASSERT_TRUE(c.valid && c.have_regs && c.have_fault && c.have_ext);
+	TEST_ASSERT_FALSE(c.have_full);         /* no assert fields, task or stack */
+	TEST_ASSERT_FALSE(c.have_task);
+	TEST_ASSERT_EQUAL_HEX32(0x0802a1f0u, c.regs[6]);
+	TEST_ASSERT_EQUAL_HEX32(0x00008200u, c.cfsr);
+}
+
+static void test_crashrec_none_and_bad(void)
+{
+	static uint8_t d[4 + CRASHREC_FULL + CRASHREC_EXT];
+	static const uint8_t none2[4] = { 2, 0x02, 0, 0 };
+	static const uint8_t none1[4] = { 1, 0x00, 0, 0 };
+	struct crash_record c;
+	char buf[512];
+	struct jbuf b;
+
+	TEST_ASSERT_EQUAL_INT(0, crashrec_parse(none2, 4, &c));
+	TEST_ASSERT_FALSE(c.valid);
+	TEST_ASSERT_TRUE(c.acknowledged);
+	TEST_ASSERT_EQUAL_INT(0, crashrec_parse(none1, 4, &c));
+	TEST_ASSERT_FALSE(c.valid);
+	/* an unknown layout, a short header, a record shorter than its L */
+	crash_payload(d, 3, CRASHREC_FULL, true);
+	TEST_ASSERT_LESS_THAN_INT(0, crashrec_parse(d, 548, &c));
+	TEST_ASSERT_LESS_THAN_INT(0, crashrec_parse(none2, 3, &c));
+	crash_payload(d, 2, CRASHREC_FULL, true);
+	TEST_ASSERT_LESS_THAN_INT(0, crashrec_parse(d, 300, &c));
+	/* the JSON gwctl prints */
+	TEST_ASSERT_EQUAL_INT(0, crashrec_parse(d, 548, &c));
+	jb_init(&b, buf, sizeof(buf));
+	crashrec_json(&b, &c);
+	TEST_ASSERT_FALSE(b.overflow);
+	TEST_ASSERT_NOT_NULL(strstr(buf, "\"reason\":\"BusFault\""));
+	TEST_ASSERT_NOT_NULL(strstr(buf, "\"task\":\"uds_server\""));
+	TEST_ASSERT_NOT_NULL(strstr(buf, "\"truncated\":false"));
+}
+
 /* ---- config ------------------------------------------------------------- */
 
 static void test_config(void)
@@ -335,6 +434,9 @@ int main(void)
 	RUN_TEST(test_json_writer_bounds);
 	RUN_TEST(test_json_numbers);
 	RUN_TEST(test_quiet_bus_rules);
+	RUN_TEST(test_crashrec_layout_2);
+	RUN_TEST(test_crashrec_layout_1_truncated);
+	RUN_TEST(test_crashrec_none_and_bad);
 	RUN_TEST(test_config);
 	RUN_TEST(test_uplink_payloads);
 	RUN_TEST(test_uplink_queue_bound);
