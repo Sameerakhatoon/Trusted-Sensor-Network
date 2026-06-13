@@ -153,6 +153,11 @@ def test_m13e_05_node_reset_during_download(system):
         pytest.skip("pending: repo 3's tools/renode/node_vcan.py has no node reset hook yet")
     start = system.node(1)
     assert start["slot"] == "B" and not start["updating"], start
+    # Scenario 04 ended with the gateway's abort reset; behind an emulated
+    # bootloader the node takes longer to answer UDS again than NODE_STATUS
+    # suggests (round 15 started too early: "no response in READ_MODE").
+    fd00 = uds_read(VCAN, 1, [0xFD00], attempts=10)[0xFD00]
+    assert fd00[0] == 0 and fd00[2] == 1, fd00.hex()      # application, on slot B
     out, rc = system.gw.run("gwctl update --node 1 /data/m13/good3_slotA.tsn /data/m13/node_slotB.tsn")
     assert rc == 0, out
     # reset the node part-way through TransferData
