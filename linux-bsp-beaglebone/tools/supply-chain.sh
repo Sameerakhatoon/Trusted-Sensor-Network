@@ -30,7 +30,9 @@ mk legal-info >"$sc/legal-info.log" 2>&1
 tar -C "$out" -czf "$sc/legal-info.tar.gz" legal-info
 
 # SC-SB-02: CycloneDX from the build's own package metadata
-make -C "$BR_DIR" O="$out" show-info >"$sc/show-info.json"
+# -s --no-print-directory: the output must be only the JSON ("make:
+# Entering directory" on stdout broke generate-cyclonedx)
+make -s --no-print-directory -C "$BR_DIR" O="$out" show-info >"$sc/show-info.json"
 python3 "$BR_DIR/utils/generate-cyclonedx" -i "$sc/show-info.json" -o "$sc/sbom.cdx.json"
 
 # SC-SB-04/05: every package in the image is in the SBOM, with a licence;
