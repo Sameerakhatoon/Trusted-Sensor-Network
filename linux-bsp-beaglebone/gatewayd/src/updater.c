@@ -452,9 +452,16 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 			return;
 		}
 		{
-			char why[64];
+			char why[96];
 
-			snprintf(why, sizeof(why), "no response in %s", upd_state_name(u->state));
+			/* say which side lost it: our frames (no flow control) or
+			 * the node's reply */
+			if (u->uds.st.last_tx_err == -ECOMM)
+				snprintf(why, sizeof(why), "no response in %s (%u sends without flow "
+					 "control from the node, ECOMM)", upd_state_name(u->state),
+					 u->uds.st.tx_lost);
+			else
+				snprintf(why, sizeof(why), "no response in %s", upd_state_name(u->state));
 			abort_reset(u, why);
 		}
 		return;

@@ -233,6 +233,23 @@ void uds_on_event(struct uds_client *c, uint32_t events)
 	for (;;) {
 		ssize_t n = c->port->ops->recv(c->port, c->rx, sizeof(c->rx));
 
+		/* (the kernel may also report the failed send as EPOLLOUT first,
+		 * so tx_in_progress can already be clear here) */
+		if (n < 0 && c->busy) {
+			/* The kernel reports a failed multi-frame send on the
+			 * socket: -ECOMM when the receiver sent no flow control
+			 * within N_Bs, so our frames did not reach it. Fail the
+			 * request now, as a timeout the caller retries, and keep
+			 * the cause; before, it was read and dropped here and the
+			 * request waited P2* before "no response". */
+			c->st.tx_lost++;
+			c->st.last_tx_err = (int)n;
+			c->tx_in_progress = false;
+			(void)loop_mod_fd(c->loop, c->port->ops->fd(c->port), EPOLLIN);
+			c->st.timeouts++;
+			finish(c, UDS_TIMEOUT, NULL, 0);
+			return;
+		}
 		if (n <= 0)
 			break;
 		handle_pdu(c, c->rx, (size_t)n);

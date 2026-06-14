@@ -251,3 +251,20 @@ def test_crash_record_read_on_vcan(gw, layout):
     finally:
         sim.terminate()
         sim.wait(10)
+
+
+def test_lost_flow_control_is_named_on_vcan(gw):
+    """A node that vanishes mid-download: the kernel's ISO-TP socket reports
+    ECOMM (no flow control within N_Bs) for the next multi-frame block, and
+    the failure says so instead of a bare "no response" (repo 3 asked which
+    side lost the frames in M13e round 16)."""
+    # the node closes its ISO-TP socket after the first block: the second
+    # block's first frame gets no flow control (good-b.simg is three blocks)
+    sim = node_sim("--nodes", "1", "--vanish-after-blocks", "1")
+    wait_online(gw, [1])
+    gw.ctl("update", "--node", "1", str(IMAGES / "good-a.simg"), str(IMAGES / "good-b.simg"))
+    p = wait_done(gw, 1, 120)
+    sim.terminate()
+    sim.wait(10)
+    assert p["state"] == "FAILED", p
+    assert "ECOMM" in p["why"], (p, gw.log()[-3000:])

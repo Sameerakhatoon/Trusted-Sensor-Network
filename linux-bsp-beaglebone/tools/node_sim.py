@@ -71,6 +71,7 @@ class Node:
         self.confirm_req = False
         self.checked = False                # the received image passed 0xFF01
         self.crash_read = False
+        self.vanished = False
         self.trial_since = None
         self.down_until = 0.0
         self.counters = {}
@@ -246,6 +247,8 @@ class Node:
                 self.drop_block = 0
                 return                      # programmed, reply lost
             send(bytes([0x76, bsc]))
+            if self.args.vanish_after_blocks and self.blocks == self.args.vanish_after_blocks:
+                self.vanished = True        # serve() closes the socket
         elif sid == 0x37:
             if len(self.flash) != self.expect:
                 send(bytes([0x7F, 0x37, 0x24]))
@@ -335,6 +338,8 @@ def main():
     ap.add_argument("--bootloader", action="store_true")
     ap.add_argument("--no-telemetry", action="store_true")
     ap.add_argument("--duration", type=float, default=0)
+    ap.add_argument("--vanish-after-blocks", type=int, default=0,
+                    help="close the ISO-TP socket after acknowledging this many blocks: the next block gets no flow control")
     ap.add_argument("--crash-layout", type=int, choices=(0, 1, 2), default=0,
                     help="DID 0xFD23: 0 no record, 1 or 2 (repo 3 layouts)")
     args = ap.parse_args()
@@ -354,6 +359,10 @@ def main():
             if q:
                 with node.lock:
                     node.handle(q, s.send)
+                if node.vanished:
+                    s.close()               # no more flow control for this node
+                    print("node %d: vanished" % node.n, flush=True)
+                    return
 
     for s, node in socks.values():
         threading.Thread(target=serve, args=(s, node), daemon=True).start()
