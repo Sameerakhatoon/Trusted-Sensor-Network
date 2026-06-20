@@ -122,7 +122,9 @@ class Node:
         b1 = (self.running & 1) | (0x02 if trial else 0) | \
              (0x04 if (not trial or self.confirm_req) else 0)
         for base, body in ((0x200, bytes([state, b1, 1, 0, 0, 0])),
-                           (0x180, struct.pack("<hHH", 2345, 4512, 50650)),
+                           # humidity all ones = "not available" (--env-na)
+                           (0x180, struct.pack("<hHH", 2345,
+                                               0xFFFF if self.args.env_na else 4512, 50650)),
                            (0x100, struct.pack("<hhh", 12, -8, 1003))):
             cid = base + self.n
             c = self.counters.get(cid, 0)
@@ -338,6 +340,8 @@ def main():
     ap.add_argument("--bootloader", action="store_true")
     ap.add_argument("--no-telemetry", action="store_true")
     ap.add_argument("--duration", type=float, default=0)
+    ap.add_argument("--env-na", action="store_true",
+                    help="send ENV humidity as all ones (not available)")
     ap.add_argument("--vanish-after-blocks", type=int, default=0,
                     help="close the ISO-TP socket after acknowledging this many blocks: the next block gets no flow control")
     ap.add_argument("--crash-layout", type=int, choices=(0, 1, 2), default=0,
