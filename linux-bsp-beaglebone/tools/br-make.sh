@@ -45,6 +45,23 @@ mkdir -p "$out"
 if [ ! -f "$out/.config" ] || [ "$top/br2-external/configs/$defconfig" -nt "$out/.config" ]; then
 	make -C "$BR_DIR" O="$out" BR2_EXTERNAL="$top/br2-external" "$defconfig"
 fi
+
+# uboot-tools from the bootloader's U-Boot source (board/common/override.mk):
+# the same tarball, checked against the hash the uboot package uses
+ubver=$(sed -n 's/^BR2_TARGET_UBOOT_CUSTOM_VERSION_VALUE="\(.*\)"/\1/p' "$out/.config")
+if [ -n "$ubver" ] && [ ! -f "$out/gw-uboot-src/.gw-$ubver" ]; then
+	tarball=$BR2_DL_DIR/uboot/u-boot-$ubver.tar.bz2
+	[ -f "$tarball" ] || make -C "$BR_DIR" O="$out" uboot-source
+	want=$(awk -v f="u-boot-$ubver.tar.bz2" '$1 == "sha256" && $3 == f { print $2 }' \
+		"$top/br2-external/patches/uboot/uboot.hash")
+	have=$(sha256sum "$tarball" | cut -d' ' -f1)
+	[ -n "$want" ] && [ "$want" = "$have" ] || { echo "br-make: $tarball does not match uboot.hash" >&2; exit 1; }
+	rm -rf "$out/gw-uboot-src"
+	mkdir -p "$out/gw-uboot-src"
+	tar -xjf "$tarball" -C "$out/gw-uboot-src" --strip-components=1
+	touch "$out/gw-uboot-src/.gw-$ubver"
+fi
+
 # GW_LOCK overrides the shared lock file only when the coordinator says so
 exec flock "${GW_LOCK:-/tmp/embedded-heavy.lock}" nice -n 10 make -C "$BR_DIR" O="$out" \
 	${GW_JLEVEL:+BR2_JLEVEL=$GW_JLEVEL} "$@"

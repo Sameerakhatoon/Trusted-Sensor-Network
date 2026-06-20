@@ -63,3 +63,9 @@ CONFIG_KUNIT=m
 # Tracing support used by the measurement tools (cheap when idle)
 CONFIG_FTRACE=y
 CONFIG_DEBUG_FS=y
+
+# Not on the gateway: USB mass storage (udev probing a hotplugged stick runs
+# libblkid as root, CVE-2026-13595) and Bluetooth (the board has none,
+# CVE-2021-3564); CVE triage 
+# CONFIG_USB_STORAGE is not set
+# CONFIG_BT is not set
