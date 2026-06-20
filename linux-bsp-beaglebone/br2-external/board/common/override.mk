@@ -1,21 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# Package overrides (BR2_PACKAGE_OVERRIDE_FILE).
-#
-# uboot-tools: fw_printenv/fw_setenv in the image, mkimage and friends on the
-# build machine. Buildroot 2026.02 packages them at 2025.10, a second and
-# older U-Boot next to the 2026.10 bootloader, and the CVE check matched the
-# image's copy against CVE-2026-46728 (FIT signature bypass before 2026.04).
-# Both are built from the bootloader's own U-Boot 2026.10 source instead:
-# tools/br-make.sh extracts the same tarball the bootloader uses, checked
-# against patches/uboot/uboot.hash, into $(BASE_DIR)/gw-uboot-src.
+# Package overrides (BR2_PACKAGE_OVERRIDE_FILE): packages built from a newer
+# source than Buildroot 2026.02.3 ships. The sources, their hashes and the
+# reason for each are in override-sources.txt; tools/br-make.sh extracts
+# them into $(BASE_DIR)/gw-src/<name>.
 #
 # An overridden package reports its version as "custom"; the CPE version is
-# set explicitly so the SBOM and the CVE check still see 2026.10.
-GW_UBOOT_SRC ?= $(BASE_DIR)/gw-uboot-src
-GW_UBOOT_VERSION ?= 2026.10
+# set explicitly so the SBOM and the CVE check see the real version.
+GW_SRC ?= $(BASE_DIR)/gw-src
 
-UBOOT_TOOLS_OVERRIDE_SRCDIR = $(GW_UBOOT_SRC)
-HOST_UBOOT_TOOLS_OVERRIDE_SRCDIR = $(GW_UBOOT_SRC)
-UBOOT_TOOLS_CPE_ID_VERSION = $(GW_UBOOT_VERSION)
-HOST_UBOOT_TOOLS_CPE_ID_VERSION = $(GW_UBOOT_VERSION)
+# uboot-tools: fw_printenv/fw_setenv in the image, mkimage on the build
+# machine, from the bootloader's own U-Boot 2026.10 (Buildroot: 2025.10)
+UBOOT_TOOLS_OVERRIDE_SRCDIR = $(GW_SRC)/uboot-tools
+HOST_UBOOT_TOOLS_OVERRIDE_SRCDIR = $(GW_SRC)/uboot-tools
+UBOOT_TOOLS_CPE_ID_VERSION = 2026.10
+HOST_UBOOT_TOOLS_CPE_ID_VERSION = 2026.10
+
+# OpenSSL 3.6.5 in the image (Buildroot: 3.6.2; CVE-2026-35189 and others)
+LIBOPENSSL_OVERRIDE_SRCDIR = $(GW_SRC)/libopenssl
+LIBOPENSSL_CPE_ID_VERSION = 3.6.5
+
+# util-linux 2.42.2 in the image (Buildroot: 2.41.4; CVE-2026-13595); the
+# libraries package builds from the same source
+UTIL_LINUX_OVERRIDE_SRCDIR = $(GW_SRC)/util-linux
+UTIL_LINUX_LIBS_OVERRIDE_SRCDIR = $(GW_SRC)/util-linux
+UTIL_LINUX_CPE_ID_VERSION = 2.42.2
+UTIL_LINUX_LIBS_CPE_ID_VERSION = 2.42.2
