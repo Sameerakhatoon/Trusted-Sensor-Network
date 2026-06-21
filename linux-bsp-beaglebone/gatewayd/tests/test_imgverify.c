@@ -77,6 +77,25 @@ static void test_unknown_root_rejected(void)
 	TEST_ASSERT_EQUAL_UINT8(RSN_CERT_SIG, check("unknown-key-a.simg"));
 }
 
+/*
+ * GW-IMG-05: a certificate that names a root the gateway did not load must
+ * be rejected before its signature is checked. The test keyset loads only
+ * root0.pub, so roots 1 and 2 are absent.
+ *
+ * missing-root-a names root 1 with an honest rogue signature: before the
+ * fix the gateway reached the signature check (against an all-zero key) and
+ * failed it as RSN_CERT_SIG. forged-zero-a names root 1 with the forged
+ * R=identity, S=0 signature that OpenSSL accepts against the all-zero key
+ * about one message in four: before the fix that certificate, and the whole
+ * image signed by its own key, verified as RSN_OK. Both must now stop at
+ * RSN_ROOT_REVOKED, the reason the absent root earns.
+ */
+static void test_absent_root_rejected_before_signature(void)
+{
+	TEST_ASSERT_EQUAL_UINT8(RSN_ROOT_REVOKED, check("missing-root-a.simg"));
+	TEST_ASSERT_EQUAL_UINT8(RSN_ROOT_REVOKED, check("forged-zero-a.simg"));
+}
+
 /* T-HOST-18: malformed images */
 static void test_malformed_rejected(void)
 {
@@ -187,6 +206,7 @@ int main(void)
 	RUN_TEST(test_good_images_verify);
 	RUN_TEST(test_modified_byte_rejected);
 	RUN_TEST(test_unknown_root_rejected);
+	RUN_TEST(test_absent_root_rejected_before_signature);
 	RUN_TEST(test_malformed_rejected);
 	RUN_TEST(test_wrong_hwid_rejected);
 	RUN_TEST(test_node_floor_and_slot);

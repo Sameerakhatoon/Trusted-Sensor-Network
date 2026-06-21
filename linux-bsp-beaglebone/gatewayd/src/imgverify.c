@@ -100,6 +100,8 @@ static int hexval(char c)
 
 int keyset_add_hex(struct keyset *ks, unsigned int index, const char *hex)
 {
+	uint8_t any = 0;
+
 	if (index >= IMG_ROOTS)
 		return -EINVAL;
 	for (int i = 0; i < 32; i++) {
@@ -108,7 +110,12 @@ int keyset_add_hex(struct keyset *ks, unsigned int index, const char *hex)
 		if (hi < 0 || lo < 0)
 			return -EINVAL;
 		ks->root[index][i] = (uint8_t)((hi << 4) | lo);
+		any |= ks->root[index][i];
 	}
+	/* The all-zero key decodes to a small-order Ed25519 point and must
+	 * never be a trusted root (book chapter 29 section 29.14). */
+	if (any == 0)
+		return -EINVAL;
 	ks->present[index] = true;
 	return 0;
 }
@@ -132,14 +139,20 @@ int keyset_load(struct keyset *ks, const char *dir)
 	return found > 0 ? found : -ENOENT;
 }
 
-/* Roots the gateway does not have are replaced by an all-zero key, which
- * no signature verifies against (and RFC 8032 rejects outright). */
+/* A root the gateway has not loaded is treated as revoked: keycert_check()
+ * then returns RSN_ROOT_REVOKED before any signature check. This matters
+ * because an absent root was filled with 32 zero bytes, and the all-zero
+ * Ed25519 key is a small-order point: OpenSSL accepts a forged R=identity,
+ * S=0 signature against it for about one message in four (GW-IMG-05, book
+ * chapter 29 section 29.14). Rejecting the certificate on the missing root
+ * closes that before the signature is ever examined. */
 static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks, uint8_t slot_id,
 		      uint32_t app_floor, uint16_t serial_floor, uint8_t revoked, bool production,
 		      struct img_summary *out)
 {
 	static uint8_t roots[IMG_ROOTS][32];
 	uint32_t base = slot_id == TSN_SLOT_B ? TSN_SLOT_B_BASE : TSN_SLOT_A_BASE;
+	uint8_t absent = 0;
 	uint8_t *slot;
 	verify_policy_t pol;
 	image_info_t info;
@@ -156,17 +169,19 @@ static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks, u
 	memcpy(slot, img, len);
 
 	for (unsigned int i = 0; i < IMG_ROOTS; i++) {
-		if (ks->present[i])
+		if (ks->present[i]) {
 			memcpy(roots[i], ks->root[i], 32);
-		else
+		} else {
 			memset(roots[i], 0, 32);
+			absent |= (uint8_t)(1u << i);
+		}
 	}
 	memset(&pol, 0, sizeof(pol));
 	pol.roots = (const uint8_t(*)[32])roots;
 	pol.app_floor = app_floor;
 	pol.golden_floor = app_floor;
 	pol.key_serial_floor = serial_floor;
-	pol.root_revoked_mask = revoked;
+	pol.root_revoked_mask = (uint8_t)(revoked | absent);
 	pol.production = production;
 	pol.board_id = TSN_BOARD_ID;
 	pol.board_rev = ks->board_rev;

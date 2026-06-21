@@ -32,7 +32,9 @@ import os
 import random
 import struct
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (Ed25519PrivateKey,
+                                                               Ed25519PublicKey)
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 IMG_MAGIC = 0x314E5354
@@ -54,11 +56,36 @@ def pub(k):
     return k.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
 
 
-def keycert(root, root_index, key, serial=1, usage=0x01, flags=0x01, board=0xFFFF):
+def cert_body(root_index, key, serial, usage=0x01, flags=0x01, board=0xFFFF):
     body = struct.pack("<IBBBBHHI", KCRT_MAGIC, 1, root_index, usage, flags, serial, board, 0)
     body += pub(key)
     assert len(body) == 48
+    return body
+
+
+def keycert(root, root_index, key, serial=1, usage=0x01, flags=0x01, board=0xFFFF):
+    body = cert_body(root_index, key, serial, usage, flags, board)
     return body + root.sign(b"TSN1-KC" + body)
+
+
+def forged_zero_cert(key, root_index=1):
+    """A certificate that names an unloaded root (so the gateway checks it
+    against an all-zero key) with a forged Ed25519 signature R=identity,
+    S=0. With S=0 the RFC 8032 check reduces to R + [k]A == identity, and
+    for the order-4 all-zero A that holds whenever the challenge k is a
+    multiple of 4: about one certificate in four. The serial is searched
+    until OpenSSL accepts the forgery, so the committed vector is one that
+    the pre-fix gateway would have verified."""
+    zero = Ed25519PublicKey.from_public_bytes(b"\x00" * 32)
+    sig = bytes([1]) + bytes(31) + bytes(32)   # R = (0,1) encoded, S = 0
+    for serial in range(1, 1 << 16):
+        body = cert_body(root_index, key, serial)
+        try:
+            zero.verify(sig, b"TSN1-KC" + body)
+            return body + sig
+        except InvalidSignature:
+            continue
+    raise SystemExit("no forged serial found")
 
 
 def image(slot, key, cert, version=(1, 2, 0), build=7, counter=5, board=BOARD_ID,
@@ -126,6 +153,15 @@ def main():
     # a second release for update tests: version 1.3.0, counter 6
     w("v130-a.simg", image(0, sk, cert, version=(1, 3, 0), counter=6))
     w("v130-b.simg", image(1, sk, cert, version=(1, 3, 0), counter=6))
+    # GW-IMG-05 absent-root cases. root0.pub is the only root the test
+    # keyset loads, so roots 1 and 2 are absent. missing-root names root 1
+    # with an honest rogue signature (the pre-fix gateway reached the
+    # signature check and failed it as RSN_CERT_SIG); forged-zero names
+    # root 1 with the R=identity, S=0 forgery that the pre-fix gateway
+    # accepted against the all-zero key. The fix rejects both as
+    # RSN_ROOT_REVOKED before any signature check.
+    w("missing-root-a.simg", image(0, sk, keycert(other_root, 1, sk)))
+    w("forged-zero-a.simg", image(0, sk, forged_zero_cert(sk)))
 
 
 if __name__ == "__main__":
