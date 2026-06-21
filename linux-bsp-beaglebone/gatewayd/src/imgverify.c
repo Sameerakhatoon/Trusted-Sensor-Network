@@ -100,6 +100,7 @@ static int hexval(char c)
 
 int keyset_add_hex(struct keyset *ks, unsigned int index, const char *hex)
 {
+	uint8_t key[32];
 	uint8_t any = 0;
 
 	if (index >= IMG_ROOTS)
@@ -109,13 +110,20 @@ int keyset_add_hex(struct keyset *ks, unsigned int index, const char *hex)
 
 		if (hi < 0 || lo < 0)
 			return -EINVAL;
-		ks->root[index][i] = (uint8_t)((hi << 4) | lo);
-		any |= ks->root[index][i];
+		key[i] = (uint8_t)((hi << 4) | lo);
+		any |= key[i];
 	}
+	/* Exactly 64 hex characters: a 65th hex digit means the line is longer
+	 * than a key, and is rejected rather than silently truncated. */
+	if (hexval(hex[64]) >= 0)
+		return -EINVAL;
 	/* The all-zero key decodes to a small-order Ed25519 point and must
 	 * never be a trusted root (book chapter 29 section 29.14). */
 	if (any == 0)
 		return -EINVAL;
+	/* Only commit the root once the whole line has validated, so a bad line
+	 * never leaves a partly written root behind. */
+	memcpy(ks->root[index], key, sizeof(key));
 	ks->present[index] = true;
 	return 0;
 }

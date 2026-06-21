@@ -3,6 +3,7 @@
  * T-HOST-18 to T-HOST-21: node image verification on the gateway, with
  * repo 2's verifier and OpenSSL's Ed25519.
  */
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +95,29 @@ static void test_absent_root_rejected_before_signature(void)
 {
 	TEST_ASSERT_EQUAL_UINT8(RSN_ROOT_REVOKED, check("missing-root-a.simg"));
 	TEST_ASSERT_EQUAL_UINT8(RSN_ROOT_REVOKED, check("forged-zero-a.simg"));
+}
+
+/* keyset_add_hex() rejects an over-length line and an all-zero key, and a
+ * rejected line never overwrites a root loaded earlier. */
+static void test_keyset_add_hex_rejects_and_keeps(void)
+{
+	static const char good[] =
+		"11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff";
+	static const char zero[] =
+		"0000000000000000000000000000000000000000000000000000000000000000";
+	static const char toolong[] =
+		"11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff0";
+	struct keyset ks;
+
+	memset(&ks, 0, sizeof(ks));
+	TEST_ASSERT_EQUAL_INT(0, keyset_add_hex(&ks, 0, good));
+	TEST_ASSERT_TRUE(ks.present[0]);
+	TEST_ASSERT_EQUAL_INT(-EINVAL, keyset_add_hex(&ks, 0, zero));
+	TEST_ASSERT_EQUAL_INT(-EINVAL, keyset_add_hex(&ks, 0, toolong));
+	/* still the good key, untouched */
+	TEST_ASSERT_TRUE(ks.present[0]);
+	TEST_ASSERT_EQUAL_UINT8(0x11, ks.root[0][0]);
+	TEST_ASSERT_EQUAL_UINT8(0xff, ks.root[0][31]);
 }
 
 /* T-HOST-18: malformed images */
@@ -207,6 +231,7 @@ int main(void)
 	RUN_TEST(test_modified_byte_rejected);
 	RUN_TEST(test_unknown_root_rejected);
 	RUN_TEST(test_absent_root_rejected_before_signature);
+	RUN_TEST(test_keyset_add_hex_rejects_and_keeps);
 	RUN_TEST(test_malformed_rejected);
 	RUN_TEST(test_wrong_hwid_rejected);
 	RUN_TEST(test_node_floor_and_slot);
