@@ -32,7 +32,8 @@ All topics are under `tsn/<mqtt_cn>/`:
 | Topic | Content | QoS | Retained |
 |---|---|---|---|
 | `tsn/<cn>/status` | `{"state":"online","version":...}` on connect; the same with `"offline"` as the last will | 1 | yes |
-| `tsn/<cn>/telemetry` and the other suffixes from gatewayd | decoded node samples (JSON, `null` for "not available") and events | as published | no |
+| `tsn/<cn>/node/<n>/telemetry` | node n's latest decoded message, once a second: `{"node":n,"ts":...,"v":{...}}` with `null` for "not available" | 0 | no |
+| `tsn/<cn>/events` | node liveness, CAN state and update events | 1 | no |
 
 TLS: mutual, TLS 1.2 at least (1.3 preferred by OpenSSL), the broker's
 certificate checked against `mqtt_ca`. Messages are queued in memory while
