@@ -681,11 +681,49 @@ static void test_positive_reply_matched_by_echo(void)
 	}
 }
 
+/* B items 3 and 4: only a send-side ECOMM counts as tx_lost; a receive-side
+ * error does not, and a later success clears last_tx_err. */
+static void test_tx_lost_counts_send_errors_only(void)
+{
+	struct scriptport sp;
+	struct isotp_port p;
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+	static const uint8_t good[4] = { 0x62, 0xFD, 0x00, 0x01 };
+
+	sp_bind(&sp, &p);
+	uds_set_p2_floor(0);
+	uds_init(&c, &p, &L);
+
+	/* a receive-side error is not a lost send */
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	sp.recv_err = -EBADMSG;
+	uds_on_event(&c, 1u);
+	TEST_ASSERT_EQUAL_INT(UDS_TIMEOUT, cap_st);
+	TEST_ASSERT_EQUAL_UINT32(0, c.st.tx_lost);
+	TEST_ASSERT_EQUAL_INT(0, c.st.last_tx_err);
+
+	/* a send-side ECOMM counts and is recorded */
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	sp.recv_err = -ECOMM;
+	uds_on_event(&c, 1u);
+	TEST_ASSERT_EQUAL_UINT32(1, c.st.tx_lost);
+	TEST_ASSERT_EQUAL_INT(-ECOMM, c.st.last_tx_err);
+
+	/* a later success clears last_tx_err */
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	sp_push(&sp, good, 4);
+	uds_on_event(&c, 1u);
+	TEST_ASSERT_EQUAL_INT(UDS_OK, cap_st);
+	TEST_ASSERT_EQUAL_INT(0, c.st.last_tx_err);
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
 	RUN_TEST(test_eagain_retries_on_writable);
 	RUN_TEST(test_positive_reply_matched_by_echo);
+	RUN_TEST(test_tx_lost_counts_send_errors_only);
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);
