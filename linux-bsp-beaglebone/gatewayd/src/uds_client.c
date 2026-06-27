@@ -108,29 +108,37 @@ void uds_set_session_active(struct uds_client *c, bool active)
 
 static int transmit(struct uds_client *c)
 {
+	int fd = c->port->ops->fd(c->port);
 	ssize_t n = c->port->ops->send(c->port, c->req, c->req_len);
 
 	if (n == -EAGAIN) {
-		/* A previous multi-frame PDU is still going out (spec 6.10
-		 * gotcha): wait for EPOLLOUT. P2 starts when the request is
-		 * actually accepted. */
+		/* The socket send buffer is full: a previous multi-frame PDU is
+		 * still going out (spec 6.10 gotcha). Register EPOLLOUT and retry
+		 * when the fd is writable (uds_on_event drives it); P2 starts when
+		 * the request is actually accepted. */
 		c->waiting_tx = true;
+		if (fd >= 0)
+			(void)loop_mod_fd(c->loop, fd, EPOLLIN | EPOLLOUT);
 		arm(c, c->p2star_ms);
 		return 0;
 	}
 	if (n < 0)
 		return (int)n;
 	c->waiting_tx = false;
-	if (c->req_len > 7u && c->port->ops->fd(c->port) >= 0) {
+	if (c->req_len > 7u && fd >= 0) {
 		/* Multi-frame: write() only queued the PDU. The kernel socket
 		 * reports EPOLLOUT once the last consecutive frame is out, and
 		 * P2 runs from there (ISO 14229-2 P2 starts at the end of the
 		 * request). Until then allow N_Bs per block plus P2*. */
 		c->tx_in_progress = true;
-		(void)loop_mod_fd(c->loop, c->port->ops->fd(c->port), EPOLLIN | EPOLLOUT);
+		(void)loop_mod_fd(c->loop, fd, EPOLLIN | EPOLLOUT);
 		arm(c, c->p2star_ms + UDS_TX_ALLOWANCE_MS);
 		return 0;
 	}
+	/* Single frame accepted: drop any EPOLLOUT asked for on an earlier
+	 * EAGAIN and wait for the reply. */
+	if (fd >= 0)
+		(void)loop_mod_fd(c->loop, fd, EPOLLIN);
 	c->first_sent_ns = c->loop->now();
 	arm(c, c->p2_ms);
 	return 0;

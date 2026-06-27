@@ -5,6 +5,7 @@
  * real ones (P2 50 ms, P2* 5,000 ms, TesterPresent 2 s): the fake clock
  * jumps instead of the test waiting.
  */
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -524,9 +525,125 @@ static void test_wrong_slot_build_rejected(void)
 	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x10));
 }
 
+/*
+ * A scripted ISO-TP port for direct uds_client tests (bug B, chapter 27
+ * section 27.15). send() can be told to fail once with -EAGAIN; recv()
+ * returns queued raw PDUs in order, or a one-shot error.
+ */
+struct scriptport {
+	uint8_t q[16][64];
+	size_t ql[16];
+	unsigned int nq, head;
+	unsigned int sends;
+	int eagain_once;
+	int recv_err; /* one-shot negative errno from recv() */
+};
+
+static int sp_open(struct isotp_port *p, const char *i, uint32_t tx, uint32_t rx, uint8_t pad)
+{
+	(void)p; (void)i; (void)tx; (void)rx; (void)pad;
+	return 0;
+}
+
+static ssize_t sp_send(struct isotp_port *p, const uint8_t *b, size_t n)
+{
+	struct scriptport *s = p->impl;
+
+	(void)b;
+	if (s->eagain_once) {
+		s->eagain_once = 0;
+		return -EAGAIN;
+	}
+	s->sends++;
+	return (ssize_t)n;
+}
+
+static ssize_t sp_recv(struct isotp_port *p, uint8_t *b, size_t cap)
+{
+	struct scriptport *s = p->impl;
+	size_t n;
+
+	if (s->recv_err) {
+		int e = s->recv_err;
+
+		s->recv_err = 0;
+		return e;
+	}
+	if (s->head >= s->nq)
+		return 0;
+	n = s->ql[s->head] < cap ? s->ql[s->head] : cap;
+	memcpy(b, s->q[s->head], n);
+	s->head++;
+	return (ssize_t)n;
+}
+
+static int sp_fd(const struct isotp_port *p) { (void)p; return -1; }
+static void sp_close(struct isotp_port *p) { (void)p; }
+
+static const struct isotp_port_ops script_ops = {
+	.open = sp_open, .send = sp_send, .recv = sp_recv, .fd = sp_fd, .close = sp_close,
+};
+
+static void sp_push(struct scriptport *s, const uint8_t *d, size_t n)
+{
+	memcpy(s->q[s->nq], d, n);
+	s->ql[s->nq] = n;
+	s->nq++;
+}
+
+static enum uds_status cap_st;
+static uint8_t cap_resp[64];
+static size_t cap_len;
+static int cap_calls;
+
+static void cap_cb(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
+{
+	(void)ctx;
+	cap_st = st;
+	cap_len = n;
+	cap_calls++;
+	if (r && n <= sizeof(cap_resp))
+		memcpy(cap_resp, r, n);
+}
+
+static void sp_bind(struct scriptport *sp, struct isotp_port *p)
+{
+	memset(sp, 0, sizeof(*sp));
+	memset(p, 0, sizeof(*p));
+	p->ops = &script_ops;
+	p->impl = sp;
+	cap_calls = 0;
+	cap_st = (enum uds_status)0xFF;
+}
+
+/* B item 1: on -EAGAIN the send is deferred and retried when the fd is
+ * writable; the request is not lost. */
+static void test_eagain_retries_on_writable(void)
+{
+	struct scriptport sp;
+	struct isotp_port p;
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+	static const uint8_t good[4] = { 0x62, 0xFD, 0x00, 0x05 };
+
+	sp_bind(&sp, &p);
+	sp.eagain_once = 1;
+	uds_set_p2_floor(0);
+	uds_init(&c, &p, &L);
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	TEST_ASSERT_TRUE(c.waiting_tx);      /* send deferred, not failed */
+	TEST_ASSERT_EQUAL_UINT(0, sp.sends);
+	sp_push(&sp, good, 4);
+	uds_on_event(&c, 4u /* EPOLLOUT */);  /* writable: retransmit, then read */
+	TEST_ASSERT_EQUAL_UINT(1, sp.sends);
+	TEST_ASSERT_FALSE(c.waiting_tx);
+	TEST_ASSERT_EQUAL_INT(UDS_OK, cap_st);
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
+	RUN_TEST(test_eagain_retries_on_writable);
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);
