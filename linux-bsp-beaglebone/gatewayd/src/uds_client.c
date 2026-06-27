@@ -192,6 +192,21 @@ void uds_apply_session_timing(struct uds_client *c, const uint8_t *resp, size_t 
 	apply_floor(c);
 }
 
+/* Bytes a positive response echoes after the response SID, which identify
+ * which request it answers: the 2-byte DID for 0x22, the routine control
+ * type plus 2-byte routine id for 0x31, the session sub-function for 0x10.
+ * Other services (0x34, 0x37) echo nothing fixed, and 0x36's block counter
+ * is matched by the updater, so those stay matched by SID alone. */
+static size_t positive_echo_len(uint8_t sid)
+{
+	switch (sid) {
+	case 0x22: return 2;
+	case 0x31: return 3;
+	case 0x10: return 1;
+	default: return 0;
+	}
+}
+
 static void handle_pdu(struct uds_client *c, const uint8_t *r, size_t n)
 {
 	uint8_t sid = c->req[0];
@@ -218,11 +233,25 @@ static void handle_pdu(struct uds_client *c, const uint8_t *r, size_t n)
 		return;
 	}
 	if (r[0] == (uint8_t)(sid + 0x40u)) {
+		size_t echo = positive_echo_len(sid);
+
+		/* A positive response whose echoed DID, routine id or sub-function
+		 * does not match our request is a stale reply to an earlier one
+		 * (ISO 14229-1 has servers echo these). Count it and keep waiting,
+		 * rather than completing this request with the wrong answer. */
+		if (echo && (n < 1u + echo || memcmp(&r[1], &c->req[1], echo) != 0)) {
+			c->st.unexpected++;
+			return;
+		}
 		c->st.positive++;
 		finish(c, UDS_OK, r, n);
 		return;
 	}
-	/* 7F 3E xx for a suppressed TesterPresent, or another tester's traffic */
+	/* 7F 3E xx for a suppressed TesterPresent, or another tester's traffic.
+	 * Counted and ignored, not aborted (spec 6.10): a single tester is
+	 * assumed, and both those and a stale echo of our own earlier request
+	 * are benign. The abort half of 6.10 is a deliberate deviation,
+	 * recorded in docs/uds-tester.md section 5. */
 	c->st.unexpected++;
 }
 

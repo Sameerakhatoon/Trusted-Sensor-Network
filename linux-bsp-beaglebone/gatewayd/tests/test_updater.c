@@ -640,10 +640,52 @@ static void test_eagain_retries_on_writable(void)
 	TEST_ASSERT_EQUAL_INT(UDS_OK, cap_st);
 }
 
+/* B item 2: a positive reply is matched by SID and its echoed identifier;
+ * a stale reply to an earlier request is counted and discarded. */
+static void test_positive_reply_matched_by_echo(void)
+{
+	struct scriptport sp;
+	struct isotp_port p;
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+	static const uint8_t stale[4] = { 0x62, 0xFD, 0x10, 0x00 }; /* answers 22 FD10 */
+	static const uint8_t good[4] = { 0x62, 0xFD, 0x00, 0x07 };
+
+	sp_bind(&sp, &p);
+	uds_set_p2_floor(0);
+	uds_init(&c, &p, &L);
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	sp_push(&sp, stale, 4);
+	sp_push(&sp, good, 4);
+	uds_on_event(&c, 1u);
+	TEST_ASSERT_EQUAL_INT(1, cap_calls);         /* completed exactly once */
+	TEST_ASSERT_EQUAL_INT(UDS_OK, cap_st);
+	TEST_ASSERT_EQUAL_UINT8(0x00, cap_resp[2]);  /* the FD00 reply, not FD10 */
+	TEST_ASSERT_EQUAL_UINT32(1, c.st.unexpected);
+
+	/* a routine reply for the wrong routine id is also discarded */
+	sp_bind(&sp, &p);
+	uds_init(&c, &p, &L);
+	{
+		static const uint8_t rc[4] = { 0x31, 0x01, 0xFF, 0x01 };     /* check */
+		static const uint8_t wrong[5] = { 0x71, 0x01, 0xFF, 0x00, 0x00 }; /* erase echo */
+		static const uint8_t right[5] = { 0x71, 0x01, 0xFF, 0x01, 0x00 };
+
+		TEST_ASSERT_EQUAL_INT(0, uds_request(&c, rc, 4, cap_cb, NULL));
+		sp_push(&sp, wrong, 5);
+		sp_push(&sp, right, 5);
+		uds_on_event(&c, 1u);
+		TEST_ASSERT_EQUAL_INT(UDS_OK, cap_st);
+		TEST_ASSERT_EQUAL_UINT8(0x01, cap_resp[3]);
+		TEST_ASSERT_EQUAL_UINT32(1, c.st.unexpected);
+	}
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
 	RUN_TEST(test_eagain_retries_on_writable);
+	RUN_TEST(test_positive_reply_matched_by_echo);
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);
