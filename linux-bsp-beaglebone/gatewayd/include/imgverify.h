@@ -6,8 +6,11 @@
  * TSN1 library, unchanged: same parser, same order of checks, same reason
  * codes as the bootloader and tsnsign. Only the Ed25519 primitive is
  * different: it is OpenSSL 3 (EVP_DigestVerify on an ED25519 EVP_PKEY,
- * GW-IMG-02) instead of Monocypher, so a bug in either library cannot let
- * a bad image through both the gateway and the node.
+ * GW-IMG-02) instead of Monocypher, so a bug in the Ed25519 primitive alone
+ * cannot pass a bad image through both the gateway and the node. The rest of
+ * the chain (parser, TLV rules, SHA-256, certificate format) is repo 2's
+ * code on both sides, by design (GW-IMG-01), so only the signature check is
+ * independent, not the whole verification.
  *
  * Verification happens in two stages:
  *   1. imgverify_offline(): before any CAN traffic. Header, TLVs, hash,

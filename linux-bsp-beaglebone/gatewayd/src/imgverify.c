@@ -16,7 +16,10 @@
 /* ---- hooks the vendored repo 2 code links against ---------------------- */
 
 /* Ed25519 through OpenSSL 3: one-shot EVP_DigestVerify, no separate digest
- * (Ed25519 hashes internally, RFC 8032). */
+ * (Ed25519 hashes internally, RFC 8032). This is the gateway's definition of
+ * the hook the vendored repo 2 code calls; the vendored ed25519_port.h
+ * header still describes repo 2's own Monocypher implementation, which is
+ * not what links here. */
 uint32_t ed25519_verify(const uint8_t sig[64], const uint8_t pk[32], const uint8_t *msg, size_t len)
 {
 	EVP_PKEY *key = EVP_PKEY_new_raw_public_key(EVP_PKEY_ED25519, NULL, pk, 32);
@@ -288,6 +291,11 @@ const char *img_reason_name(uint8_t r)
 		"trial exhausted",
 		"flash",
 	};
+	/* One name per reason code: RSN_FLASH is the last of image_reason_t, so
+	 * the table has RSN_FLASH + 1 entries. A reason code added to the
+	 * vendored enum without a name here then fails the build. */
+	_Static_assert(sizeof(names) / sizeof(names[0]) == RSN_FLASH + 1,
+		       "img_reason_name table out of sync with image_reason_t");
 
 	return r < sizeof(names) / sizeof(names[0]) ? names[r] : "unknown";
 }
