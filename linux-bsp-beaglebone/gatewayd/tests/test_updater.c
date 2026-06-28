@@ -718,12 +718,40 @@ static void test_tx_lost_counts_send_errors_only(void)
 	TEST_ASSERT_EQUAL_INT(0, c.st.last_tx_err);
 }
 
+static void noop_timer(void *ctx) { (void)ctx; }
+
+/* B item 5: when no timer can be armed the request fails at once as a
+ * timeout instead of waiting forever with a negative timer id. */
+static void test_arm_without_timer_fails_request(void)
+{
+	struct loop lx;
+	struct scriptport sp;
+	struct isotp_port p;
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+	unsigned int i;
+
+	TEST_ASSERT_EQUAL_INT(0, loop_init(&lx, fake_now));
+	for (i = 0; i < LOOP_MAX_TIMERS; i++)
+		TEST_ASSERT_GREATER_THAN_INT(0,
+			loop_timer_add(&lx, 1000000, 0, noop_timer, NULL));
+	sp_bind(&sp, &p);
+	uds_set_p2_floor(0);
+	uds_init(&c, &p, &lx);
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	TEST_ASSERT_EQUAL_INT(1, cap_calls);        /* failed immediately */
+	TEST_ASSERT_EQUAL_INT(UDS_TIMEOUT, cap_st);
+	TEST_ASSERT_FALSE(c.busy);
+	loop_close(&lx);
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
 	RUN_TEST(test_eagain_retries_on_writable);
 	RUN_TEST(test_positive_reply_matched_by_echo);
 	RUN_TEST(test_tx_lost_counts_send_errors_only);
+	RUN_TEST(test_arm_without_timer_fails_request);
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);

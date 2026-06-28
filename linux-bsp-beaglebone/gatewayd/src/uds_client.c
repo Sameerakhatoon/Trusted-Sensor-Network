@@ -40,8 +40,20 @@ static void on_timeout(void *ctx)
 
 static void arm(struct uds_client *c, uint32_t ms)
 {
+	int id;
+
 	loop_timer_cancel(c->loop, c->timer);
-	c->timer = loop_timer_add(c->loop, (uint64_t)ms * NS_PER_MS, 0, on_timeout, c);
+	id = loop_timer_add(c->loop, (uint64_t)ms * NS_PER_MS, 0, on_timeout, c);
+	if (id < 0) {
+		/* No free timer slot (-ENOSPC): without a deadline the request
+		 * would wait for a reply forever, so fail it now as a timeout the
+		 * caller can retry rather than store a negative timer id. */
+		c->timer = 0;
+		c->st.timeouts++;
+		finish(c, UDS_TIMEOUT, NULL, 0);
+		return;
+	}
+	c->timer = id;
 }
 
 static void tester_present(void *ctx)
