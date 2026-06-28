@@ -205,6 +205,12 @@ static void test_p2_floor(void)
 	uds_apply_session_timing(&c, r50, sizeof(r50));
 	TEST_ASSERT_EQUAL_UINT32(2000, c.p2_ms);
 	TEST_ASSERT_EQUAL_UINT32(5000, c.p2star_ms);
+	/* a floor above the announced P2* raises P2* too (header contract) */
+	uds_set_p2_floor(6000);
+	uds_init(&c, &P, &L);
+	uds_apply_session_timing(&c, r50, sizeof(r50));
+	TEST_ASSERT_EQUAL_UINT32(6000, c.p2_ms);
+	TEST_ASSERT_EQUAL_UINT32(6000, c.p2star_ms);
 	uds_set_p2_floor(0);
 }
 

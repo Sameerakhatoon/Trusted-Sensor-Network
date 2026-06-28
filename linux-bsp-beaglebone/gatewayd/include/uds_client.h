@@ -91,9 +91,11 @@ void uds_set_session_active(struct uds_client *c, bool active);
 /* Parse P2/P2* from a 0x50 positive response (50 ss P2hi P2lo P2*hi P2*lo,
  * P2* in units of 10 ms) and apply them. */
 void uds_apply_session_timing(struct uds_client *c, const uint8_t *resp, size_t len);
-/* A lower bound for P2 in every client (config uds_p2_min_ms, 0 = none).
- * For emulated nodes, which run below real time; on the bench the
- * contract value and the node's announced P2 apply unchanged. */
+/* A lower bound for both P2 and P2* in every client (config uds_p2_min_ms,
+ * 0 = none): apply_floor() raises whichever announced value is below it, so
+ * the floor also lifts P2* when it exceeds the announced P2*. For emulated
+ * nodes, which run below real time; on the bench the contract value and the
+ * node's announced timings apply unchanged. */
 void uds_set_p2_floor(uint32_t ms);
 
 const char *uds_nrc_name(uint8_t nrc);
