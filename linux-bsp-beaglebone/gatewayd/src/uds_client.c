@@ -232,12 +232,19 @@ static void handle_pdu(struct uds_client *c, const uint8_t *r, size_t n)
 			uint64_t waited = (c->loop->now() - c->first_sent_ns) / NS_PER_MS;
 
 			c->st.pending_78++;
-			if (waited > c->pending_limit_ms) {
+			if (waited >= c->pending_limit_ms) {
 				c->st.timeouts++;
 				finish(c, UDS_TIMEOUT, r, n);
 				return;
 			}
-			arm(c, c->p2star_ms); /* an extension, not an error */
+			/* An extension, not an error, but never past the 60 s total
+			 * from the request: cap the next wait at the time remaining so
+			 * the limit is 60 s, not 60 s plus a last P2*. */
+			{
+				uint32_t remaining = c->pending_limit_ms - (uint32_t)waited;
+
+				arm(c, c->p2star_ms < remaining ? c->p2star_ms : remaining);
+			}
 			return;
 		}
 		c->st.negative++;

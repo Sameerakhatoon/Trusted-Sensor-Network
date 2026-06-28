@@ -745,6 +745,35 @@ static void test_arm_without_timer_fails_request(void)
 	loop_close(&lx);
 }
 
+/* B item 9: a 0x78 near the 60 s mark extends the wait only to the limit,
+ * not another full P2*, so the total is 60 s. */
+static void test_pending_total_limited_to_60s(void)
+{
+	struct scriptport sp;
+	struct isotp_port p;
+	struct uds_client c;
+	static const uint8_t req[3] = { 0x22, 0xFD, 0x00 };
+	static const uint8_t p78[3] = { 0x7F, 0x22, 0x78 };
+	uint64_t t0 = t_ns;
+
+	sp_bind(&sp, &p);
+	uds_set_p2_floor(0);
+	uds_init(&c, &p, &L);
+	TEST_ASSERT_EQUAL_INT(0, uds_request(&c, req, 3, cap_cb, NULL));
+	/* a 0x78 at 59.5 s, still under the 60 s limit */
+	t_ns = t0 + 59500ull * 1000000ull;
+	sp_push(&sp, p78, 3);
+	uds_on_event(&c, 1u);
+	TEST_ASSERT_EQUAL_UINT32(1, c.st.pending_78);
+	TEST_ASSERT_EQUAL_INT(0xFF, (int)cap_st);   /* extended, not finished */
+	/* within 1 s the request times out: the extension was capped to the
+	 * time left, not another 5 s P2* (which would fire at 64.5 s) */
+	t_ns = t0 + 60600ull * 1000000ull;
+	(void)loop_run_timers(&L);
+	TEST_ASSERT_EQUAL_INT(1, cap_calls);
+	TEST_ASSERT_EQUAL_INT(UDS_TIMEOUT, cap_st);
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
@@ -752,6 +781,7 @@ int main(void)
 	RUN_TEST(test_positive_reply_matched_by_echo);
 	RUN_TEST(test_tx_lost_counts_send_errors_only);
 	RUN_TEST(test_arm_without_timer_fails_request);
+	RUN_TEST(test_pending_total_limited_to_60s);
 	RUN_TEST(test_happy_path);
 	RUN_TEST(test_bootloader_server_erase_form);
 	RUN_TEST(test_application_without_fd10);
