@@ -125,7 +125,9 @@ jobs:
           sh tools/pki/mkca.sh "$HOME/.gw-keys/pki"
           sh tools/br-make.sh ${{ matrix.defconfig }}
       - name: key and required="conf" in the built control DTB
-        run: sh tools/check-control-dtb.sh "$HOME/bsp-build/out/${{ matrix.defconfig%_defconfig }}/images/u-boot.dtb"
+        run: |
+          d="${{ matrix.defconfig }}"
+          sh tools/check-control-dtb.sh "$HOME/bsp-build/out/${d%_defconfig}/images/u-boot.dtb"
       - name: supply chain
         run: sh tools/supply-chain.sh ${{ matrix.defconfig }}
       - uses: actions/upload-artifact@v4
