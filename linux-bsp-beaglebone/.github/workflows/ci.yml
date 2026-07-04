@@ -143,4 +143,6 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: qemu_arm_gateway_defconfig, path: images }
       - run: sudo apt-get install -y qemu-system-arm python3-pexpect e2fsprogs fdisk
-      - run: GW_QEMU_IMAGES=images python3 -m pytest -q test/qemu
+        # -m slow overrides the default "not slow" in pytest.ini so the QEMU
+        # suite still runs here (a plain `pytest` must not boot QEMU)
+      - run: GW_QEMU_IMAGES=images python3 -m pytest -q -m slow test/qemu
