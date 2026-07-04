@@ -95,7 +95,7 @@ static int rate_limit(const char *code)
 void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code, const char *fmt,
 	   ...)
 {
-	char msg[512], buf[1024];
+	char msg[512];
 	va_list ap;
 	int dropped = rate_limit(code);
 	int fd;
@@ -107,6 +107,7 @@ void gwlog(enum gwlog_prio prio, int node, const char *subsys, const char *code,
 	va_end(ap);
 	fd = journal_fd();
 	if (fd >= 0) {
+		char buf[1024];
 		int n = snprintf(buf, sizeof(buf),
 				 "PRIORITY=%d\nSYSLOG_IDENTIFIER=%s\nMESSAGE=%s%s\n"
 				 "NODE=%d\nSUBSYS=%s\nCODE=%s\nSUPPRESSED=%d\n",

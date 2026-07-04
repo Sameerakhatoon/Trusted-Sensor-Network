@@ -208,14 +208,14 @@ open_dev:
 
 void iio_stop(struct iio_reader *r)
 {
-	char path[600];
-
 	if (r->event_fd >= 0)
 		close(r->event_fd);
 	if (r->fd >= 0)
 		close(r->fd);
 	r->fd = r->event_fd = -1;
 	if (r->dev_dir[0]) {
+		char path[600];
+
 		if (pathf(path, sizeof(path), "%s/buffer/enable", r->dev_dir) == 0)
 			(void)write_file(path, "0");
 	}

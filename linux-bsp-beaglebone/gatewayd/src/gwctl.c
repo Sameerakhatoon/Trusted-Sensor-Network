@@ -180,11 +180,6 @@ int main(int argc, char **argv)
 		{"cert", required_argument, NULL, 'C'},
 		{NULL, 0, NULL, 0},
 	};
-	const char *key = "/data/gatewayd/mqtt.key", *cn = NULL;
-	const char *out = "/data/gatewayd/mqtt.crt", *cert = "/data/gatewayd/mqtt.crt";
-	long node = -1;
-	bool wait = false;
-	char req[2048];
 	int opt;
 
 	while ((opt = getopt_long(argc, argv, "+s:", opts, NULL)) != -1) {
@@ -200,6 +195,11 @@ int main(int argc, char **argv)
 	{
 		const char *cmd = argv[optind];
 		char sub[16] = "";
+		const char *key = "/data/gatewayd/mqtt.key", *cn = NULL;
+		const char *out = "/data/gatewayd/mqtt.crt", *cert = "/data/gatewayd/mqtt.crt";
+		long node = -1;
+		bool wait = false;
+		char req[2048];
 
 		if (strcmp(cmd, "pki") == 0 && optind + 1 < argc)
 			snprintf(sub, sizeof(sub), "%s", argv[++optind]);

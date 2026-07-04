@@ -10,6 +10,8 @@
 #define GW_COMPAT_ISOTP_H
 
 #if defined(__has_include)
+/* cppcheck-suppress preprocessorErrorDirective ; cppcheck 2.13 cannot
+ * evaluate __has_include and reports a bogus division-by-zero here */
 #if __has_include(<linux/can/isotp.h>)
 #include <linux/can/isotp.h>
 #define GW_HAVE_ISOTP_H 1

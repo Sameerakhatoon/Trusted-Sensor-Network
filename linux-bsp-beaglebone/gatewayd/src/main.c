@@ -84,7 +84,6 @@ struct gw {
 	uint8_t hb_counter;
 	uint64_t ticks;
 	int sfd;
-	int exit_code;
 };
 
 static struct gw G;
@@ -915,7 +914,7 @@ static void tick_mqtt(void *ctx)
 		for (size_t m = 0; m < can_n_msgs && m < 16; m++) {
 			const struct last_values *lv = &G.last[node][m];
 			const char *names[MAX_SIG];
-			char p[UPLINK_MSG_MAX], topic[48];
+			char p[UPLINK_MSG_MAX];
 
 			if (!lv->valid || !can_msgs[m].from_node)
 				continue;
@@ -923,6 +922,8 @@ static void tick_mqtt(void *ctx)
 				names[i] = can_msgs[m].signals[i].name;
 			if (uplink_fmt_telemetry(p, sizeof(p), node, wall_s(), names, lv->v,
 						 can_msgs[m].n_signals) > 0) {
+				char topic[48];
+
 				snprintf(topic, sizeof(topic), "node/%u/telemetry", node);
 				uplink_publish(&G.up, topic, p, 0);
 			}
