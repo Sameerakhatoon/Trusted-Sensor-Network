@@ -9,7 +9,7 @@ vendored at the commit in `third_party/PINNED`). It answers spec section
 6.10 (GW-IMG-01 to GW-IMG-06, GW-UDS-01 to GW-UDS-12).
 
 Status: the tester runs against a scripted fake node on a fake clock in the
-host tests (`gatewayd/tests/test_updater.c`, 25 tests, passing under ASan and
+host tests (`gatewayd/tests/test_updater.c`, 31 tests, passing under ASan and
 UBSan). The QEMU tests against `tools/node_sim.py` (T-QEMU-09, T-QEMU-10) are
 written. The whole-system run (`test/system`) updated repo 3's
 node behind repo 2's real bootloader in Renode end to end: download, check,
@@ -126,7 +126,7 @@ stored with the update; the CRC-32 is compared with repo 2's `77` reply
 |---|---|
 | 0 | mode (as 0xFD10: 0 application, 1 recovery, 2 programming) |
 | 1 | active slot |
-| 2 | running slot (0 A, 1 B, 0xFF none) |
+| 2 | running slot (0 A, 1 B, 2 golden/recovery, 0xFF none) |
 | 3 to 5 | state of A, B, golden |
 | 6 | trial attempts |
 | 7 | last reason |
@@ -134,12 +134,13 @@ stored with the update; the CRC-32 is compared with repo 2's `77` reply
 | 20 to 23 | application security floor |
 | 24 to 25 | key serial floor |
 | 26 | revoked-root mask |
-| 27 | flags (bit 1 production profile, bit 5 trial in progress) |
+| 27 | flags (bit 1 production profile, bit 5 trial in progress, bit 6 confirm requested, repo 2 v0.2.1) |
 | 28 to 31 | metadata sequence number |
 
-A response shorter than 32 data bytes, or a running slot other than A, B or
-none, is malformed and aborts the update with a reset. A node running its
-golden image (running slot 2, recovery) is accepted and updated into slot A.
+A response shorter than 32 data bytes, or a running slot other than A, B,
+golden or none, is malformed and aborts the update with a reset. A node
+running its golden image (running slot 2, recovery) is accepted and updated
+into slot A.
 
 ## 5. Timing
 
@@ -153,6 +154,16 @@ golden image (running slot 2, recovery) is accepted and updated into slot A.
 | Transmit allowance | P2* plus 5 s for a multi-frame request to leave | `UDS_TX_ALLOWANCE_MS` |
 | TesterPresent | `3E 80` every 2,000 ms while the session is active, also while a response is awaited (held back only while our own request is still leaving the socket); S3 on the node is 5,000 ms. Until  it paused during requests, and M13e saw a node drop its session mid-download | `UDS_TESTER_PRESENT_MS` (GW-UDS-04) |
 | Retries | a timeout resends the same request up to 3 times; NRC 0x21 is retried after 100 ms up to 20 times | `UPD_MAX_RETRIES`, `UPD_BUSY_*` |
+
+A positive response is matched by its SID and, for the services that echo
+an identifier, those echoed bytes: the DID for `22`, the routine control
+type and routine id for `31`, and the sub-function for `10`. A late or
+stale positive response whose echo does not match the request, a `7F 3E` to
+a suppressed TesterPresent, or any other tester's traffic is counted in
+`st.unexpected` and ignored, not aborted as spec 6.10's failure table says:
+the gateway assumes a single tester on the bus, and both a benign
+`7F 3E` and a stale echo of one of its own earlier requests are harmless
+(`handle_pdu()`).
 
 ## 6. Blocks and the sequence counter
 
