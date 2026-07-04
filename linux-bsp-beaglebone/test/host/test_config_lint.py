@@ -125,3 +125,24 @@ def test_boot_script_builds_bootargs_from_fixed_strings():
     assert 'setenv bootargs "root=PARTUUID=${gw_disk_id}-0${rootpart} ro rootwait' in m.group(1)
     assert "bootm ${gw_fit_addr}#conf-gateway" in m.group(1)
     assert re.search(r"^bootlimit=3$", env, re.M)
+
+
+def _br2(name):
+    vals = {}
+    for line in (EXT / "configs" / name).read_text().splitlines():
+        m = re.match(r'^(BR2_\w+)=(.*)$', line)
+        if m:
+            vals[m.group(1)] = m.group(2).strip('"')
+    return vals
+
+
+def test_production_root_login_is_locked():
+    # Non-debug BeagleBone images must not allow passwordless root login
+    # (docs/threat-model.md). "*" locks the account: no password matches.
+    for name in ["bbb_gateway_defconfig", "bbb_gateway_rt_defconfig"]:
+        assert _br2(name).get("BR2_TARGET_GENERIC_ROOT_PASSWD") == "*", name
+    # QEMU test images and the debug board image keep an empty password so
+    # the pexpect harness and the bring-up console can log in.
+    for name in ["qemu_arm_gateway_defconfig", "qemu_arm_gateway_debug_defconfig",
+                 "bbb_gateway_debug_defconfig"]:
+        assert _br2(name).get("BR2_TARGET_GENERIC_ROOT_PASSWD") == "", name
