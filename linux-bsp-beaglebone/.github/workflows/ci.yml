@@ -119,9 +119,13 @@ jobs:
             ~/.buildroot-ccache
           key: br-${{ env.BR_VERSION }}-${{ matrix.defconfig }}
       - name: build with a published test key
+        env:
+          # the throwaway key's public half goes to a scratch .dtsi, which
+          # the build uses instead of rewriting the committed dev-key file
+          GW_FIT_PUBKEY_DTSI: ${{ runner.temp }}/gw-fit-pubkey.dtsi
         run: |
           # CI signs with throwaway test keys; release images say so
-          sh tools/pki/mk-fit-key.sh "$HOME/.gw-keys/fit" gw-fit-2026 br2-external/board/common/fit/gw-fit-pubkey.dtsi
+          sh tools/pki/mk-fit-key.sh "$HOME/.gw-keys/fit" gw-fit-2026 "$GW_FIT_PUBKEY_DTSI"
           sh tools/pki/mkca.sh "$HOME/.gw-keys/pki"
           sh tools/br-make.sh ${{ matrix.defconfig }}
       - name: key and required="conf" in the built control DTB

@@ -13,7 +13,10 @@ include $(sort $(wildcard $(BR2_EXTERNAL_GATEWAY_PATH)/package/*/*.mk))
 # CONFIG_DEVICE_TREE_INCLUDES line in board/common/uboot.fragment picks it
 # up. It also installs the QEMU board's control DTS, which is not in
 # U-Boot's tree.
-GATEWAY_FIT_PUBKEY_DTSI = $(BR2_EXTERNAL_GATEWAY_PATH)/board/common/fit/gw-fit-pubkey.dtsi
+# GW_FIT_PUBKEY_DTSI lets CI point at a scratch .dtsi for its throwaway key
+# instead of rewriting the committed dev-key file; the default is the
+# committed one.
+GATEWAY_FIT_PUBKEY_DTSI = $(if $(GW_FIT_PUBKEY_DTSI),$(GW_FIT_PUBKEY_DTSI),$(BR2_EXTERNAL_GATEWAY_PATH)/board/common/fit/gw-fit-pubkey.dtsi)
 GATEWAY_QEMU_UBOOT_DTS = $(BR2_EXTERNAL_GATEWAY_PATH)/board/qemu/dts/qemu-virt-gateway.dts
 
 define GATEWAY_UBOOT_INSTALL_FIT_PUBKEY

@@ -80,6 +80,16 @@ dtc -I dtb -O dts "$work/pubkey.dtb" 2>/dev/null >"$work/pubkey.dts"
 	echo "/ {"
 	sed -n '/^\tsignature {/,/^\t};/p' "$work/pubkey.dts"
 	echo "};"
-} >"$out"
-grep -q 'required = "conf"' "$out"
-echo "wrote $out"
+} >"$work/pubkey.dtsi"
+grep -q 'required = "conf"' "$work/pubkey.dtsi"
+# Idempotent write: leave the destination untouched when the key has not
+# changed, so re-running with the committed dev key does not rewrite the
+# tracked .dtsi and dirty the tree. CI generates a throwaway key and points
+# $out at a scratch file (GW_FIT_PUBKEY_DTSI), so it never touches the
+# committed one either.
+if [ -f "$out" ] && cmp -s "$work/pubkey.dtsi" "$out"; then
+	echo "$out unchanged"
+else
+	cat "$work/pubkey.dtsi" >"$out"
+	echo "wrote $out"
+fi
