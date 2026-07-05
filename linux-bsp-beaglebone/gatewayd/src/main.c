@@ -114,7 +114,8 @@ static void on_sample(void *ctx, uint8_t node, const struct can_msg_def *def, co
 	if (strcmp(def->name, NODES_HEARTBEAT_MSG) == 0 &&
 	    bq_on_status(&G.bq, node, G.nodes.n[node].node_state))
 		gwlog(GWLOG_NOTICE, node, "uds", "BUS_AWAKE",
-		      "node %u is awake again; the bus is no longer quiet, heartbeat resumes", node);
+		      "node %u is awake again; the bus is no longer quiet, heartbeat resumes",
+		      node);
 	for (size_t i = 0; i < def->n_signals; i++)
 		if (G.store_ok)
 			store_queue_sample(&G.store, ts_ns, node, def->signals[i].signal_id, v[i]);
@@ -572,9 +573,10 @@ static void crash_done(void *ctx, enum uds_status st, const uint8_t *r, size_t n
 		c->n = n - 3;
 		c->state = 2;
 	} else {
-		snprintf(c->why, sizeof(c->why), "%s", st == UDS_NEGATIVE ? "negative response"
-						       : st == UDS_OK ? "reply too long"
-								      : "no response");
+		snprintf(c->why, sizeof(c->why), "%s",
+			 st == UDS_NEGATIVE ? "negative response"
+			 : st == UDS_OK	    ? "reply too long"
+					    : "no response");
 		c->state = 3;
 	}
 	crash_job_close(j);
@@ -641,8 +643,9 @@ static void cmd_crash(struct jbuf *b, long node, bool start)
 
 		if (rc < 0) {
 			jb_printf(b, "{\"ok\":false,\"error\":\"%s\"}",
-				  rc == -EBUSY ? "an update is running on this node"
-				  : rc == -EAGAIN ? "the bus is quiet" : "could not start the read");
+				  rc == -EBUSY	  ? "an update is running on this node"
+				  : rc == -EAGAIN ? "the bus is quiet"
+						  : "could not start the read");
 			return;
 		}
 	}
@@ -657,8 +660,10 @@ static void cmd_crash(struct jbuf *b, long node, bool start)
 	default: jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"none\"}", node); return;
 	}
 	if (crashrec_parse(c->data, c->n, &rec) < 0) {
-		jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"done\",\"error\":"
-			  "\"unknown or truncated 0xFD23 layout\",\"bytes\":%zu}", node, c->n);
+		jb_printf(b,
+			  "{\"ok\":true,\"node\":%ld,\"state\":\"done\",\"error\":"
+			  "\"unknown or truncated 0xFD23 layout\",\"bytes\":%zu}",
+			  node, c->n);
 		return;
 	}
 	jb_printf(b, "{\"ok\":true,\"node\":%ld,\"state\":\"done\",\"record\":", node);
@@ -704,7 +709,8 @@ static void cmd_wake(struct jbuf *b)
 		send_heartbeat();
 	jb_printf(b, "{\"ok\":true,\"quiet\":false,\"was_quiet\":%s}", was ? "true" : "false");
 	if (was)
-		gwlog(GWLOG_NOTICE, 0, "uds", "BUS_AWAKE", "bus woken by the operator; heartbeat resumes");
+		gwlog(GWLOG_NOTICE, 0, "uds", "BUS_AWAKE",
+		      "bus woken by the operator; heartbeat resumes");
 }
 
 static void recover_interrupted(void)
@@ -796,7 +802,7 @@ static void cmd_telemetry(struct jbuf *b, long node)
 		jb_printf(b, "%s\"%s\":{", first ? "" : ",", can_msgs[m].name);
 		for (size_t i = 0; i < can_msgs[m].n_signals; i++) {
 			jb_printf(b, "%s\"%s\":", i ? "," : "", can_msgs[m].signals[i].name);
-			jb_num(b, lv->v[i]);	/* null when "not available" */
+			jb_num(b, lv->v[i]); /* null when "not available" */
 		}
 		jb_raw(b, "}");
 		first = 0;

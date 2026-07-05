@@ -161,12 +161,11 @@ static int pki_install(const char *cert, const char *chain, const char *out)
 
 static void usage(void)
 {
-	fprintf(stderr,
-		"usage: gwctl [-s socket] status | telemetry --node N |\n"
-		"       update --node N [--wait] IMAGE_A [IMAGE_B] | progress --node N |\n"
-		"       abort --node N | quiet [TIMEOUT_S] | wake | crash --node N |\n"
-		"       pki csr --cn CN [--key F] | pki install CERT CHAIN\n"
-		"       [--out F] | pki days [--cert F]\n");
+	fprintf(stderr, "usage: gwctl [-s socket] status | telemetry --node N |\n"
+			"       update --node N [--wait] IMAGE_A [IMAGE_B] | progress --node N |\n"
+			"       abort --node N | quiet [TIMEOUT_S] | wake | crash --node N |\n"
+			"       pki csr --cn CN [--key F] | pki install CERT CHAIN\n"
+			"       [--out F] | pki days [--cert F]\n");
 }
 
 int main(int argc, char **argv)
@@ -241,7 +240,8 @@ int main(int argc, char **argv)
 				usage();
 				return 2;
 			}
-			snprintf(req, sizeof(req), "{\"cmd\":\"crash\",\"node\":%ld,\"start\":1}", node);
+			snprintf(req, sizeof(req), "{\"cmd\":\"crash\",\"node\":%ld,\"start\":1}",
+				 node);
 			if (transact(req, resp, sizeof(resp)) < 0)
 				return 1;
 			snprintf(req, sizeof(req), "{\"cmd\":\"crash\",\"node\":%ld}", node);

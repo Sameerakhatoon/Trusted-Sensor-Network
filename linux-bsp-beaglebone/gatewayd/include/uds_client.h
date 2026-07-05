@@ -53,8 +53,8 @@ struct uds_stats {
 	uint32_t pending_78;
 	uint32_t unexpected;
 	uint32_t tester_present;
-	uint32_t tx_lost;   /* ISO-TP send failed: no flow control (ECOMM) */
-	int last_tx_err;    /* -errno of the last such failure, 0 if none */
+	uint32_t tx_lost; /* ISO-TP send failed: no flow control (ECOMM) */
+	int last_tx_err;  /* -errno of the last such failure, 0 if none */
 };
 
 struct uds_client {

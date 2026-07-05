@@ -76,8 +76,8 @@ int crashrec_parse(const uint8_t *d, size_t n, struct crash_record *o)
 
 const char *crashrec_reason_name(uint16_t reason)
 {
-	static const char *const names[] = {"none",	  "HardFault",	   "MemManage",
-					    "BusFault",	  "UsageFault",	   "NMI",
+	static const char *const names[] = {"none",	     "HardFault",  "MemManage",
+					    "BusFault",	     "UsageFault", "NMI",
 					    "unhandled IRQ", "assert",	   "WWDG early wake-up"};
 
 	return reason < sizeof(names) / sizeof(names[0]) ? names[reason] : "unknown";
@@ -94,8 +94,8 @@ void crashrec_json(struct jbuf *b, const struct crash_record *c)
 		jb_printf(b, ",\"lr\":\"0x%08x\",\"pc\":\"0x%08x\",\"xpsr\":\"0x%08x\"", c->regs[5],
 			  c->regs[6], c->regs[7]);
 	if (c->have_fault)
-		jb_printf(b, ",\"cfsr\":\"0x%08x\",\"hfsr\":\"0x%08x\",\"bfar\":\"0x%08x\"", c->cfsr,
-			  c->hfsr, c->bfar);
+		jb_printf(b, ",\"cfsr\":\"0x%08x\",\"hfsr\":\"0x%08x\",\"bfar\":\"0x%08x\"",
+			  c->cfsr, c->hfsr, c->bfar);
 	if (c->have_full)
 		jb_printf(b, ",\"assert_line\":%u", c->assert_line);
 	if (c->have_task) {

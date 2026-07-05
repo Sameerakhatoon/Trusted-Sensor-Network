@@ -21,14 +21,14 @@
 
 #include "json.h"
 
-#define CRASHREC_FULL 416u  /* repo 1 bm_crash_record_v1 */
-#define CRASHREC_EXT 128u   /* repo 3 RTOS extension */
+#define CRASHREC_FULL 416u /* repo 1 bm_crash_record_v1 */
+#define CRASHREC_EXT 128u  /* repo 3 RTOS extension */
 
 struct crash_record {
 	uint8_t version;
 	bool valid;
-	bool acknowledged;      /* flags bit 1: read before in this boot */
-	uint16_t record_len;    /* L */
+	bool acknowledged;   /* flags bit 1: read before in this boot */
+	uint16_t record_len; /* L */
 	/* present when record_len >= 28 */
 	uint16_t reason;
 	uint16_t rec_flags;
@@ -41,12 +41,12 @@ struct crash_record {
 	/* present only in the whole record (version 2) */
 	bool have_full;
 	uint32_t assert_pc, assert_lr, assert_line;
-	bool have_task;         /* the context was written by repo 3's fault hook */
+	bool have_task; /* the context was written by repo 3's fault hook */
 	char task[13];
 	uint8_t trace_id, task_index, vectactive;
 	uint32_t stack_base;
 	uint16_t stack_len;
-	bool have_ext;          /* the 128-byte extension followed the record */
+	bool have_ext; /* the 128-byte extension followed the record */
 };
 
 /* 0, or -EBADMSG for an unknown version, a short header or a record shorter

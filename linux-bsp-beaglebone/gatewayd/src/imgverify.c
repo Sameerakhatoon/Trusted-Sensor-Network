@@ -175,7 +175,8 @@ static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks, u
 	/* repo 2 verifies a whole slot: pad the file with erased flash */
 	slot = malloc(TSN_SLOT_AB_SIZE);
 	if (!slot)
-		return out->reason = RSN_FLASH, -ENOMEM; /* not RSN_OK: the log must not read "ok" */
+		return out->reason = RSN_FLASH,
+		       -ENOMEM; /* not RSN_OK: the log must not read "ok" */
 	memset(slot, 0xFF, TSN_SLOT_AB_SIZE);
 	memcpy(slot, img, len);
 
@@ -219,7 +220,8 @@ static int run_verify(const uint8_t *img, size_t len, const struct keyset *ks, u
 
 		if (out->image_len == 0 || out->image_len > len ||
 		    EVP_Digest(img, out->image_len, out->sha256, &dl, EVP_sha256(), NULL) != 1)
-			return out->reason = RSN_HASH, -EIO; /* not RSN_OK: the digest step failed */
+			return out->reason = RSN_HASH,
+			       -EIO; /* not RSN_OK: the digest step failed */
 		out->crc32 = gw_crc32(img, out->image_len);
 	}
 	return 0;

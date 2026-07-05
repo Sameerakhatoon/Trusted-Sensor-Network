@@ -21,7 +21,7 @@ jobs:
         with: { fetch-depth: 0 }
       - run: sudo apt-get install -y clang-format cppcheck clang-tidy shellcheck
       - name: clang-format
-        run: clang-format --dry-run --Werror gatewayd/src/*.c gatewayd/include/*.h
+        run: sh tools/check-format.sh
       - name: cppcheck
         run: cppcheck --enable=warning,style,performance,portability --error-exitcode=1
              --inline-suppr -I gatewayd/include gatewayd/src

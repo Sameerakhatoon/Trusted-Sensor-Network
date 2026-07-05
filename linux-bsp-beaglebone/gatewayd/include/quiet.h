@@ -27,10 +27,10 @@
 
 struct bus_quiet {
 	bool quiet;
-	uint16_t timeout_s;  /* what the nodes were given (0 = until woken) */
+	uint16_t timeout_s; /* what the nodes were given (0 = until woken) */
 	uint64_t since_ns;
 	bool reported_quiet[NODES_MAX + 1];
-	unsigned int wakes;  /* times the bus woke, for status */
+	unsigned int wakes; /* times the bus woke, for status */
 };
 
 void bq_enter(struct bus_quiet *q, uint16_t timeout_s, uint64_t now_ns);

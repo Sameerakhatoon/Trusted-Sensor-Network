@@ -217,7 +217,7 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 		 * reset the node so the bootloader commits the slot. */
 		if (s.slot_state[u->target_slot] == NODE_SLOT_TRIAL && !u->commit_sent &&
 		    ((s.flags & NODE_FLAG_CONFIRM_REQ) != 0 || /* repo 2 v0.2.1 */
-		     (u->confirm_requested &&                  /* NODE_STATUS fallback */
+		     (u->confirm_requested &&		       /* NODE_STATUS fallback */
 		      u->confirm_requested(u->confirm_ctx, u->node, u->mark_at_reset)))) {
 			u->commit_sent = true;
 			gwlog(GWLOG_NOTICE, u->node, "uds", "UPDATE_COMMIT",
@@ -385,7 +385,7 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 	}
 	if ((u->state == UPD_CONFIRM || u->state == UPD_COMMIT) && st != UDS_OK) {
 		u->state = UPD_CONFIRM; /* a reset may cut its own reply */
-		confirm_poll(u); /* the node is rebooting: keep asking */
+		confirm_poll(u);	/* the node is rebooting: keep asking */
 		return;
 	}
 	switch (st) {
@@ -408,8 +408,8 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 			u->restarts++;
 			gwlog(GWLOG_WARNING, u->node, "uds", "SESSION_LOST",
 			      "node %u lost the programming session in %s; 10 02 and erase again "
-			      "(restart %d of %d)", u->node, upd_state_name(u->state), u->restarts,
-			      UPD_MAX_RESTARTS);
+			      "(restart %d of %d)",
+			      u->node, upd_state_name(u->state), u->restarts, UPD_MAX_RESTARTS);
 			uds_set_session_active(&u->uds, false);
 			go(u, UPD_SESSION);
 			return;
@@ -418,7 +418,8 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		    (u->state == UPD_READ_MODE || u->state == UPD_READ_MODE2))
 			gwlog(GWLOG_WARNING, u->node, "uds", "FD10_MISSING",
 			      "node %u answered 22 FD10 with NRC 0x31; taken as an application "
-			      "server (the contract requires 0xFD10)", u->node);
+			      "server (the contract requires 0xFD10)",
+			      u->node);
 		if (u->last_nrc == 0x31 && u->state == UPD_READ_MODE) {
 			go(u, UPD_READ_STATE);
 			return;
@@ -457,11 +458,13 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 			/* say which side lost it: our frames (no flow control) or
 			 * the node's reply */
 			if (u->uds.st.last_tx_err == -ECOMM)
-				snprintf(why, sizeof(why), "no response in %s (%u sends without flow "
-					 "control from the node, ECOMM)", upd_state_name(u->state),
-					 u->uds.st.tx_lost);
+				snprintf(why, sizeof(why),
+					 "no response in %s (%u sends without flow "
+					 "control from the node, ECOMM)",
+					 upd_state_name(u->state), u->uds.st.tx_lost);
 			else
-				snprintf(why, sizeof(why), "no response in %s", upd_state_name(u->state));
+				snprintf(why, sizeof(why), "no response in %s",
+					 upd_state_name(u->state));
 			abort_reset(u, why);
 		}
 		return;
