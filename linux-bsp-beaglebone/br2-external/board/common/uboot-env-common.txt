@@ -8,11 +8,16 @@
 # bootcount is incremented by U-Boot before bootcmd runs, but only while
 # upgrade_available=1 (CONFIG_BOOTCOUNT_ENV). When it exceeds bootlimit,
 # U-Boot runs altbootcmd instead of bootcmd.
+#
+# bootdelay is deliberately not set here: bootdelay_process() falls back to
+# CONFIG_BOOTDELAY when the variable is absent, which is -2 (boot at once)
+# for production and 3 s for the debug image (uboot-debug.fragment). Setting
+# it here would pin -2 for every image and the debug delay would never take
+# effect.
 slot=A
 upgrade_available=0
 bootcount=0
 bootlimit=3
-bootdelay=-2
 gw_try=if test "${gw_try_slot}" = "B"; then setenv rootpart 3; else setenv rootpart 2; fi; setenv bootargs "root=PARTUUID=${gw_disk_id}-0${rootpart} ro rootwait rauc.slot=${gw_try_slot} panic=5 ${gw_board_args}"; echo "gw: booting slot ${gw_try_slot} (bootcount ${bootcount}, upgrade_available ${upgrade_available})"; if load mmc ${gw_mmcdev}:${rootpart} ${gw_fit_addr} /boot/fitImage; then bootm ${gw_fit_addr}#conf-gateway; fi; echo "gw: slot ${gw_try_slot} did not boot"
 bootcmd=if test "${slot}" != "B"; then setenv slot A; fi; setenv gw_try_slot ${slot}; run gw_try; if test "${upgrade_available}" = "1"; then echo "gw: trial boot failed, resetting to count it"; reset; fi; if test "${slot}" = "B"; then setenv gw_try_slot A; else setenv gw_try_slot B; fi; run gw_try; reset
 altbootcmd=echo "gw: boot limit reached in slot ${slot}, rolling back"; if test "${slot}" = "B"; then setenv slot A; else setenv slot B; fi; setenv upgrade_available 0; setenv bootcount 0; saveenv; run bootcmd

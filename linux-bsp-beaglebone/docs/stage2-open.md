@@ -62,8 +62,10 @@ round 17, the 24 h soak) are listed in the README.
   the repo.
 - T-HIL-36 to 39 trigger two KASAN reports in one boot; 7.3.4 reports once
   per boot without `kasan_multi_shot` on the command line.
-- The debug U-Boot sets `CONFIG_BOOTDELAY=3`, but the shared default
-  environment has `bootdelay=-2`.
+- Fixed: the debug U-Boot's `CONFIG_BOOTDELAY=3` now takes effect.
+  `bootdelay` was removed from the shared default environment, so
+  `bootdelay_process()` falls back to each image's `CONFIG_BOOTDELAY`
+  (production -2, debug 3 s), instead of the environment pinning -2 for all.
 - `gw_status.c` queues on `system_wq`, which Linux 7.3 logs as deprecated.
 - T-QEMU-07's docstring claims a uevent check and an ioctl GET it does not
   do; T-HIL-25/26 docstring and assertion disagree (100 against 101).
