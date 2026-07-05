@@ -64,7 +64,7 @@ current() {
 
 primary() {
 	s=$(getvar slot)
-	# U-Boot treats anything but B as A (boot.cmd)
+	# U-Boot treats anything but B as A (bootcmd in board/common/uboot-env-common.txt)
 	if [ "$s" = B ]; then echo B; else echo A; fi
 }
 
