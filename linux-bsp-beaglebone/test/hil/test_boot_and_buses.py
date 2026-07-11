@@ -70,22 +70,75 @@ def test_hil04_dcan1_i2c2_pinmux(shell, result_log):
         assert re.search(pad + r".*" + val, out), pad   # mode 2, pull-up, input on rx
 
 
+def _running_slot(shell, result_log):
+    out, _ = run(shell, result_log, r"sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline")
+    slot = out.strip()
+    assert slot in ("A", "B"), out
+    return slot
+
+
+# rootfs partitions, from gw_try in uboot-env-common.txt: A is p2, B is p3
+_SLOT_PART = {"A": "/dev/mmcblk0p2", "B": "/dev/mmcblk0p3"}
+# a FIT re-signed with a throwaway key not in the control DTB, staged on the
+# bench by the test setup (mk-fit-key.sh + mkimage with a different key)
+_ROGUE_FIT = "/opt/gw-test/rogue-fitImage"
+
+
 def test_hil05_hil08_verified_boot(strategy, shell, result_log):
-    """T-HIL-05 to T-HIL-08. Procedures:
+    """T-HIL-05 to T-HIL-08. The running slot is never remounted read-write
+    (OTA-AB-02); every tamper is done on the inactive slot, which U-Boot is
+    then told to try first so verification runs against it before the good
+    slot. Procedures:
     05 boot the signed FIT; pass: the verification line names gw-fit-2026.
-    06 flip one kernel byte in slot A's /boot/fitImage (from slot B, mounted
-       rw); pass: U-Boot prints "Bad hash value", "gw: slot A did not boot"
-       and the board comes up on slot B.
-    07 replace the overlay set with a FIT re-signed by a test key that is not
-       in the control DTB; pass: "Failed to verify required signature" and
-       fallback as in 06.
-    08 `fw_setenv bootargs "... init=/bin/sh"` from Linux, reboot; pass:
-       /proc/cmdline has no init= (the writeable list ignores bootargs)."""
+    06 flip one byte in the inactive slot's /boot/fitImage; pass: U-Boot
+       prints "Bad hash value", "gw: slot <inactive> did not boot" and the
+       board falls back to the running slot.
+    07 stage in the inactive slot a FIT re-signed by a test key that is not in
+       the control DTB (_ROGUE_FIT, built by the bench setup with a throwaway
+       key); pass: "Failed to verify required signature" and fallback as in
+       06.
+    08 fw_setenv bootargs "... init=/bin/sh" from Linux, reboot; pass:
+       /proc/cmdline has no init= (the writeable list ignores bootargs).
+    Both 06 and 07 restore the inactive slot's fitImage from the running slot
+    and reset the boot slot, so the board is left bootable on both slots."""
     strategy.transition("shell")
-    log = strategy.last_boot_log()
-    assert "sha256,rsa3072:gw-fit-2026+ OK" in log
-    run(shell, result_log, "mount -o remount,rw /dev/mmcblk0p2 /mnt 2>/dev/null || mount /dev/mmcblk0p2 /mnt")
+    assert "sha256,rsa3072:gw-fit-2026+ OK" in strategy.last_boot_log()      # T-HIL-05
+
+    running = _running_slot(shell, result_log)
+    inactive = "B" if running == "A" else "A"
+    part = _SLOT_PART[inactive]
+
+    def try_inactive_and_expect(stage_cmd, needle):
+        # tamper or replace the inactive slot's FIT, boot it, expect a
+        # verification failure and a fall back to the running slot
+        run(shell, result_log, f"mount {part} /mnt")
+        run(shell, result_log, stage_cmd)
+        run(shell, result_log, "umount /mnt")
+        run(shell, result_log, f"fw_setenv slot {inactive}")
+        strategy.power_cut()
+        strategy.transition("shell")
+        log = strategy.last_boot_log()
+        assert needle in log, needle
+        assert f"gw: slot {inactive} did not boot" in log
+        assert _running_slot(shell, result_log) == running   # fell back to the good slot
+        # restore the inactive slot from the running slot's signed FIT
+        run(shell, result_log, f"mount {part} /mnt")
+        run(shell, result_log, "cp /boot/fitImage /mnt/boot/fitImage")
+        run(shell, result_log, "umount /mnt")
+        run(shell, result_log, f"fw_setenv slot {running}")
+
+    # T-HIL-06: one flipped byte breaks the hash
+    try_inactive_and_expect(
+        "dd if=/dev/urandom of=/mnt/boot/fitImage bs=1 count=1 seek=65536 conv=notrunc",
+        "Bad hash value")
+    # T-HIL-07: a FIT signed by a key not in the control DTB
+    try_inactive_and_expect(
+        f"cp {_ROGUE_FIT} /mnt/boot/fitImage",
+        "Failed to verify required signature")
+
+    # T-HIL-08: a stored bootargs cannot add init= (no slot mount needed)
     run(shell, result_log, "fw_setenv bootargs 'console=ttyS0 init=/bin/sh'")
     strategy.reboot()
     out, _ = run(shell, result_log, "cat /proc/cmdline")
     assert "init=" not in out
+    run(shell, result_log, "fw_setenv bootargs")   # clear the override
