@@ -66,6 +66,13 @@ round 17, the 24 h soak) are listed in the README.
   `bootdelay` was removed from the shared default environment, so
   `bootdelay_process()` falls back to each image's `CONFIG_BOOTDELAY`
   (production -2, debug 3 s), instead of the environment pinning -2 for all.
+- The eMMC image cannot boot without an SD card: `gw_mmcdev=0`,
+  `CONFIG_SYS_MMC_ENV_DEV=0` and `fw_env.config` all name MMC 0 (the SD
+  slot), so a cardless eMMC boot reads its environment and slots from the
+  empty SD slot. The promised eMMC variant (gw_mmcdev=1, env and
+  `fw_env.config` on MMC 1, its own defconfig) is not built yet; the
+  misleading "selected by the eMMC variant of this file" comment in
+  `board/bbb/uboot-env-board.txt` has been corrected to say so.
 - `gw_status.c` queues on `system_wq`, which Linux 7.3 logs as deprecated.
 - T-QEMU-07's docstring claims a uevent check and an ioctl GET it does not
   do; T-HIL-25/26 docstring and assertion disagree (100 against 101).
