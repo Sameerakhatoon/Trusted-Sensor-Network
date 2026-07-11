@@ -42,9 +42,20 @@ CONFIG_BOOTDELAY=-2
   including `bootlimit`. `bootcount_error()` triggers only when `bootlimit`
   is non-zero and exceeded, so a stored `bootlimit=0` would switch rollback
   off, and a large value would let a broken slot loop for a long time.
-  Nothing legitimate changes it at run time. It stays at 3 in the default
-  environment and in `CONFIG_BOOTCOUNT_BOOTLIMIT`. `post-image.sh` writes
-  a fresh card's environment with exactly the three listed variables.
+  Nothing legitimate changes it at run time. It is defined once, as
+  `bootlimit=3` in the default environment
+  (`board/common/uboot-env-common.txt`); `CONFIG_BOOTCOUNT_BOOTLIMIT` is
+  left at its default 0, because with a custom default environment it would
+  not reach the environment U-Boot actually reads, and `bootcount_error()`
+  takes the limit from the environment variable at run time. `post-image.sh`
+  writes a fresh card's environment with exactly the three listed variables.
+- **`verify` is also outside the writeable list.** `bootm` honours
+  `verify=n` and then checks no hash and no signature, so a stored
+  `verify=n` would defeat verified boot. It is not in
+  `CONFIG_ENV_FLAGS_LIST_STATIC`, so it can never be imported from storage;
+  it is left unset and `bootm` defaults to verifying.
+  `test_writeable_list_is_minimal` asserts neither `verify` nor `bootlimit`
+  is writeable.
 - **No keyed autoboot.** The spec allowed keyed autoboot with a hashed
   password or no delay. The repo chose no delay; there is no password to
   manage.

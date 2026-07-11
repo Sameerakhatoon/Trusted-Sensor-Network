@@ -90,9 +90,15 @@ def test_debug_uboot_is_open():
 def test_writeable_list_is_minimal():
     v = kconfig(EXT / "board/common/uboot.fragment")
     flags = v["CONFIG_ENV_FLAGS_LIST_STATIC"].strip('"').split(",")
-    assert sorted(f.split(":")[0] for f in flags) == ["bootcount", "slot", "upgrade_available"]
-    # bootlimit is deliberately not writeable: an attacker could raise it
+    names = [f.split(":")[0] for f in flags]
+    assert sorted(names) == ["bootcount", "slot", "upgrade_available"]
     assert all(f.endswith("w") for f in flags)
+    # bootlimit (an attacker could raise it) and verify (verify=n defeats the
+    # FIT signature check in bootm) must never be importable from storage
+    # (ADR-0006). They are not in the writeable list, so a stored copy is
+    # ignored.
+    assert "bootlimit" not in names
+    assert "verify" not in names
 
 
 def test_key_requires_configurations():
