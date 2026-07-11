@@ -5,9 +5,10 @@
 # i2c-stub is a plain register file: it has no SMUX, no integration and no
 # interrupt. A background loop plays the device's two behaviours the driver
 # waits for: it clears SMUXEN (ENABLE bit 4) after the driver sets it, and
-# keeps AVALID (STATUS2 bit 6) set. With the loop stopped, the driver's
-# -EIO timeout path is exercised. These tests prove register sequences and
-# the ABI, not sensor behaviour (spec 6.7 gotchas).
+# keeps AVALID (STATUS2 bit 6) set. With the loop still completing SMUX
+# commands but no longer setting AVALID, the driver's -EIO timeout path is
+# exercised. These tests prove register sequences and the ABI, not sensor
+# behaviour (spec 6.7 gotchas).
 set -u
 fail() { echo "T-QEMU-06 FAIL: $*"; kill "${EMU:-}" 2>/dev/null; exit 1; }
 
@@ -50,13 +51,20 @@ wait_for as7341_dev || fail "no IIO device after probe"
 [ "$(get_reg 0xaa)" = 0x08 ] || fail "gain default 128x"
 echo "ok 2: probe, channels, labels, defaults"
 
+# Play the device: clear SMUXEN once the driver sets it and, with the
+# argument "avalid", keep AVALID set.
+emulate() {
+	while :; do
+		v=$(get_reg 0x80)
+		case $(( v & 0x10 )) in 16) set_reg 0x80 $(( v & ~0x10 )) ;; esac
+		[ "$1" = avalid ] && set_reg 0xa3 0x40
+		sleep 0.01
+	done
+}
+stop_emulate() { kill "$EMU"; wait "$EMU" 2>/dev/null; EMU=""; }
+
 # 3. a direct read with the device loop running
-( while :; do
-	v=$(get_reg 0x80)
-	case $(( v & 0x10 )) in 16) set_reg 0x80 $(( v & ~0x10 )) ;; esac
-	set_reg 0xa3 0x40
-	sleep 0.01
-done ) &
+emulate avalid &
 EMU=$!
 set_reg 0x94 0x00
 set_reg 0x95 0x34
@@ -70,20 +78,33 @@ cat "$dev/in_intensity4_raw" >/dev/null || fail "read F5"
 [ "$(get_reg 0x03)" = 0x40 ] && [ "$(get_reg 0x0e)" = 0x24 ] || fail "SMUX HI image"
 echo "ok 3: direct reads, SMUX images for both phases"
 
-# 4. integration time and scale through the GTS tables
+# 4. integration time and scale through the GTS tables: doubling the time
+# from 50.04 ms must halve the gain (128x, field 0x08, to 64x, field 0x07)
+# so that the scale stays the same
+scale0=$(cat "$dev/scale") || fail "read scale"
 echo 0.100080 >"$dev/integration_time" || fail "set integration time"
 [ "$(get_reg 0x81)" = 0x23 ] || fail "ATIME for 100.08 ms"
+[ "$(get_reg 0xaa)" = 0x07 ] || fail "gain field $(get_reg 0xaa) after the time change, want 0x07"
+[ "$(cat "$dev/scale")" = "$scale0" ] || fail "scale changed with the integration time"
 grep -q "0.400320" "$dev/integration_time_available" || fail "times available"
 s=$(cat "$dev/scale_available" | wc -w)
 [ "$s" -gt 10 ] || fail "scales available"
 echo "ok 4: integration time and scale"
 
-# 5. -EIO when the device never reports valid data (2 x t_int + 20 ms)
-kill "$EMU"
-wait "$EMU" 2>/dev/null
+# 5. -EIO when the device never reports valid data (2 x t_int + 20 ms).
+# The loop keeps completing SMUX commands but stops setting AVALID, so the
+# read gets past the SMUX load (F2 needs phase LO, and F5 was read last)
+# and fails in the AVALID poll, not in the SMUX timeout.
+stop_emulate
+emulate noavalid &
+EMU=$!
 set_reg 0xa3 0x00
 set_reg 0x80 0x01
-if cat "$dev/in_intensity1_raw" 2>/dev/null; then fail "read without AVALID succeeded"; fi
+dmesg -C
+err=$(cat "$dev/in_intensity1_raw" 2>&1 >/dev/null) && fail "read without AVALID succeeded"
+echo "$err" | grep -qiE "i/o error|input/output error" || fail "read failed with '$err', want EIO"
+dmesg | grep -q "SMUX command timed out" && fail "SMUX timed out: the AVALID path was not reached"
+stop_emulate
 echo "ok 5: timeout returns -EIO"
 
 # 6. unbind with no warning
