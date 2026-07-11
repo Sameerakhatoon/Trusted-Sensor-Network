@@ -24,6 +24,17 @@ timeout=120
 [ "${1:-}" = --timeout ] && timeout=${2:-120}
 FW_PRINTENV=${FW_PRINTENV:-fw_printenv}
 if [ "$($FW_PRINTENV -n upgrade_available 2>/dev/null)" != 1 ]; then
+	# A normal boot writes nothing, but after a fallback the stored slot
+	# still names the primary that did not boot while the kernel runs the
+	# other slot. Report that once so a broken primary is visible in the
+	# journal, not only on the boot console (every boot pays its failed
+	# attempt first until it is repaired).
+	primary=$($FW_PRINTENV -n slot 2>/dev/null)
+	current=$(sed -n 's/.*rauc\.slot=\([AB]\).*/\1/p' /proc/cmdline)
+	if [ -n "$primary" ] && [ -n "$current" ] && [ "$primary" != "$current" ]; then
+		echo "gw-health: primary slot $primary did not boot; running fallback" \
+		     "slot $current (primary needs repair)"
+	fi
 	echo "gw-health: not a trial boot, nothing to decide"
 	exit 0
 fi
