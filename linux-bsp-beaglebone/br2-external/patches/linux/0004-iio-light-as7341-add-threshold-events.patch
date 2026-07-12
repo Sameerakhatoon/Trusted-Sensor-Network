@@ -19,11 +19,11 @@ trigger both work together. This is one of the questions for review.
 
 Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
 ---
- drivers/iio/light/as7341.c | 208 ++++++++++++++++++++++++++++++++++++-
- 1 file changed, 203 insertions(+), 5 deletions(-)
+ drivers/iio/light/as7341.c | 213 ++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 208 insertions(+), 5 deletions(-)
 
 diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
-index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c7df9609e 100644
+index 4b553f61ab3c028fb983a9b61a4f815570e2d6cf..66bced45f74819b6913e3003ce15001c6f81d10f 100644
 --- a/drivers/iio/light/as7341.c
 +++ b/drivers/iio/light/as7341.c
 @@ -22,6 +22,7 @@
@@ -94,10 +94,10 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  	struct {
  		__le16 chan[AS7341_NUM_CHAN];
  		aligned_s64 timestamp;
-@@ -214,6 +233,22 @@ struct as7341_data {
-  * channels with labels; mapping them onto red, green and blue would be
-  * wrong. Clear and NIR use the existing light modifiers.
-  */
+@@ -209,6 +228,22 @@ struct as7341_data {
+ 		.endianness = IIO_LE,					\
+ 	}
+ 
 +static const struct iio_event_spec as7341_events[] = {
 +	{
 +		.type = IIO_EV_TYPE_THRESH,
@@ -114,9 +114,9 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
 +	},
 +};
 +
- static const struct iio_chan_spec as7341_channels[] = {
- 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 0, .address = 0, .scan_index = 0 },
- 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 1, .address = 1, .scan_index = 1 },
+ /*
+  * IIO has no wavelength modifier, so F1 to F8 are indexed intensity
+  * channels with labels; mapping them onto red, green and blue would be
 @@ -224,7 +259,8 @@ static const struct iio_chan_spec as7341_channels[] = {
  	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 6, .address = 6, .scan_index = 6 },
  	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 7, .address = 7, .scan_index = 7 },
@@ -138,7 +138,7 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  	if (ret)
  		return ret;
  	memcpy(out, &buf[1], sizeof(buf) - 1);
-@@ -596,7 +634,29 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
+@@ -605,7 +643,29 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
  		return IRQ_NONE;
  	regmap_write(data->regmap, AS7341_REG_STATUS, status);	/* write 1 to clear */
  
@@ -169,7 +169,7 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  		return IRQ_HANDLED;
  
  	scoped_guard(mutex, &data->lock) {
-@@ -628,6 +688,9 @@ static int as7341_buffer_postenable(struct iio_dev *indio_dev)
+@@ -638,6 +698,9 @@ static int as7341_buffer_postenable(struct iio_dev *indio_dev)
  		return 0;
  
  	guard(mutex)(&data->lock);
@@ -179,7 +179,7 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  	/* APERS = 0: an interrupt at the end of every integration */
  	ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, 0);
  	if (ret)
-@@ -653,6 +716,132 @@ static int as7341_buffer_predisable(struct iio_dev *indio_dev)
+@@ -663,6 +726,137 @@ static int as7341_buffer_predisable(struct iio_dev *indio_dev)
  	guard(mutex)(&data->lock);
  	data->own_running = false;
  	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
@@ -258,6 +258,11 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
 +			if (as7341_apers_count[i] * t_us >= want_us)
 +				break;
 +		data->apers = i;
++		/* While the own trigger runs APERS must stay 0 (predisable
++		 * restores data->apers when the buffer stops), so store the new
++		 * value but do not touch the register. */
++		if (data->own_running)
++			return 0;
 +		return regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, i);
 +	default:
 +		return -EINVAL;
@@ -312,7 +317,7 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  	if (ret)
  		return ret;
  	return regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
-@@ -673,6 +862,10 @@ static const struct iio_info as7341_info = {
+@@ -683,6 +877,10 @@ static const struct iio_info as7341_info = {
  	.write_raw_get_fmt = as7341_write_raw_get_fmt,
  	.read_avail = as7341_read_avail,
  	.read_label = as7341_read_label,
@@ -323,7 +328,7 @@ index 41ee795fed648c767801f274b39dcd410fe372f7..04d04b3a58452ec15df4da58dd4a585c
  };
  
  /* Register map: bank 1 (0x60 to 0x74) is never used, so it is excluded. */
-@@ -777,8 +970,13 @@ static int as7341_chip_init(struct as7341_data *data)
+@@ -787,8 +985,13 @@ static int as7341_chip_init(struct as7341_data *data)
  	ret = regmap_write(data->regmap, AS7341_REG_ASTEP_L + 1, AS7341_ASTEP_DEFAULT >> 8);
  	if (ret)
  		return ret;

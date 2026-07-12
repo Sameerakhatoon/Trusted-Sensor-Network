@@ -33,9 +33,9 @@ Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
  MAINTAINERS                |   1 +
  drivers/iio/light/Kconfig  |  12 +
  drivers/iio/light/Makefile |   1 +
- drivers/iio/light/as7341.c | 680 +++++++++++++++++++++++++++++++++++++
+ drivers/iio/light/as7341.c | 688 +++++++++++++++++++++++++++++++++++++
  drivers/iio/light/as7341.h |  35 ++
- 5 files changed, 729 insertions(+)
+ 5 files changed, 737 insertions(+)
  create mode 100644 drivers/iio/light/as7341.c
  create mode 100644 drivers/iio/light/as7341.h
 
@@ -88,10 +88,10 @@ index 64e354c49ed8d7f4291b39137ba3a16848ebb70c..da9029fdeca1513c596e29cb65e94e04
  obj-$(CONFIG_BH1750)		+= bh1750.o
 diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
 new file mode 100644
-index 0000000000000000000000000000000000000000..aa049aaefcdc6003c8a95b7cc799bafa25425870
+index 0000000000000000000000000000000000000000..a653f0ac23abbd2603e072099e0612fe154366e1
 --- /dev/null
 +++ b/drivers/iio/light/as7341.c
-@@ -0,0 +1,680 @@
+@@ -0,0 +1,688 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +/*
 + * ams AS7341 11-channel spectral sensor
@@ -490,7 +490,7 @@ index 0000000000000000000000000000000000000000..aa049aaefcdc6003c8a95b7cc799bafa
 +static int as7341_set_int_time(struct as7341_data *data, int val, int val2)
 +{
 +	int new_time = val * MICRO + val2;
-+	int gain, time_us, new_gain, sel, ret;
++	int gain, time_us, new_gain, sel, old_sel, time_sel, ret;
 +
 +	if (!iio_gts_valid_time(&data->gts, new_time))
 +		return -EINVAL;
@@ -512,14 +512,22 @@ index 0000000000000000000000000000000000000000..aa049aaefcdc6003c8a95b7cc799bafa
 +	sel = iio_gts_find_sel_by_gain(&data->gts, new_gain);
 +	if (sel < 0)
 +		return sel;
++	time_sel = iio_gts_find_sel_by_int_time(&data->gts, new_time);
++	if (time_sel < 0)
++		return time_sel;
++	/* the selector of the current gain, to restore on a failed time write */
++	old_sel = iio_gts_find_sel_by_gain(&data->gts, gain);
 +	ret = regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
 +				 FIELD_PREP(AS7341_CFG1_AGAIN, sel));
 +	if (ret)
 +		return ret;
-+	sel = iio_gts_find_sel_by_int_time(&data->gts, new_time);
-+	if (sel < 0)
-+		return sel;
-+	return regmap_write(data->regmap, AS7341_REG_ATIME, sel);
++	ret = regmap_write(data->regmap, AS7341_REG_ATIME, time_sel);
++	if (ret && old_sel >= 0)
++		/* keep the scale: a failed time write must not leave the new gain
++		 * paired with the old integration time */
++		(void)regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
++					 FIELD_PREP(AS7341_CFG1_AGAIN, old_sel));
++	return ret;
 +}
 +
 +static int as7341_write_raw(struct iio_dev *indio_dev,

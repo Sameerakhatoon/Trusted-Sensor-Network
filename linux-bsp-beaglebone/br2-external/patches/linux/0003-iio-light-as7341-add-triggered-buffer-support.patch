@@ -25,8 +25,8 @@ buffer runs.
 Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
 ---
  drivers/iio/light/Kconfig  |   2 +
- drivers/iio/light/as7341.c | 204 +++++++++++++++++++++++++++++++++++++
- 2 files changed, 206 insertions(+)
+ drivers/iio/light/as7341.c | 206 +++++++++++++++++++++++++++++++++++++
+ 2 files changed, 208 insertions(+)
 
 diff --git a/drivers/iio/light/Kconfig b/drivers/iio/light/Kconfig
 index a08567cdae4aae6778ffdb27d972465fdce67d03..d92bafb78f089ef046b5acc1c518f292f4035e79 100644
@@ -42,7 +42,7 @@ index a08567cdae4aae6778ffdb27d972465fdce67d03..d92bafb78f089ef046b5acc1c518f292
  	  Say Y here to build support for the ams AS7341 11-channel
  	  spectral light sensor (eight visible channels, clear and NIR).
 diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
-index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd410fe372f7 100644
+index a653f0ac23abbd2603e072099e0612fe154366e1..4b553f61ab3c028fb983a9b61a4f815570e2d6cf 100644
 --- a/drivers/iio/light/as7341.c
 +++ b/drivers/iio/light/as7341.c
 @@ -20,8 +20,13 @@
@@ -146,7 +146,7 @@ index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd41
  static int as7341_read_channel(struct as7341_data *data, unsigned int chan, int *val)
  {
  	__le16 words[AS7341_NUM_ADC];
-@@ -488,6 +537,136 @@ static int as7341_read_label(struct iio_dev *indio_dev,
+@@ -496,6 +545,138 @@ static int as7341_read_label(struct iio_dev *indio_dev,
  	return sysfs_emit(label, "%s\n", as7341_labels[chan->address]);
  }
  
@@ -200,6 +200,7 @@ index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd41
 +	struct iio_dev *indio_dev = priv;
 +	struct as7341_data *data = iio_priv(indio_dev);
 +	u8 buf[1 + 2 * AS7341_NUM_ADC];
++	__le16 words[AS7341_NUM_ADC];
 +	enum as7341_phase done_phase;
 +	unsigned int status;
 +	int ret;
@@ -219,7 +220,8 @@ index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd41
 +		if (ret)
 +			return IRQ_HANDLED;
 +		done_phase = data->phase;
-+		as7341_scan_store(data, done_phase, (const __le16 *)&buf[1]);
++		memcpy(words, &buf[1], sizeof(words));
++		as7341_scan_store(data, done_phase, words);
 +		if (done_phase == AS7341_PHASE_LO) {
 +			as7341_start(data, AS7341_PHASE_HI);
 +			return IRQ_HANDLED;
@@ -283,7 +285,7 @@ index aa049aaefcdc6003c8a95b7cc799bafa25425870..41ee795fed648c767801f274b39dcd41
  static const struct iio_info as7341_info = {
  	.read_raw = as7341_read_raw,
  	.write_raw = as7341_write_raw,
-@@ -648,6 +827,31 @@ static int as7341_probe(struct i2c_client *client)
+@@ -656,6 +837,31 @@ static int as7341_probe(struct i2c_client *client)
  	indio_dev->modes = INDIO_DIRECT_MODE;
  	indio_dev->channels = as7341_channels;
  	indio_dev->num_channels = ARRAY_SIZE(as7341_channels);

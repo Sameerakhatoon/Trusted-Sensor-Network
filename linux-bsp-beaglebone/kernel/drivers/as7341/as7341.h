@@ -25,11 +25,13 @@ enum as7341_phase {
 };
 
 #if IS_ENABLED(CONFIG_KUNIT)
+struct iio_itime_sel_mul;
 const u8 *as7341_smux_table(enum as7341_phase phase);
 int as7341_chan_map(unsigned int chan, enum as7341_phase cur,
 		    enum as7341_phase *phase, unsigned int *adc);
 u32 as7341_integration_us(unsigned int atime, unsigned int astep);
 u32 as7341_saturation_count(unsigned int atime, unsigned int astep);
+const struct iio_itime_sel_mul *as7341_itime_table(unsigned int *count);
 #endif
 
 #endif /* _AS7341_H_ */

@@ -186,6 +186,15 @@ VISIBLE_IF_KUNIT u32 as7341_saturation_count(unsigned int atime, unsigned int as
 }
 EXPORT_SYMBOL_IF_KUNIT(as7341_saturation_count);
 
+/* The GTS integration-time table, so a KUnit test can check every row against
+ * as7341_integration_us(), the helper the driver programs ATIME from. */
+VISIBLE_IF_KUNIT const struct iio_itime_sel_mul *as7341_itime_table(unsigned int *count)
+{
+	*count = ARRAY_SIZE(as7341_itimes);
+	return as7341_itimes;
+}
+EXPORT_SYMBOL_IF_KUNIT(as7341_itime_table);
+
 /**
  * struct as7341_data - driver state
  * @regmap: register map (8-bit address, 8-bit value)
@@ -231,11 +240,6 @@ struct as7341_data {
 		.endianness = IIO_LE,					\
 	}
 
-/*
- * IIO has no wavelength modifier, so F1 to F8 are indexed intensity
- * channels with labels; mapping them onto red, green and blue would be
- * wrong. Clear and NIR use the existing light modifiers.
- */
 static const struct iio_event_spec as7341_events[] = {
 	{
 		.type = IIO_EV_TYPE_THRESH,
@@ -252,6 +256,11 @@ static const struct iio_event_spec as7341_events[] = {
 	},
 };
 
+/*
+ * IIO has no wavelength modifier, so F1 to F8 are indexed intensity
+ * channels with labels; mapping them onto red, green and blue would be
+ * wrong. Clear and NIR use the existing light modifiers.
+ */
 static const struct iio_chan_spec as7341_channels[] = {
 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 0, .address = 0, .scan_index = 0 },
 	{ AS7341_CHAN_COMMON, .indexed = 1, .channel = 1, .address = 1, .scan_index = 1 },
@@ -490,7 +499,7 @@ static int as7341_set_scale(struct as7341_data *data, int val, int val2)
 static int as7341_set_int_time(struct as7341_data *data, int val, int val2)
 {
 	int new_time = val * MICRO + val2;
-	int gain, time_us, new_gain, sel, ret;
+	int gain, time_us, new_gain, sel, old_sel, time_sel, ret;
 
 	if (!iio_gts_valid_time(&data->gts, new_time))
 		return -EINVAL;
@@ -512,14 +521,22 @@ static int as7341_set_int_time(struct as7341_data *data, int val, int val2)
 	sel = iio_gts_find_sel_by_gain(&data->gts, new_gain);
 	if (sel < 0)
 		return sel;
+	time_sel = iio_gts_find_sel_by_int_time(&data->gts, new_time);
+	if (time_sel < 0)
+		return time_sel;
+	/* the selector of the current gain, to restore on a failed time write */
+	old_sel = iio_gts_find_sel_by_gain(&data->gts, gain);
 	ret = regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
 				 FIELD_PREP(AS7341_CFG1_AGAIN, sel));
 	if (ret)
 		return ret;
-	sel = iio_gts_find_sel_by_int_time(&data->gts, new_time);
-	if (sel < 0)
-		return sel;
-	return regmap_write(data->regmap, AS7341_REG_ATIME, sel);
+	ret = regmap_write(data->regmap, AS7341_REG_ATIME, time_sel);
+	if (ret && old_sel >= 0)
+		/* keep the scale: a failed time write must not leave the new gain
+		 * paired with the old integration time */
+		(void)regmap_update_bits(data->regmap, AS7341_REG_CFG1, AS7341_CFG1_AGAIN,
+					 FIELD_PREP(AS7341_CFG1_AGAIN, old_sel));
+	return ret;
 }
 
 static int as7341_write_raw(struct iio_dev *indio_dev,
@@ -632,6 +649,7 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
 	struct iio_dev *indio_dev = priv;
 	struct as7341_data *data = iio_priv(indio_dev);
 	u8 buf[1 + 2 * AS7341_NUM_ADC];
+	__le16 words[AS7341_NUM_ADC];
 	enum as7341_phase done_phase;
 	unsigned int status;
 	int ret;
@@ -673,7 +691,8 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
 		if (ret)
 			return IRQ_HANDLED;
 		done_phase = data->phase;
-		as7341_scan_store(data, done_phase, (const __le16 *)&buf[1]);
+		memcpy(words, &buf[1], sizeof(words));
+		as7341_scan_store(data, done_phase, words);
 		if (done_phase == AS7341_PHASE_LO) {
 			as7341_start(data, AS7341_PHASE_HI);
 			return IRQ_HANDLED;
@@ -813,6 +832,11 @@ static int as7341_write_event_value(struct iio_dev *indio_dev,
 			if (as7341_apers_count[i] * t_us >= want_us)
 				break;
 		data->apers = i;
+		/* While the own trigger runs APERS must stay 0 (predisable
+		 * restores data->apers when the buffer stops), so store the new
+		 * value but do not touch the register. */
+		if (data->own_running)
+			return 0;
 		return regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS, i);
 	default:
 		return -EINVAL;
@@ -1058,8 +1082,10 @@ static int as7341_probe(struct i2c_client *client)
 	pm_runtime_set_autosuspend_delay(dev, AS7341_AUTOSUSPEND_MS);
 	pm_runtime_use_autosuspend(dev);
 	ret = devm_pm_runtime_enable(dev);
-	if (ret)
-		return dev_err_probe(dev, ret, "runtime PM\n");
+	if (ret) {
+		dev_err_probe(dev, ret, "runtime PM\n");
+		goto err_put;
+	}
 
 	indio_dev->name = "as7341";
 	indio_dev->info = &as7341_info;
@@ -1070,30 +1096,43 @@ static int as7341_probe(struct i2c_client *client)
 
 	ret = devm_iio_triggered_buffer_setup(dev, indio_dev, iio_pollfunc_store_time,
 					      as7341_trigger_handler, &as7341_buffer_ops);
-	if (ret)
-		return dev_err_probe(dev, ret, "triggered buffer setup failed\n");
+	if (ret) {
+		dev_err_probe(dev, ret, "triggered buffer setup failed\n");
+		goto err_put;
+	}
 
 	if (client->irq > 0) {
 		data->trig = devm_iio_trigger_alloc(dev, "%s-dev%d", indio_dev->name,
 						    iio_device_id(indio_dev));
-		if (!data->trig)
-			return -ENOMEM;
+		if (!data->trig) {
+			ret = -ENOMEM;
+			goto err_put;
+		}
 		data->trig->ops = &as7341_trigger_ops;
 		iio_trigger_set_drvdata(data->trig, indio_dev);
 		ret = devm_iio_trigger_register(dev, data->trig);
-		if (ret)
-			return dev_err_probe(dev, ret, "trigger registration failed\n");
+		if (ret) {
+			dev_err_probe(dev, ret, "trigger registration failed\n");
+			goto err_put;
+		}
 		indio_dev->trig = iio_trigger_get(data->trig);
 
 		/* INT is open drain and level triggered (see the binding) */
 		ret = devm_request_threaded_irq(dev, client->irq, NULL, as7341_irq_thread,
 						IRQF_ONESHOT, dev_name(dev), indio_dev);
-		if (ret)
-			return dev_err_probe(dev, ret, "failed to request irq\n");
+		if (ret) {
+			dev_err_probe(dev, ret, "failed to request irq\n");
+			goto err_put;
+		}
 	}
 
 	ret = devm_iio_device_register(dev, indio_dev);
 	pm_runtime_put_autosuspend(dev);
+	return ret;
+
+err_put:
+	/* release the runtime PM reference taken above on every error path */
+	pm_runtime_put_noidle(dev);
 	return ret;
 }
 

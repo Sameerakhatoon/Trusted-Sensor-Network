@@ -14,11 +14,11 @@ with PON, so it is reloaded on the next measurement.
 
 Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
 ---
- drivers/iio/light/as7341.c | 95 ++++++++++++++++++++++++++++++++++----
- 1 file changed, 85 insertions(+), 10 deletions(-)
+ drivers/iio/light/as7341.c | 126 +++++++++++++++++++++++++++++++------
+ 1 file changed, 108 insertions(+), 18 deletions(-)
 
 diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
-index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bdba86a149 100644
+index 66bced45f74819b6913e3003ce15001c6f81d10f..af4e40712b5c7db51c32d2c3fd8e1d81c0ea7158 100644
 --- a/drivers/iio/light/as7341.c
 +++ b/drivers/iio/light/as7341.c
 @@ -32,6 +32,8 @@
@@ -51,7 +51,7 @@ index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bd
  		iio_device_release_direct(indio_dev);
  		return ret;
  	case IIO_CHAN_INFO_SCALE:
-@@ -679,6 +686,21 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
+@@ -689,6 +696,21 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
  	return IRQ_HANDLED;
  }
  
@@ -73,7 +73,7 @@ index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bd
  static int as7341_buffer_postenable(struct iio_dev *indio_dev)
  {
  	struct as7341_data *data = iio_priv(indio_dev);
-@@ -822,34 +844,43 @@ static int as7341_write_event_config(struct iio_dev *indio_dev,
+@@ -837,34 +859,43 @@ static int as7341_write_event_config(struct iio_dev *indio_dev,
  	if (state == data->events_on)
  		return 0;
  	if (state) {
@@ -125,7 +125,7 @@ index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bd
  };
  
  static const struct iio_trigger_ops as7341_trigger_ops = {
-@@ -1020,6 +1051,16 @@ static int as7341_probe(struct i2c_client *client)
+@@ -1035,6 +1066,18 @@ static int as7341_probe(struct i2c_client *client)
  	if (ret)
  		return dev_err_probe(dev, ret, "failed to configure the device\n");
  
@@ -136,22 +136,67 @@ index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bd
 +	pm_runtime_set_autosuspend_delay(dev, AS7341_AUTOSUSPEND_MS);
 +	pm_runtime_use_autosuspend(dev);
 +	ret = devm_pm_runtime_enable(dev);
-+	if (ret)
-+		return dev_err_probe(dev, ret, "runtime PM\n");
++	if (ret) {
++		dev_err_probe(dev, ret, "runtime PM\n");
++		goto err_put;
++	}
 +
  	indio_dev->name = "as7341";
  	indio_dev->info = &as7341_info;
  	indio_dev->modes = INDIO_DIRECT_MODE;
-@@ -1051,9 +1092,42 @@ static int as7341_probe(struct i2c_client *client)
- 			return dev_err_probe(dev, ret, "failed to request irq\n");
+@@ -1044,31 +1087,77 @@ static int as7341_probe(struct i2c_client *client)
+ 
+ 	ret = devm_iio_triggered_buffer_setup(dev, indio_dev, iio_pollfunc_store_time,
+ 					      as7341_trigger_handler, &as7341_buffer_ops);
+-	if (ret)
+-		return dev_err_probe(dev, ret, "triggered buffer setup failed\n");
++	if (ret) {
++		dev_err_probe(dev, ret, "triggered buffer setup failed\n");
++		goto err_put;
++	}
+ 
+ 	if (client->irq > 0) {
+ 		data->trig = devm_iio_trigger_alloc(dev, "%s-dev%d", indio_dev->name,
+ 						    iio_device_id(indio_dev));
+-		if (!data->trig)
+-			return -ENOMEM;
++		if (!data->trig) {
++			ret = -ENOMEM;
++			goto err_put;
++		}
+ 		data->trig->ops = &as7341_trigger_ops;
+ 		iio_trigger_set_drvdata(data->trig, indio_dev);
+ 		ret = devm_iio_trigger_register(dev, data->trig);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "trigger registration failed\n");
++		if (ret) {
++			dev_err_probe(dev, ret, "trigger registration failed\n");
++			goto err_put;
++		}
+ 		indio_dev->trig = iio_trigger_get(data->trig);
+ 
+ 		/* INT is open drain and level triggered (see the binding) */
+ 		ret = devm_request_threaded_irq(dev, client->irq, NULL, as7341_irq_thread,
+ 						IRQF_ONESHOT, dev_name(dev), indio_dev);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "failed to request irq\n");
++		if (ret) {
++			dev_err_probe(dev, ret, "failed to request irq\n");
++			goto err_put;
++		}
  	}
  
 -	return devm_iio_device_register(dev, indio_dev);
 +	ret = devm_iio_device_register(dev, indio_dev);
 +	pm_runtime_put_autosuspend(dev);
 +	return ret;
-+}
 +
++err_put:
++	/* release the runtime PM reference taken above on every error path */
++	pm_runtime_put_noidle(dev);
++	return ret;
+ }
+ 
 +static int as7341_runtime_suspend(struct device *dev)
 +{
 +	struct as7341_data *data = iio_priv(dev_get_drvdata(dev));
@@ -178,15 +223,15 @@ index 04d04b3a58452ec15df4da58dd4a585c7df9609e..584b4508f61ea0783c24760e6fa791bd
 +	fsleep(200);	/* oscillator start-up after PON */
 +	/* restore gain, time, thresholds and persistence from the cache */
 +	return regcache_sync(data->regmap);
- }
- 
++}
++
 +static DEFINE_RUNTIME_DEV_PM_OPS(as7341_pm_ops, as7341_runtime_suspend,
 +				 as7341_runtime_resume, NULL);
 +
  static const struct of_device_id as7341_of_match[] = {
  	{ .compatible = "ams,as7341" },
  	{ }
-@@ -1070,6 +1144,7 @@ static struct i2c_driver as7341_driver = {
+@@ -1085,6 +1174,7 @@ static struct i2c_driver as7341_driver = {
  	.driver = {
  		.name = "as7341",
  		.of_match_table = as7341_of_match,

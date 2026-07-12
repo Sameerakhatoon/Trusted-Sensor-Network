@@ -6,6 +6,7 @@
  * Copyright (C) Sameera Khatoon <sameerakhatoon05@gmail.com>
  */
 #include <kunit/test.h>
+#include <linux/iio/iio-gts-helper.h>
 #include <linux/module.h>
 
 #include "as7341.h"
@@ -74,8 +75,23 @@ static void as7341_test_smux_tables(struct kunit *test)
 	KUNIT_EXPECT_EQ(test, lo[19], hi[19]);
 }
 
+static void as7341_test_gts_itime_table(struct kunit *test)
+{
+	unsigned int count = 0, i;
+	const struct iio_itime_sel_mul *t = as7341_itime_table(&count);
+
+	KUNIT_ASSERT_NOT_NULL(test, t);
+	KUNIT_EXPECT_GT(test, count, 0U);
+	for (i = 0; i < count; i++)
+		/* the declared integration time of every GTS row must equal what
+		 * the driver programs ATIME from (ASTEP fixed at 999) */
+		KUNIT_EXPECT_EQ(test, as7341_integration_us(t[i].sel, 999),
+				(u32)t[i].time_us);
+}
+
 static struct kunit_case as7341_test_cases[] = {
 	KUNIT_CASE(as7341_test_chan_map),
+	KUNIT_CASE(as7341_test_gts_itime_table),
 	KUNIT_CASE(as7341_test_integration_time),
 	KUNIT_CASE(as7341_test_saturation),
 	KUNIT_CASE(as7341_test_smux_tables),
