@@ -72,6 +72,24 @@ tools/br-make.sh qemu_arm_gateway_defconfig      # or bbb_gateway_defconfig
 
 Keys live outside the repo (`~/.gw-keys`); a build without them fails.
 
+## Host dependencies
+
+Besides the cross toolchains and the shared Python venv, the build, tests
+and lint need these host packages (the CI jobs in `.github/workflows/ci.yml`
+install them):
+
+- `libsqlite3-dev` and `libssl-dev` for the gatewayd host build (without
+  `libsqlite3-dev`, pass `-DGATEWAYD_SQLITE_TARBALL=...`, see
+  `docs/setup...` troubleshooting);
+- `clang-format` version 18 and `cppcheck` for `lint` (`tools/check-format.sh`
+  requires clang-format 18 explicitly; a newer one formats differently);
+- `shellcheck` for the shell-script lint;
+- `device-tree-compiler`, `u-boot-tools`, `libgnutls28-dev` for the FIT keys
+  and the U-Boot sandbox; `qemu-system-arm` for the QEMU and KUnit suites.
+
+The shared setup script does not install `libsqlite3-dev` or `shellcheck`;
+install them separately (`sudo apt-get install libsqlite3-dev shellcheck`).
+
 ## Licences
 
 User space and scripts: Apache-2.0 (`LICENSE`). Kernel code: GPL-2.0-only
