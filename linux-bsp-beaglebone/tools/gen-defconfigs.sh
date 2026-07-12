@@ -56,6 +56,7 @@ emit "$cfg/bbb_gateway_defconfig"          common.cfg bbb.cfg
 emit "$cfg/bbb_gateway_rt_defconfig"       common.cfg bbb.cfg rt.cfg
 emit "$cfg/bbb_gateway_debug_defconfig"    common.cfg bbb.cfg debug-bbb.cfg
 emit "$cfg/qemu_arm_gateway_defconfig"     common.cfg qemu.cfg
+emit "$cfg/qemu_arm_gateway_rt_defconfig"  common.cfg qemu.cfg rt-qemu.cfg
 emit "$cfg/qemu_arm_gateway_debug_defconfig" common.cfg qemu.cfg debug-qemu.cfg
 
 # U-Boot default environment: board header plus the shared boot logic.
