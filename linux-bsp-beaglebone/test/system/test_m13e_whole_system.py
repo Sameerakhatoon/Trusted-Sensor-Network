@@ -15,6 +15,11 @@
    erase again, repo 2's step 7) or, if its restarts run out, the update
    fails, the node comes back on its confirmed slot B and the same update
    sent again completes. Either way node 1 ends on slot A at counter 3.
+   The reset half must pass: the node keeps its flash and returns on its
+   confirmed slot, and the other node never resets. The full download after
+   the reset may fail over vcan with ECOMM, repo 3's E14 (Renode's SocketCAN
+   bridge bursts frames into the emulated bxCAN FIFO): that is reported as
+   an expected failure, not a pass.
 
 MQTT with mutual TLS is T-QEMU-11 and needs a broker in the emulated
 network; it is reported separately.
@@ -169,6 +174,8 @@ def test_m13e_05_node_reset_during_download(system):
         time.sleep(5)
     assert p.get("state") not in ("DONE", "FAILED", "REJECTED"), p
     lines_before = len(system.gw.ok("journalctl -b -t gatewayd -o cat --no-pager").splitlines())
+    other = [n for n in system.node_numbers if n != 1]
+    frames_before = {n: system.node(n)["frames"] for n in other}
     system.reset_node(1)
     end = time.time() + UPDATE_TIMEOUT
     while time.time() < end:
@@ -177,6 +184,11 @@ def test_m13e_05_node_reset_during_download(system):
             break
         time.sleep(10)
     after = system.gw.ok("journalctl -b -t gatewayd -o cat --no-pager").splitlines()[lines_before:]
+    # The reset half (it must pass): the reset node keeps its flash and comes
+    # back on its confirmed slot, and the other nodes never reset
+    for n in other:
+        x = system.node(n)
+        assert x["live"] == "online" and x["frames"] > frames_before[n], x
     if p.get("state") == "DONE":
         # Recovered in place (repo 2 uds-contract.md step 7): the node came
         # back in its default session, the retried block met NRC 0x7F, and
@@ -189,10 +201,18 @@ def test_m13e_05_node_reset_during_download(system):
         assert p.get("state") == "FAILED", p
         system.wait_node(1, lambda x: x["live"] == "online" and x["slot"] == "B" and not x["updating"],
                          timeout=900)
-        fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
+        fd00 = uds_read(VCAN, 1, [0xFD00], attempts=10)[0xFD00]
         assert fd00[2] == 1 and fd00[4] == 0xA5, fd00.hex()
-        # ... and the same update, sent again, completes
+        # ... and the same update is sent again. Over host vcan, Renode's
+        # SocketCAN bridge can burst frames into the node's 3-deep bxCAN RX
+        # FIFO after a launcher reset, the node drops a consecutive frame
+        # and the gateway's socket reports ECOMM: repo 3's E14, an emulator
+        # limit accepted by the coordinator; the sustained download after a
+        # reset belongs to hardware (T-HIL-04 to T-HIL-06).
         r = system.update(1, "good3_slotA.tsn", "node_slotB.tsn", UPDATE_TIMEOUT)
+        if r["state"] != "DONE" and "ECOMM" in r.get("why", ""):
+            pytest.xfail("repo 3 E14: frames lost into the emulated bxCAN over the vcan "
+                         "bridge after a reset (%s); the reset half passed" % r["why"])
         assert r["state"] == "DONE" and r["result"] == "success", r
     system.wait_node(1, lambda x: x["slot"] == "A" and not x["updating"], timeout=600)
     fd00 = uds_read(VCAN, 1, [0xFD00])[0xFD00]
