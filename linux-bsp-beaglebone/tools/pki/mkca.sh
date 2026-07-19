@@ -42,6 +42,15 @@ eckey P-256 "$PKI_DIR/rauc-ca/rauc-ca.key"
 	"/CN=TSN RAUC CA/O=tsn lab" v3_rauc_ca 3650 "$PKI_DIR/rauc-ca/rauc-ca.crt" \
 	"$PKI_DIR/root/root.crt" "$PKI_DIR/root/root.key"
 eckey P-256 "$PKI_DIR/rauc-ca/signing.key"
+# A leaf issued before emailProtection was added to v3_rauc_leaf cannot sign
+# a bundle ("unsuitable certificate purpose"): keep the key, reissue the
+# certificate, and keep the old one next to it for the record.
+if [ -f "$PKI_DIR/rauc-ca/signing.crt" ] &&
+	! openssl x509 -in "$PKI_DIR/rauc-ca/signing.crt" -noout -ext extendedKeyUsage 2>/dev/null |
+	grep -q "E-mail Protection"; then
+	echo "mkca: signing.crt lacks emailProtection, reissuing it" >&2
+	mv -f "$PKI_DIR/rauc-ca/signing.crt" "$PKI_DIR/rauc-ca/signing.crt.old"
+fi
 [ -f "$PKI_DIR/rauc-ca/signing.crt" ] || issue "$PKI_DIR/rauc-ca/signing.key" \
 	"/CN=TSN RAUC bundle signing 1/O=tsn lab" v3_rauc_leaf 365 \
 	"$PKI_DIR/rauc-ca/signing.crt" "$PKI_DIR/rauc-ca/rauc-ca.crt" "$PKI_DIR/rauc-ca/rauc-ca.key"
