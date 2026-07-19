@@ -176,18 +176,41 @@ static void go(struct updater *u, enum upd_state s)
 	step(u);
 }
 
+/* The confirm window ended without success. Only a node seen on its old
+ * slot in application mode has rolled back; a node that never answered, or
+ * that answers from the bootloader (0xFD00 mode non-zero, recovery), has
+ * failed, and the reason says which. */
+static void confirm_expired(struct updater *u)
+{
+	if (u->after_valid && u->after.mode != 0) {
+		snprintf(
+			u->why, sizeof(u->why),
+			"node in bootloader mode %u (running slot 0x%02X) after the confirm window",
+			u->after.mode, u->after.running_slot);
+		finish(u, UPD_FAILED, UPD_RES_FAILED);
+	} else if (u->seen_old_slot) {
+		snprintf(u->why, sizeof(u->why), "node %s the old slot after the confirm window",
+			 u->seen_new_slot ? "is back on" : "still runs");
+		finish(u, UPD_DONE, UPD_RES_ROLLED_BACK);
+	} else if (u->confirm_replies == 0) {
+		snprintf(u->why, sizeof(u->why), "no answer from the node in %u s after the reset",
+			 u->confirm_timeout_s);
+		finish(u, UPD_FAILED, UPD_RES_FAILED);
+	} else if (!u->after_valid) {
+		snprintf(u->why, sizeof(u->why),
+			 "no valid DID 0xFD00 answer in %u s after the reset",
+			 u->confirm_timeout_s);
+		finish(u, UPD_FAILED, UPD_RES_FAILED);
+	} else {
+		snprintf(u->why, sizeof(u->why), "no confirmation in %u s", u->confirm_timeout_s);
+		finish(u, UPD_FAILED, UPD_RES_FAILED);
+	}
+}
+
 static void confirm_poll(struct updater *u)
 {
 	if (u->loop->now() >= u->confirm_deadline_ns) {
-		if (!u->seen_new_slot && u->before.running_slot != TSN_SLOT_NONE) {
-			snprintf(u->why, sizeof(u->why),
-				 "node still runs the old slot after the confirm window");
-			finish(u, UPD_DONE, UPD_RES_ROLLED_BACK);
-		} else {
-			snprintf(u->why, sizeof(u->why), "no confirmation in %u s",
-				 u->confirm_timeout_s);
-			finish(u, UPD_FAILED, UPD_RES_FAILED);
-		}
+		confirm_expired(u);
 		return;
 	}
 	later(u, UPD_CONFIRM_POLL_MS);
@@ -196,11 +219,20 @@ static void confirm_poll(struct updater *u)
 static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 {
 	struct node_boot_state s;
+	bool on_old;
 
+	u->confirm_replies++;
 	if (n < 3 || node_boot_state_parse(&r[3], n - 3, &s) < 0) {
 		confirm_poll(u);
 		return;
 	}
+	u->after = s;
+	u->after_valid = true;
+	/* the old slot, running in application mode */
+	on_old = s.mode == 0 && s.running_slot != TSN_SLOT_NONE &&
+		 s.running_slot != u->target_slot && s.running_slot == u->before.running_slot;
+	if (on_old)
+		u->seen_old_slot = true;
 	if (s.running_slot == u->target_slot && s.mode == 0) {
 		u->seen_new_slot = true;
 		/* Success as repo 2's uds-contract.md section 5 step 15 states it:
@@ -226,8 +258,7 @@ static void handle_confirm(struct updater *u, const uint8_t *r, size_t n)
 			go(u, UPD_COMMIT);
 			return;
 		}
-	} else if (u->seen_new_slot && s.running_slot == u->before.running_slot &&
-		   (s.flags & NODE_FLAG_TRIAL) == 0) {
+	} else if (u->seen_new_slot && on_old && (s.flags & NODE_FLAG_TRIAL) == 0) {
 		snprintf(u->why, sizeof(u->why), "node rolled back, reason 0x%02X", s.last_reason);
 		finish(u, UPD_DONE, UPD_RES_ROLLED_BACK);
 		return;
@@ -384,8 +415,10 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		return;
 	}
 	if ((u->state == UPD_CONFIRM || u->state == UPD_COMMIT) && st != UDS_OK) {
-		u->state = UPD_CONFIRM; /* a reset may cut its own reply */
-		confirm_poll(u);	/* the node is rebooting: keep asking */
+		if (u->state == UPD_CONFIRM && st == UDS_NEGATIVE)
+			u->confirm_replies++; /* it answers, if not with 0xFD00 */
+		u->state = UPD_CONFIRM;	      /* a reset may cut its own reply */
+		confirm_poll(u);	      /* the node is rebooting: keep asking */
 		return;
 	}
 	switch (st) {

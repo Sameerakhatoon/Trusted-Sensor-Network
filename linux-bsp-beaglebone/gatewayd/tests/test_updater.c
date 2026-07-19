@@ -471,6 +471,45 @@ static void test_rollback_detected(void)
 	start_both();
 	run_until_done(200ull * 1000000000ull);
 	TEST_ASSERT_EQUAL_STRING("rolled_back", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_STRING("node rolled back, reason 0x00", U.why);
+}
+
+/* the node answers on its old slot in application mode all through the
+ * window: it never left it, which is a rollback */
+static void test_never_left_old_slot_is_rollback(void)
+{
+	FN.stay_on_old = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("rolled_back", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_STRING("node still runs the old slot after the confirm window", U.why);
+}
+
+/* a node that never answers after the reset has not rolled back: failed,
+ * and the reason says it was silent */
+static void test_silent_after_reset_is_failed(void)
+{
+	FN.silent_after_reset = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_STRING("no answer from the node in 150 s after the reset", U.why);
+	TEST_ASSERT_EQUAL_UINT32(0, U.confirm_replies);
+}
+
+/* a node that comes back in bootloader recovery (0xFD00 mode 1, running
+ * slot none) has not rolled back either: failed, recovery named */
+static void test_recovery_after_reset_is_failed(void)
+{
+	FN.recovery_after_reset = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_STRING("node in bootloader mode 1 (running slot 0xFF) after the confirm "
+				 "window",
+				 U.why);
+	TEST_ASSERT_FALSE(U.seen_old_slot);
 }
 
 /* T-HOST-22: a rejected image produces zero sends */
@@ -810,6 +849,9 @@ int main(void)
 	RUN_TEST(test_wrong_bsc_aborts);
 	RUN_TEST(test_check_routine_failure);
 	RUN_TEST(test_rollback_detected);
+	RUN_TEST(test_never_left_old_slot_is_rollback);
+	RUN_TEST(test_silent_after_reset_is_failed);
+	RUN_TEST(test_recovery_after_reset_is_failed);
 	RUN_TEST(test_tampered_image_no_traffic);
 	RUN_TEST(test_unknown_key_no_traffic);
 	RUN_TEST(test_low_counter_rejected_without_session);

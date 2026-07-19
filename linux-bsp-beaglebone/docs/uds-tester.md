@@ -79,10 +79,22 @@ the confirm request, step 14 is the commit reset, step 15 is success.
 
 Results stored in the `updates` table: `success` (the node runs the target
 slot in application mode, and 0xFD00 shows the slot CONFIRMED `0xA5`, active,
-with the image's version: repo 2's step 15), `rolled_back` (the
-node was seen on the new slot and is back on the old one, or never left the
+with the image's version: repo 2's step 15), `rolled_back` (after the reset
+a 0xFD00 answer showed the node running its old slot in application mode:
+it was seen on the new slot and is back on the old one, or never left the
 old one in the window), `failed`, `rejected`, or `interrupted` (a gateway
 restart found the row still running; the node is reset at start).
+
+A confirm window that ends without the old slot being seen is `failed`, not
+`rolled_back`, and the reason says why: `no answer from the node in N s
+after the reset` (silent), `node in bootloader mode M (running slot S)
+after the confirm window` (the last 0xFD00 answer had a non-zero mode, for
+example recovery with running slot 0xFF), `no valid DID 0xFD00 answer`
+(answers, but only malformed ones or NRCs), or `no confirmation in N s`
+(the new slot runs but was never committed). Until  every window
+that never saw the new slot was reported as `rolled_back`
+(`test_never_left_old_slot_is_rollback`, `test_silent_after_reset_is_failed`,
+`test_recovery_after_reset_is_failed`).
 
 ## 3. Two-stage image verification
 

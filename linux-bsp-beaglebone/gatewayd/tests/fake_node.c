@@ -97,7 +97,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		fn->tester_present++;
 		return;   /* 3E 80: suppressed */
 	}
-	if (fn->silent)
+	if (fn->silent || (fn->silent_after_reset && fn->reset_seen))
 		return;
 	if (fn->nrc_on_sid == q[0] && fn->nrc_times != 0) {
 		if (fn->nrc_times > 0)
@@ -237,7 +237,16 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 			break;
 		}
 		fn->reset_seen = true;
-		fn->target = fn->running_slot ^ 1u;
+		/* the inactive slot: B if A runs, otherwise A */
+		fn->target = fn->running_slot == 0 ? 1u : 0u;
+		if (fn->stay_on_old)
+			break;
+		if (fn->recovery_after_reset) {
+			fn->mode = 1;
+			fn->running_slot = 0xFF;
+			fn->slot_state[fn->target] = 0x00;   /* BAD */
+			break;
+		}
 		fn->running_slot = fn->target;
 		fn->mode = 0;
 		fn->flags |= 0x20u;   /* trial */

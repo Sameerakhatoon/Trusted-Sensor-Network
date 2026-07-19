@@ -105,6 +105,13 @@ struct updater {
 	uint64_t confirm_deadline_ns;
 	uint32_t confirm_timeout_s;
 	bool seen_new_slot;
+	/* What the CONFIRM polls saw after the reset, to tell a rollback (the
+	 * old slot running in application mode) from a node that never
+	 * answered or sits in the bootloader */
+	bool seen_old_slot;
+	bool after_valid;	      /* a well-formed 0xFD00 answer was seen */
+	struct node_boot_state after; /* the latest one */
+	uint32_t confirm_replies;     /* any answer, positive or negative */
 	bool commit_sent;
 	int restarts;
 	/* Whether the node's NODE_STATUS says the running trial image asked to

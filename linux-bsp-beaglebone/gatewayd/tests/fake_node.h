@@ -49,6 +49,9 @@ struct fake_node {
 	uint8_t check_status;         /* 0xFF01 status */
 	int polls_until_confirm;      /* FD00 polls after reset before confirming */
 	bool roll_back;               /* trial fails: node returns to the old slot */
+	bool stay_on_old;             /* the trial reset never leaves the old slot */
+	bool silent_after_reset;      /* nothing answers after the trial reset */
+	bool recovery_after_reset;    /* the trial reset ends in recovery: mode 1, slot none */
 	bool no_fd10;                 /* NRC 0x31 for 0xFD10, as repo 3's application */
 	bool self_commit;             /* commits at confirm, no second reset needed */
 	bool fd00_confirm_bit;        /* repo 2 v0.2.1: FD00 byte 27 bit 6 shows the request */
