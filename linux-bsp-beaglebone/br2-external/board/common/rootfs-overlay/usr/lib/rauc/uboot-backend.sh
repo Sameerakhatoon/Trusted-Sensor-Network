@@ -13,21 +13,34 @@
 #   bootcount          incremented by U-Boot on each trial boot
 #
 #   get-primary          print slot
-#   set-primary X        slot=X upgrade_available=1 bootcount=0, one write
+#   set-primary X        record X as the trial slot, then
+#                        slot=X upgrade_available=1 bootcount=0, one write
 #   get-state X          bad if X is on trial (primary with upgrade_available=1)
+#                        or X is the recorded trial slot but no longer primary
+#                        (U-Boot's altbootcmd or set-state X bad rolled it back)
 #   set-state X good     if X is the booted slot: upgrade_available=0 bootcount=0
+#                        and forget X as the trial slot
 #   set-state X bad      if X is the primary: slot=<other> upgrade_available=0
 #   get-current          rauc.slot= from the kernel command line
 #
+# The environment alone cannot tell a rolled-back slot from the old slot of
+# a successful update (both are slot=<other> upgrade_available=0), and the
+# locked environment takes no new variable. So set-primary also records the
+# trial slot in TRIAL_FILE on /data (RAUC's data directory), before it
+# writes the environment: a power cut between the two leaves a recorded
+# slot that is not primary, which reads bad, the safe answer for a slot
+# whose install did not finish.
+#
 # Every change is a single fw_setenv -s, so the redundant environment is
 # written once: a power cut leaves either the old or the new copy valid.
-# FW_PRINTENV, FW_SETENV and PROC_CMDLINE can be overridden for host tests
-# (T-HOST-30).
+# FW_PRINTENV, FW_SETENV, PROC_CMDLINE and TRIAL_FILE can be overridden for
+# host tests (T-HOST-30).
 set -eu
 
 FW_PRINTENV=${FW_PRINTENV:-fw_printenv}
 FW_SETENV=${FW_SETENV:-fw_setenv}
 PROC_CMDLINE=${PROC_CMDLINE:-/proc/cmdline}
+TRIAL_FILE=${TRIAL_FILE:-/data/rauc/uboot-backend.trial}
 
 getvar() {
 	$FW_PRINTENV -n "$1" 2>/dev/null || true
@@ -35,13 +48,29 @@ getvar() {
 
 setvars() { # "name value" pairs, one per argument
 	script=$(mktemp)
+	rc=0
 	for kv in "$@"; do
-		printf '%s\n' "$kv" >>"$script"
+		printf '%s\n' "$kv" >>"$script" || rc=$?
 	done
-	$FW_SETENV -s "$script"
-	rc=$?
+	# set -e would exit on a failed fw_setenv before the rm; keep the status
+	[ "$rc" -ne 0 ] || $FW_SETENV -s "$script" || rc=$?
 	rm -f "$script"
 	return $rc
+}
+
+trial_slot() {
+	cat "$TRIAL_FILE" 2>/dev/null || true
+}
+
+set_trial() { # $1: slot name, or empty to forget
+	if [ -z "$1" ]; then
+		rm -f "$TRIAL_FILE"
+		return 0
+	fi
+	mkdir -p "$(dirname "$TRIAL_FILE")"
+	printf '%s\n' "$1" >"$TRIAL_FILE.tmp"
+	sync "$TRIAL_FILE.tmp" 2>/dev/null || sync
+	mv -f "$TRIAL_FILE.tmp" "$TRIAL_FILE"
 }
 
 other() {
@@ -75,12 +104,19 @@ get-primary)
 	;;
 set-primary)
 	check_name "${2:-}"
+	set_trial "$2"
 	setvars "slot $2" "upgrade_available 1" "bootcount 0"
 	;;
 get-state)
 	check_name "${2:-}"
-	if [ "$(primary)" = "$2" ] && [ "$(getvar upgrade_available)" = 1 ]; then
-		echo bad
+	if [ "$(primary)" = "$2" ]; then
+		if [ "$(getvar upgrade_available)" = 1 ]; then
+			echo bad
+		else
+			echo good
+		fi
+	elif [ "$(trial_slot)" = "$2" ]; then
+		echo bad # its trial ended in a rollback
 	else
 		echo good
 	fi
@@ -92,6 +128,9 @@ set-state)
 		# only the running slot can prove itself good
 		if [ "$(current || true)" = "$2" ]; then
 			setvars "upgrade_available 0" "bootcount 0"
+			if [ "$(trial_slot)" = "$2" ]; then
+				set_trial ""
+			fi
 		fi
 		;;
 	bad)

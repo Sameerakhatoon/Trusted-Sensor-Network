@@ -43,11 +43,18 @@ done < "$2"
         f.chmod(0o755)
     cmdline = tmp_path / "cmdline"
     cmdline.write_text("root=PARTUUID=4757a7e5-02 ro rootwait rauc.slot=A console=ttyS0\n")
+    trial = tmp_path / "data/rauc/uboot-backend.trial"
+    tmpdir = tmp_path / "tmp"
+    tmpdir.mkdir()
 
     class Env:
+        fail_setenv = False
+
         def run(self, *args, check=True):
             e = dict(os.environ, FW_PRINTENV=str(printenv), FW_SETENV=str(setenv),
-                     PROC_CMDLINE=str(cmdline))
+                     PROC_CMDLINE=str(cmdline), TRIAL_FILE=str(trial), TMPDIR=str(tmpdir))
+            if self.fail_setenv:
+                e["FW_SETENV"] = "false"
             r = subprocess.run(["sh", str(BACKEND), *args], env=e, capture_output=True,
                                text=True, check=False)
             if check:
@@ -71,6 +78,18 @@ done < "$2"
 
         def booted(self, slot):
             cmdline.write_text(f"root=x ro rauc.slot={slot}\n")
+
+        def altbootcmd(self):
+            """What U-Boot's altbootcmd does once bootcount passes bootlimit."""
+            other = "A" if self.get("slot") == "B" else "B"
+            self.set(slot=other, upgrade_available="0", bootcount="0")
+            self.booted(other)
+
+        def trial(self):
+            return trial.read_text().strip() if trial.exists() else None
+
+        def leftovers(self):
+            return sorted(p.name for p in tmpdir.iterdir())
 
     return Env()
 
@@ -111,6 +130,51 @@ def test_set_state_bad_falls_back(env):
     w = env.writes()
     env.run("set-state", "B", "bad")
     assert env.writes() == w
+
+
+def test_rolled_back_slot_reports_bad(env):
+    """T-HIL-11/12 expect rauc status to report the failed slot bad after
+    altbootcmd returned to the old one."""
+    env.run("set-primary", "B")
+    assert env.trial() == "B"
+    env.altbootcmd()           # three failed trial boots of B
+    assert env.run("get-primary").stdout.strip() == "A"
+    assert env.run("get-state", "B").stdout.strip() == "bad"
+    assert env.run("get-state", "A").stdout.strip() == "good"
+    # marking the running old slot good does not clear B's record
+    env.run("set-state", "A", "good")
+    assert env.run("get-state", "B").stdout.strip() == "bad"
+    # a new install into B starts a new trial, and a good trial clears it
+    env.run("set-primary", "B")
+    env.booted("B")
+    env.run("set-state", "B", "good")
+    assert env.trial() is None
+    assert env.run("get-state", "A").stdout.strip() == "good"
+    assert env.run("get-state", "B").stdout.strip() == "good"
+
+
+def test_set_state_bad_slot_stays_bad(env):
+    env.run("set-primary", "B")
+    env.run("set-state", "B", "bad")
+    assert env.run("get-state", "B").stdout.strip() == "bad"
+
+
+def test_old_slot_of_a_good_update_is_good(env):
+    env.run("set-primary", "B")
+    env.booted("B")
+    env.run("set-state", "B", "good")
+    assert env.run("get-state", "A").stdout.strip() == "good"
+
+
+def test_failed_setenv_removes_its_temp_file(env):
+    env.fail_setenv = True
+    r = env.run("set-primary", "B", check=False)
+    assert r.returncode != 0
+    assert env.leftovers() == []
+    assert env.get("slot") == "A"
+    env.fail_setenv = False
+    env.run("set-primary", "B")
+    assert env.leftovers() == []
 
 
 def test_rejects_unknown_slots_and_states(env):

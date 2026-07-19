@@ -30,19 +30,28 @@ three environment variables U-Boot imports:
 | RAUC call | Environment action |
 |---|---|
 | `get-primary` | print `slot` (anything but `B` is `A`) |
-| `set-primary X` | `slot=X upgrade_available=1 bootcount=0` in one `fw_setenv -s` |
-| `get-state X` | `bad` while X is primary and on trial, else `good` |
-| `set-state X good` | only for the booted slot: `upgrade_available=0 bootcount=0` |
+| `set-primary X` | record X as the trial slot in `/data/rauc/uboot-backend.trial`, then `slot=X upgrade_available=1 bootcount=0` in one `fw_setenv -s` |
+| `get-state X` | `bad` while X is primary and on trial, or when X is the recorded trial slot and no longer primary (rolled back); else `good` |
+| `set-state X good` | only for the booted slot: `upgrade_available=0 bootcount=0`, and forget X as the trial slot |
 | `set-state X bad` | if X is primary: `slot=<other> upgrade_available=0 bootcount=0` |
 | `get-current` | `rauc.slot=` from `/proc/cmdline` |
 
 One `fw_setenv -s` per change means the redundant environment is written
 once, so a power cut leaves the old or the new values (OTA-AB-07).
 
+The environment alone cannot tell a rolled-back slot from the old slot of a
+successful update: after U-Boot's `altbootcmd` both read
+`slot=<other> upgrade_available=0`. The trial record on `/data` is what lets
+`rauc status` report the failed slot `bad` (T-HIL-11/12). It is written
+before the environment, so a power cut between the two leaves a slot that
+reads `bad`, the safe answer for an install that did not finish.
+
 ## Three findings fixed before the first boot
 
-Reading the RAUC 1.15.2 source found three mistakes in the first version
-(commit). All three are fixed in the repo:
+Reading the RAUC 1.15.2 source found three mistakes in the first draft, before
+anything was committed. Commit, the first commit of the backend, the
+version hook and `gw-health`, already has all three fixes; its message records
+them:
 
 1. `statusfile=per-slot` together with `data-directory` stops RAUC from
    starting. `system.conf.in` now sets only `data-directory=/data/rauc`.
