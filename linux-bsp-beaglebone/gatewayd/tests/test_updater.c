@@ -6,12 +6,15 @@
  * jumps instead of the test waiting.
  */
 #include <errno.h>
+#include <sqlite3.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "fake_node.h"
 #include "imgverify.h"
+#include "store.h"
 #include "unity.h"
 #include "updater.h"
 
@@ -587,6 +590,113 @@ static void test_tampered_image_no_traffic(void)
 	TEST_ASSERT_EQUAL_UINT(0, FN.n_log);
 }
 
+/* Stage 1 rejections reach the updates table: main.c's upd_done() stores
+ * a finished "rejected" row with the reason when updater_start() rejects
+ * before start_update() has opened one. This done callback does the same. */
+static struct store ST;
+
+static void store_done(void *ctx, struct updater *u)
+{
+	(void)ctx;
+	done_calls++;
+	if (u->result == UPD_RES_REJECTED)
+		TEST_ASSERT_GREATER_THAN_INT64(0, store_update_rejected(&ST, u->node, "00", "1.3.0",
+									 u->sum.sec_counter, u->why,
+									 42));
+}
+
+static void test_stage1_rejection_stored(void)
+{
+	const uint8_t *imgs[1];
+	size_t lens[1];
+	sqlite3_stmt *q;
+
+	TEST_ASSERT_EQUAL_INT(0, store_open(&ST, ":memory:", 16, 0, 0));
+	img_bad = load("tampered-a.simg", &len_bad);
+	imgs[0] = img_bad;
+	lens[0] = len_bad;
+	TEST_ASSERT_EQUAL_INT(0, updater_start(&U, 3, &L, &P, &KS, imgs, lens, 1, 150, store_done,
+					       NULL));
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_UINT(0, FN.n_log);
+	TEST_ASSERT_EQUAL_INT(SQLITE_OK,
+			      sqlite3_prepare_v2(ST.db,
+						 "SELECT node_id, result, reason, started_ns, "
+						 "finished_ns FROM updates",
+						 -1, &q, NULL));
+	TEST_ASSERT_EQUAL_INT(SQLITE_ROW, sqlite3_step(q));
+	TEST_ASSERT_EQUAL_INT(3, sqlite3_column_int(q, 0));
+	TEST_ASSERT_EQUAL_STRING("rejected", (const char *)sqlite3_column_text(q, 1));
+	TEST_ASSERT_EQUAL_STRING(U.why, (const char *)sqlite3_column_text(q, 2));
+	TEST_ASSERT_EQUAL_STRING_LEN("image 0 rejected: ", (const char *)sqlite3_column_text(q, 2),
+				     18);
+	TEST_ASSERT_EQUAL_INT64(42, sqlite3_column_int64(q, 3));
+	TEST_ASSERT_EQUAL_INT64(42, sqlite3_column_int64(q, 4));
+	TEST_ASSERT_EQUAL_INT(SQLITE_DONE, sqlite3_step(q));
+	sqlite3_finalize(q);
+	/* not "running": a gateway restart does not take it for an interrupted one */
+	{
+		uint32_t mask;
+
+		TEST_ASSERT_EQUAL_INT(0, store_update_mark_interrupted(&ST, 50, &mask));
+	}
+	store_close(&ST);
+}
+
+/* schema 1 to 2: a store written before updates.reason keeps its rows */
+static void test_store_schema_v1_migrates(void)
+{
+	char path[] = "/tmp/gw-upd-schemaXXXXXX";
+	int fd = mkstemp(path);
+	sqlite3 *db;
+	sqlite3_stmt *q;
+
+	TEST_ASSERT_GREATER_OR_EQUAL_INT(0, fd);
+	close(fd);
+	TEST_ASSERT_EQUAL_INT(SQLITE_OK, sqlite3_open(path, &db));
+	TEST_ASSERT_EQUAL_INT(SQLITE_OK,
+			      sqlite3_exec(db,
+					   "CREATE TABLE updates (id INTEGER PRIMARY KEY, node_id "
+					   "INTEGER, image_sha256 TEXT, version TEXT, sec_counter "
+					   "INTEGER, started_ns INTEGER, finished_ns INTEGER, result "
+					   "TEXT, nrc INTEGER);"
+					   "INSERT INTO updates(node_id,result) VALUES(4,'success');"
+					   "PRAGMA user_version = 1;",
+					   NULL, NULL, NULL));
+	sqlite3_close(db);
+	TEST_ASSERT_EQUAL_INT(0, store_open(&ST, path, 16, 0, 0));
+	TEST_ASSERT_GREATER_THAN_INT64(0, store_update_rejected(&ST, 5, "ab", "1.3.0", 6,
+								 "image 0 rejected: x", 7));
+	TEST_ASSERT_EQUAL_INT(SQLITE_OK,
+			      sqlite3_prepare_v2(ST.db,
+						 "SELECT node_id, result, reason FROM updates "
+						 "ORDER BY id",
+						 -1, &q, NULL));
+	TEST_ASSERT_EQUAL_INT(SQLITE_ROW, sqlite3_step(q));
+	TEST_ASSERT_EQUAL_INT(4, sqlite3_column_int(q, 0));
+	TEST_ASSERT_EQUAL_STRING("success", (const char *)sqlite3_column_text(q, 1));
+	TEST_ASSERT_EQUAL_INT(SQLITE_NULL, sqlite3_column_type(q, 2));
+	TEST_ASSERT_EQUAL_INT(SQLITE_ROW, sqlite3_step(q));
+	TEST_ASSERT_EQUAL_STRING("image 0 rejected: x", (const char *)sqlite3_column_text(q, 2));
+	sqlite3_finalize(q);
+	TEST_ASSERT_EQUAL_INT(SQLITE_OK,
+			      sqlite3_prepare_v2(ST.db, "PRAGMA user_version", -1, &q, NULL));
+	TEST_ASSERT_EQUAL_INT(SQLITE_ROW, sqlite3_step(q));
+	TEST_ASSERT_EQUAL_INT(STORE_SCHEMA_VERSION, sqlite3_column_int(q, 0));
+	TEST_ASSERT_EQUAL_INT(2, STORE_SCHEMA_VERSION);
+	sqlite3_finalize(q);
+	store_close(&ST);
+	(void)unlink(path);
+	{
+		char side[64];
+
+		snprintf(side, sizeof(side), "%s-wal", path);
+		(void)unlink(side);
+		snprintf(side, sizeof(side), "%s-shm", path);
+		(void)unlink(side);
+	}
+}
+
 static void test_unknown_key_no_traffic(void)
 {
 	const uint8_t *imgs[1];
@@ -914,6 +1024,8 @@ int main(void)
 	RUN_TEST(test_silent_after_reset_is_failed);
 	RUN_TEST(test_recovery_after_reset_is_failed);
 	RUN_TEST(test_tampered_image_no_traffic);
+	RUN_TEST(test_stage1_rejection_stored);
+	RUN_TEST(test_store_schema_v1_migrates);
 	RUN_TEST(test_unknown_key_no_traffic);
 	RUN_TEST(test_low_counter_rejected_without_session);
 	RUN_TEST(test_wrong_slot_build_rejected);

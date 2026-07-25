@@ -267,6 +267,14 @@ static void upd_release_cb(void *ctx)
 	upd_release(ctx);
 }
 
+/* The image's SHA-256 (hex) and version as stored in the updates table. */
+static void upd_ids(const struct updater *u, char sha[65], char ver[32])
+{
+	hex32(u->sum.sha256, sha);
+	snprintf(ver, 32, "%u.%u.%u", u->sum.version >> 24, (u->sum.version >> 16) & 0xFFu,
+		 u->sum.version & 0xFFFFu);
+}
+
 static void upd_done(void *ctx, struct updater *u)
 {
 	struct upd_slot *s = ctx;
@@ -276,9 +284,18 @@ static void upd_done(void *ctx, struct updater *u)
 	gwlog(u->result == UPD_RES_SUCCESS ? GWLOG_NOTICE : GWLOG_WARNING, u->node, "uds",
 	      "UPDATE_RESULT", "node %u update %s (last NRC 0x%02X %s)", u->node, d, u->last_nrc,
 	      uds_nrc_name(u->last_nrc));
-	if (G.store_ok && s->row > 0)
-		(void)store_update_finish(&G.store, s->row, upd_result_name(u->result), u->last_nrc,
-					  loop_clock_monotonic());
+	if (G.store_ok && s->row > 0) {
+		(void)store_update_finish_reason(&G.store, s->row, upd_result_name(u->result),
+						 u->last_nrc, u->why, loop_clock_monotonic());
+	} else if (G.store_ok && u->result == UPD_RES_REJECTED) {
+		/* stage 1 (GW-IMG-05): rejected inside updater_start(), before
+		 * any traffic and before start_update() opens a row */
+		char sha[65], ver[32];
+
+		upd_ids(u, sha, ver);
+		s->row = store_update_rejected(&G.store, u->node, sha, ver, u->sum.sec_counter,
+					       u->why, loop_clock_monotonic());
+	}
 	publish_event(u->node, "update", d);
 	G.nodes.n[u->node].updating = false;
 	/* release from the loop, not from inside the updater's callback */
@@ -332,7 +349,6 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 {
 	struct upd_slot *s = NULL;
 	const uint8_t *imgs[2];
-	char sha[65];
 	int rc;
 
 	if (node < can_node_min || node > can_node_max || n < 1 || n > 2) {
@@ -382,13 +398,11 @@ static int start_update(uint8_t node, char (*paths)[256], int n, char *err, size
 		return rc;
 	}
 	if (s->u.state == UPD_REJECTED)
-		return 0; /* upd_done already ran, nothing was sent */
-	hex32(s->u.sum.sha256, sha);
+		return 0; /* upd_done already ran and stored the row; nothing was sent */
 	{
-		char ver[32];
+		char sha[65], ver[32];
 
-		snprintf(ver, sizeof(ver), "%u.%u.%u", s->u.sum.version >> 24,
-			 (s->u.sum.version >> 16) & 0xFFu, s->u.sum.version & 0xFFFFu);
+		upd_ids(&s->u, sha, ver);
 		if (G.store_ok)
 			s->row = store_update_begin(&G.store, node, sha, ver, s->u.sum.sec_counter,
 						    loop_clock_monotonic());

@@ -91,6 +91,15 @@ it was seen on the new slot and is back on the old one, or never left the
 old one in the window), `failed`, `rejected`, or `interrupted` (a gateway
 restart found the row still running; the node is reset at start).
 
+Every row also stores the reason for its result (`reason`, the `why` the
+updater logs in `UPDATE_RESULT`; column added in store schema 2, older
+rows keep NULL). A stage 1 rejection, which happens before any CAN traffic
+and before a row would be opened, is stored too: a finished row with result
+`rejected`, the image's SHA-256, version and security counter as far as they
+were parsed, and the reason, for example `image 0 rejected: <reason>`.
+Until  stage 1 rejections reached only the event log
+(`test_stage1_rejection_stored`, `test_store_schema_v1_migrates`).
+
 A confirm window that ends without the old slot being seen is `failed`, not
 `rolled_back`, and the reason says why: `no answer from the node in N s
 after the reset` (silent), `node in bootloader mode M (running slot S)

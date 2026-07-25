@@ -16,7 +16,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define STORE_SCHEMA_VERSION 1
+/* 1: the first tables; 2: updates.reason */
+#define STORE_SCHEMA_VERSION 2
 
 struct store_sample {
 	uint64_t ts_ns;
@@ -70,6 +71,14 @@ int store_event(struct store *s, uint64_t ts_ns, uint8_t node, const char *type,
 int64_t store_update_begin(struct store *s, uint8_t node, const char *sha256_hex,
 			   const char *version, uint32_t sec_counter, uint64_t ts_ns);
 int store_update_finish(struct store *s, int64_t id, const char *result, int nrc, uint64_t ts_ns);
+/* The same, with the human-readable reason for the result (schema 2). */
+int store_update_finish_reason(struct store *s, int64_t id, const char *result, int nrc,
+			       const char *reason, uint64_t ts_ns);
+/* A finished row for an image rejected before any CAN traffic (stage 1,
+ * GW-IMG-05): result "rejected", started and finished at ts_ns. */
+int64_t store_update_rejected(struct store *s, uint8_t node, const char *sha256_hex,
+			      const char *version, uint32_t sec_counter, const char *reason,
+			      uint64_t ts_ns);
 /* Mark rows left "running" by a crash or power cut as "interrupted" and
  * return how many there were; *node_mask gets bit n set for node n
  * (spec 6.10, gateway power cut). */

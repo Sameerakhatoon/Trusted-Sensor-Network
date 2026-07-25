@@ -19,6 +19,8 @@ static const char *const schema_v1 =
 	" image_sha256 TEXT, version TEXT, sec_counter INTEGER, started_ns INTEGER,"
 	" finished_ns INTEGER, result TEXT, nrc INTEGER);";
 
+static const char *const schema_v2 = "ALTER TABLE updates ADD COLUMN reason TEXT;";
+
 static int exec(struct store *s, const char *sql)
 {
 	return sqlite3_exec(s->db, sql, NULL, NULL, NULL) == SQLITE_OK ? 0 : -EIO;
@@ -100,10 +102,15 @@ int store_open(struct store *s, const char *path, uint32_t ring_cap, uint64_t ma
 	v = user_version(s->db);
 	if (v > STORE_SCHEMA_VERSION)
 		return -EPROTO; /* written by a newer gatewayd: refuse, keep data */
-	if (v < STORE_SCHEMA_VERSION) {
-		/* migration from 0 (empty) to 1; later versions add steps here */
+	/* migrations, one step per version; later versions add steps here */
+	if (v < 1) { /* 0 (empty) to 1 */
 		if (exec(s, "BEGIN;") < 0 || exec(s, schema_v1) < 0 ||
 		    exec(s, "PRAGMA user_version = 1; COMMIT;") < 0)
+			return -EIO;
+	}
+	if (v < 2) { /* 1 to 2: the reason for an update's result */
+		if (exec(s, "BEGIN;") < 0 || exec(s, schema_v2) < 0 ||
+		    exec(s, "PRAGMA user_version = 2; COMMIT;") < 0)
 			return -EIO;
 	}
 	if (s->st.recovered_corrupt)
@@ -254,22 +261,45 @@ int64_t store_update_begin(struct store *s, uint8_t node, const char *sha256_hex
 	return id;
 }
 
-int store_update_finish(struct store *s, int64_t id, const char *result, int nrc, uint64_t ts_ns)
+int store_update_finish_reason(struct store *s, int64_t id, const char *result, int nrc,
+			       const char *reason, uint64_t ts_ns)
 {
 	sqlite3_stmt *st;
 	int rc;
 
-	if (sqlite3_prepare_v2(s->db,
-			       "UPDATE updates SET result=?, nrc=?, finished_ns=? WHERE id=?", -1,
-			       &st, NULL) != SQLITE_OK)
+	if (sqlite3_prepare_v2(
+		    s->db, "UPDATE updates SET result=?, nrc=?, finished_ns=?, reason=? WHERE id=?",
+		    -1, &st, NULL) != SQLITE_OK)
 		return -EIO;
 	sqlite3_bind_text(st, 1, result, -1, SQLITE_TRANSIENT);
 	sqlite3_bind_int(st, 2, nrc);
 	sqlite3_bind_int64(st, 3, (sqlite3_int64)ts_ns);
-	sqlite3_bind_int64(st, 4, id);
+	if (reason)
+		sqlite3_bind_text(st, 4, reason, -1, SQLITE_TRANSIENT);
+	else
+		sqlite3_bind_null(st, 4);
+	sqlite3_bind_int64(st, 5, id);
 	rc = sqlite3_step(st) == SQLITE_DONE ? 0 : -EIO;
 	sqlite3_finalize(st);
 	return rc;
+}
+
+int store_update_finish(struct store *s, int64_t id, const char *result, int nrc, uint64_t ts_ns)
+{
+	return store_update_finish_reason(s, id, result, nrc, NULL, ts_ns);
+}
+
+int64_t store_update_rejected(struct store *s, uint8_t node, const char *sha256_hex,
+			      const char *version, uint32_t sec_counter, const char *reason,
+			      uint64_t ts_ns)
+{
+	int64_t id = store_update_begin(s, node, sha256_hex, version, sec_counter, ts_ns);
+
+	if (id < 0)
+		return id;
+	if (store_update_finish_reason(s, id, "rejected", 0, reason, ts_ns) < 0)
+		return -EIO;
+	return id;
 }
 
 int store_update_mark_interrupted(struct store *s, uint64_t ts_ns, uint32_t *node_mask)
