@@ -18,10 +18,22 @@ die() { echo "post-image: $*" >&2; exit 1; }
 version=$(cat "$images/gateway-version")
 compatible=$(cat "$images/gateway-compatible")
 
-# Initial redundant U-Boot environment: two 128 KiB copies holding only the
-# variables the writeable list lets U-Boot import.
+# Initial redundant U-Boot environment: two 128 KiB copies. With the locked
+# environment (CONFIG_ENV_WRITEABLE_LIST, production) U-Boot imports only
+# slot, upgrade_available and bootcount from it and keeps its built-in
+# default for the rest, so those three are all it holds. The debug images
+# turn the writeable list off (uboot-debug.fragment): U-Boot then imports
+# the stored copy whole, and a copy of three variables left them with no
+# bootcmd at all (they stopped at the => prompt). For them the stored copy
+# is the full default environment plus the three.
 envtxt=$(mktemp)
-printf 'slot=A\nupgrade_available=0\nbootcount=0\n' >"$envtxt"
+ubcfg=$(ls -d "$BUILD_DIR"/uboot-*/.config 2>/dev/null | grep -v tools | head -n1)
+if [ -n "$ubcfg" ] && ! grep -q '^CONFIG_ENV_WRITEABLE_LIST=y' "$ubcfg"; then
+	[ -f "$bdir/uboot-env.txt" ] || die "no $bdir/uboot-env.txt for the unlocked environment"
+	grep -v -e '^#' -e '^[[:space:]]*$' -e '^slot=' -e '^upgrade_available=' -e '^bootcount=' \
+		"$bdir/uboot-env.txt" >"$envtxt"
+fi
+printf 'slot=A\nupgrade_available=0\nbootcount=0\n' >>"$envtxt"
 "$HOST_DIR/bin/mkenvimage" -r -s 0x20000 -o "$images/uboot-env-copy.bin" "$envtxt"
 cat "$images/uboot-env-copy.bin" "$images/uboot-env-copy.bin" >"$images/uboot-env.bin"
 rm -f "$envtxt" "$images/uboot-env-copy.bin"
