@@ -228,6 +228,65 @@ static void test_session_lost_restarts_at_erase(void)
 	TEST_ASSERT_EQUAL_MEMORY(img_b, FN.flash, U.sum.image_len);
 }
 
+/* the request with SID sid, the k-th one (0-based), or NULL */
+static const struct fn_pdu *nth_req(uint8_t sid, unsigned int k)
+{
+	for (unsigned int i = 0; i < FN.n_log; i++)
+		if (FN.log[i].n && FN.log[i].d[0] == sid && k-- == 0)
+			return &FN.log[i];
+	return NULL;
+}
+
+/* the node lost the session and came back running slot B (another reset
+ * took it there): the restart reads 0xFD00 again and sends the slot A build
+ * to slot A, instead of carrying on into the slot it now runs */
+static void test_session_lost_retargets_other_slot(void)
+{
+	const struct fn_pdu *dl;
+
+	FN.session_lost_at_block = 1;
+	FN.lost_running_slot = 1;
+	FN.lost_mode = 0;
+	start_both();
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_INT(1, U.restarts);
+	/* the restart reads 0xFD10 and 0xFD00 again before its 10 02 */
+	TEST_ASSERT_EQUAL_HEX8(0x10, nth_req(0x22, 3)->d[2]);
+	TEST_ASSERT_EQUAL_HEX8(0x00, nth_req(0x22, 4)->d[2]);
+	TEST_ASSERT_TRUE(nth_req(0x22, 4) < nth_req(0x10, 1));
+	dl = nth_req(0x34, 0);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x08, 0x00, 0x00 }), &dl->d[3], 4);
+	dl = nth_req(0x34, 1);
+	TEST_ASSERT_NOT_NULL(dl);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x02, 0x00, 0x00 }), &dl->d[3], 4);
+	TEST_ASSERT_EQUAL_UINT8(0, U.target_slot);
+	TEST_ASSERT_EQUAL_UINT8(1, U.before.running_slot);
+	TEST_ASSERT_EQUAL_MEMORY(img_a, FN.flash, U.sum.image_len);
+	TEST_ASSERT_EQUAL_UINT8(0, FN.active_slot);
+}
+
+/* the node came back in the bootloader's recovery (golden running, mode
+ * 1): re-targeted to slot A, with the bootloader's erase form */
+static void test_session_lost_retargets_recovery(void)
+{
+	const struct fn_pdu *er;
+
+	FN.session_lost_at_block = 1;
+	FN.lost_running_slot = 2;
+	FN.lost_mode = 1;
+	start_both();
+	run_until_done(400ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT8(0, U.target_slot);
+	TEST_ASSERT_TRUE(U.bootloader_server);
+	er = nth_req(0x31, 1); /* the second erase */
+	TEST_ASSERT_NOT_NULL(er);
+	TEST_ASSERT_EQUAL_size_t(13, er->n);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x02, 0x00, 0x00 }), &er->d[5], 4);
+	TEST_ASSERT_EQUAL_MEMORY(img_a, FN.flash, U.sum.image_len);
+}
+
 /* a node that keeps losing the session: give up after UPD_MAX_RESTARTS */
 static void test_session_lost_too_often_fails(void)
 {
@@ -835,6 +894,8 @@ int main(void)
 	RUN_TEST(test_commit_on_fd00_confirm_bit);
 	RUN_TEST(test_stale_confirm_bits_ignored);
 	RUN_TEST(test_session_lost_restarts_at_erase);
+	RUN_TEST(test_session_lost_retargets_other_slot);
+	RUN_TEST(test_session_lost_retargets_recovery);
 	RUN_TEST(test_session_lost_too_often_fails);
 	RUN_TEST(test_p2_floor);
 	RUN_TEST(test_no_confirm_request_no_success);

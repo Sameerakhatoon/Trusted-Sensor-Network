@@ -36,6 +36,7 @@ void fake_node_init(struct fake_node *fn, uint64_t (*now)(void))
 	fn->max_block_len = 0x0802;
 	fn->drop_block = -1;
 	fn->session_lost_at_block = -1;
+	fn->lost_running_slot = -1;
 	fn->polls_until_confirm = 2;
 	fn->slot_state[0] = 0xA5;       /* slot A confirmed, B and golden empty */
 	fn->slot_state[1] = 0xFF;
@@ -191,6 +192,16 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		    fn->n_bsc == (unsigned int)fn->session_lost_at_block) {
 			fn->session_lost_at_block = -1;   /* once */
 			fn->session_lost = true;          /* the node reset: no reply */
+			if (fn->lost_running_slot >= 0) {
+				/* it came back in another state */
+				fn->running_slot = (uint8_t)fn->lost_running_slot;
+				fn->mode = fn->lost_mode;
+				if (fn->running_slot < 3) {
+					fn->slot_state[fn->running_slot] = 0xA5;
+					fn->version[fn->running_slot] = 0x01020000u;
+					fn->active_slot = fn->running_slot;
+				}
+			}
 			return;
 		}
 		if (fn->n_bsc < sizeof(fn->bsc_seen))

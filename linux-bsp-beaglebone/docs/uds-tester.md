@@ -57,10 +57,16 @@ Session lost: NRC 0x7F (serviceNotSupportedInActiveSession) in ERASE,
 DOWNLOAD_REQ, TRANSFER, TRANSFER_EXIT or CHECK means the node reset and is
 back in its default session (or is repo 2's recovery server, where 31, 34,
 36 and 37 need `10 02` first). A transfer has no resume in repo 2's protocol
-version 1, so the tester logs `SESSION_LOST`, goes back to SESSION (`10 02`)
-and starts again at the erase, at most `UPD_MAX_RESTARTS` (2) times, then
-aborts (repo 2's uds-contract.md step 7; `test_session_lost_restarts_at_erase`,
-`test_session_lost_too_often_fails`).
+version 1, so the tester logs `SESSION_LOST`, goes back to READ_MODE, reads
+0xFD10 and 0xFD00 again, chooses the inactive slot and its build again (stage
+2 verification included), sends `10 02` and starts again at the erase, at
+most `UPD_MAX_RESTARTS` (2) times, then aborts (repo 2's uds-contract.md step
+7; `test_session_lost_restarts_at_erase`, `test_session_lost_too_often_fails`).
+A node that came back running the other slot, or in recovery, is so
+re-targeted instead of being sent the build for the slot it now runs
+(`test_session_lost_retargets_other_slot`,
+`test_session_lost_retargets_recovery`). Until  the restart went
+straight to SESSION with the first target.
 
 The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
 2's 120 s trial deadline plus 30 s, in host time. The M13e test raises it on

@@ -9,8 +9,9 @@
  *   -> CHECK -> RESET -> CONFIRM [-> COMMIT -> CONFIRM] -> DONE
  *   COMMIT: one more 11 01 once NODE_STATUS shows the trial image's confirm
  *   request, so the bootloader commits the slot (repo 2 steps 13 to 15)
- *   ERASE .. CHECK on NRC 0x7F (the node reset): back to SESSION, at most
- *   UPD_MAX_RESTARTS times (no resume in repo 2's protocol version 1)
+ *   ERASE .. CHECK on NRC 0x7F (the node reset): back to READ_MODE, so the
+ *   node's state, the target slot and the build are read and chosen again,
+ *   at most UPD_MAX_RESTARTS times (no resume in repo 2's protocol version 1)
  *   any step, on timeout after retries or an aborting NRC: ABORT_RESET -> FAILED
  *   VERIFY_LOCAL / VERIFY_NODE failing: REJECTED (no session change at all;
  *   VERIFY_LOCAL failing: no CAN traffic at all)

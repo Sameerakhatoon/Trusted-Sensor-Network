@@ -432,19 +432,22 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 		/* NRC 0x7F mid-download: the node reset and lost the programming
 		 * session (a power cut, or the bootloader's recovery server, where
 		 * 31, 34, 36 and 37 need 10 02 first). An interrupted transfer has
-		 * no resume: send 10 02 again and restart at the erase (repo 2's
-		 * uds-contract.md step 7). */
+		 * no resume: restart at the erase (repo 2's uds-contract.md step
+		 * 7). The node may have come back in another state (the other
+		 * slot running, or recovery), so start over at READ_MODE: 0xFD10
+		 * and 0xFD00 are read again and the inactive slot and its build
+		 * chosen again before 10 02. */
 		if (u->last_nrc == 0x7F && u->restarts < UPD_MAX_RESTARTS &&
 		    (u->state == UPD_ERASE || u->state == UPD_DOWNLOAD_REQ ||
 		     u->state == UPD_TRANSFER || u->state == UPD_TRANSFER_EXIT ||
 		     u->state == UPD_CHECK)) {
 			u->restarts++;
 			gwlog(GWLOG_WARNING, u->node, "uds", "SESSION_LOST",
-			      "node %u lost the programming session in %s; 10 02 and erase again "
-			      "(restart %d of %d)",
+			      "node %u lost the programming session in %s; reading its state "
+			      "again (restart %d of %d)",
 			      u->node, upd_state_name(u->state), u->restarts, UPD_MAX_RESTARTS);
 			uds_set_session_active(&u->uds, false);
-			go(u, UPD_SESSION);
+			go(u, UPD_READ_MODE);
 			return;
 		}
 		if (u->last_nrc == 0x31 &&

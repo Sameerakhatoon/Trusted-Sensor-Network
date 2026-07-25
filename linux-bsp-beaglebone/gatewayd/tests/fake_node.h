@@ -56,6 +56,8 @@ struct fake_node {
 	bool self_commit;             /* commits at confirm, no second reset needed */
 	bool fd00_confirm_bit;        /* repo 2 v0.2.1: FD00 byte 27 bit 6 shows the request */
 	int session_lost_at_block;    /* after this many 0x36, act reset: 7F xx 7F until 10 02 */
+	int lost_running_slot;        /* >= 0: the reset that loses the session comes */
+	uint8_t lost_mode;            /* back running this slot, in this mode */
 	bool session_lost;
 	unsigned int erases;
 	/* observations */
