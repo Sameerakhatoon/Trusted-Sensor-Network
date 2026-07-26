@@ -41,14 +41,15 @@ round 17, the 24 h soak) are listed in the README.
 
 ## Updater (chapter 28)
 
-- `confirm_poll()` reports `rolled_back` when the new slot was never seen,
-  which also covers a node that never answered or sits in recovery.
-- The session-lost restart goes back to SESSION, not READ_STATE, so a node
-  that came back in another state fails instead of being re-targeted.
-- A stage 1 (offline) rejection is never stored in the `updates` table.
-- Untested branches: malformed 0xFD00, a node in recovery, a non-zero erase
-  status, malformed 0x74, a CRC-32 mismatch in 0x77, a real bsc mismatch,
-  a lost reply to the commit reset, `updater_abort()`.
+- Fixed: `rolled_back` only when the old slot was seen running in
+  application mode after the reset; a silent node or one in recovery is
+  `failed` with a reason that says which.
+- Fixed: the session-lost restart goes back to READ_MODE, so 0xFD10
+  and 0xFD00 are read again and the inactive slot and build chosen again.
+- Fixed: a stage 1 rejection is stored as a finished `rejected`
+  row, and every row now carries its reason (store schema 2).
+- Fixed: all eight branches are tested; a refused commit reset is
+  now sent again (at most 3 more times) instead of ending the update.
 
 ## gw-status, debug builds, labgrid (chapters 19, 21, 24)
 
