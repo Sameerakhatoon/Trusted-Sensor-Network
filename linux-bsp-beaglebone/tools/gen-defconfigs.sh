@@ -53,6 +53,7 @@ emit() {
 
 cd "$frag"
 emit "$cfg/bbb_gateway_defconfig"          common.cfg bbb.cfg
+emit "$cfg/bbb_gateway_preempt_defconfig"  common.cfg bbb.cfg preempt.cfg
 emit "$cfg/bbb_gateway_rt_defconfig"       common.cfg bbb.cfg rt.cfg
 emit "$cfg/bbb_gateway_debug_defconfig"    common.cfg bbb.cfg debug-bbb.cfg
 emit "$cfg/qemu_arm_gateway_defconfig"     common.cfg qemu.cfg

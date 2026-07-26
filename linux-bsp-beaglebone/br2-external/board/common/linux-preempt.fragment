@@ -1,0 +1,6 @@
+# CONFIG_PREEMPT variant (RT-LAT-01 b): the low-latency desktop preemption
+# model, the middle kernel of the latency study between the stock kernel
+# (omap2plus_defconfig picks PREEMPT_VOLUNTARY) and PREEMPT_RT. Only the
+# preemption model changes; everything else is the stock kernel's.
+# CONFIG_PREEMPT_VOLUNTARY is not set
+CONFIG_PREEMPT=y

@@ -26,15 +26,18 @@ Buildroot 2026.02.3 (the 2026.02.x LTS branch) with a `BR2_EXTERNAL` tree,
 
 ## How it is implemented
 
-- Five defconfigs: `bbb_gateway_defconfig`, `bbb_gateway_rt_defconfig`,
-  `bbb_gateway_debug_defconfig`, `qemu_arm_gateway_defconfig` and
+- Seven defconfigs: `bbb_gateway_defconfig`, `bbb_gateway_preempt_defconfig`,
+  `bbb_gateway_rt_defconfig`, `bbb_gateway_debug_defconfig`,
+  `qemu_arm_gateway_defconfig`, `qemu_arm_gateway_rt_defconfig` and
   `qemu_arm_gateway_debug_defconfig`. The spec listed four; the QEMU debug
   variant was added so KASAN and lockdep can run in QEMU first (spec 8a,
-  M11 Me).
+  M11 Me), the QEMU RT variant for the cyclictest smoke test, and the
+  `CONFIG_PREEMPT` board variant so the latency study has its three kernels
+  (RT-LAT-01).
 - The defconfigs are generated, not edited: `tools/gen-defconfigs.sh`
   concatenates `configs/fragments/common.cfg`, a board fragment (`bbb.cfg`,
-  `qemu.cfg`) and a variant fragment (`rt.cfg`, `debug-bbb.cfg`,
-  `debug-qemu.cfg`). `--check` fails when a committed defconfig is stale,
+  `qemu.cfg`) and a variant fragment (`preempt.cfg`, `rt.cfg`, `rt-qemu.cfg`,
+  `debug-bbb.cfg`, `debug-qemu.cfg`). `--check` fails when a committed defconfig is stale,
   and `test/host/test_config_lint.py` runs it (BSP-BR-08, T-CI-05).
 - Kernel and U-Boot configuration is defconfig plus fragments only
   (BSP-BR-02).

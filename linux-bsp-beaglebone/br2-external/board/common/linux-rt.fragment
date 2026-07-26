@@ -1,6 +1,9 @@
 # PREEMPT_RT variant (RT-LAT-01 c). PREEMPT_RT depends on EXPERT and
 # ARCH_SUPPORTS_RT; arch/arm selects ARCH_SUPPORTS_RT from Linux 7.1.
+# omap2plus_defconfig already sets EXPERT, so this changes only the
+# preemption model. The default cpufreq governor is left as the stock
+# kernel's (ondemand): RT-LAT-01 compares kernels that differ only in
+# preemption, and run-latency.sh sets performance at run time for all three.
 CONFIG_EXPERT=y
 CONFIG_PREEMPT_RT=y
 # CONFIG_NO_HZ_FULL is not set
-CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y

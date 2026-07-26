@@ -10,8 +10,8 @@ only, never from QEMU (`docs/emulator-vs-hardware.md`, row 12).
 | Item | Value |
 |---|---|
 | Board, silicon revision | pending hardware |
-| Kernel version and variant | Linux 7.3.4: stock (`bbb_gateway_defconfig`), `CONFIG_PREEMPT`, `CONFIG_PREEMPT_RT` (`bbb_gateway_rt_defconfig`) |
-| Preemption model of the stock kernel | to be read from `/proc/config.gz` (`omap2plus_defconfig` does not choose one) |
+| Kernel version and variant | Linux 7.3.4: stock (`bbb_gateway_defconfig`), `CONFIG_PREEMPT` (`bbb_gateway_preempt_defconfig`), `CONFIG_PREEMPT_RT` (`bbb_gateway_rt_defconfig`) |
+| Preemption model of the stock kernel | `PREEMPT_VOLUNTARY` (from `omap2plus_defconfig`, as the QEMU build's `.config` shows); confirm from `/proc/config.gz` on the board |
 | `CONFIG_HZ` | 1000 (`linux-base.fragment`) |
 | CPU frequency governor | `performance`, set by `run-latency.sh` for every run |
 | cpuidle | on, and once with `cpuidle.off=1` to quantify it |
@@ -20,9 +20,10 @@ only, never from QEMU (`docs/emulator-vs-hardware.md`, row 12).
 | Raw data | `/data/rt/<kernel>-<load>-<date>/` on the board, copied to `test/results/<date>/` |
 | Histogram overflow count | must be checked for every run (values above 1000 us land in the overflow bucket) |
 
-Note: the repo has defconfigs for the stock and RT kernels. The
-`CONFIG_PREEMPT` (low-latency desktop) kernel of RT-LAT-01 (b) has no
-variant defconfig yet.
+The three kernels differ only in the preemption model: `linux-preempt.fragment`
+and `linux-rt.fragment` change nothing else (the RT fragment no longer
+changes the default cpufreq governor), and `test_config_lint.py` checks
+that. The `CONFIG_PREEMPT` image has not been built yet.
 
 ## cyclictest matrix (RT-LAT-01 to RT-LAT-05; T-HIL-33, T-HIL-34)
 

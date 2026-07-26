@@ -58,7 +58,8 @@ def test_no_full_config_committed():
             assert len((REPO / f).read_text().splitlines()) < 200, f
 
 
-PRODUCTION = ["bbb_gateway_defconfig", "bbb_gateway_rt_defconfig", "qemu_arm_gateway_defconfig"]
+PRODUCTION = ["bbb_gateway_defconfig", "bbb_gateway_preempt_defconfig",
+              "bbb_gateway_rt_defconfig", "qemu_arm_gateway_defconfig"]
 DEBUG = ["bbb_gateway_debug_defconfig", "qemu_arm_gateway_debug_defconfig"]
 
 
@@ -145,10 +146,46 @@ def _br2(name):
 def test_production_root_login_is_locked():
     # Non-debug BeagleBone images must not allow passwordless root login
     # (docs/threat-model.md). "*" locks the account: no password matches.
-    for name in ["bbb_gateway_defconfig", "bbb_gateway_rt_defconfig"]:
+    for name in ["bbb_gateway_defconfig", "bbb_gateway_preempt_defconfig",
+                 "bbb_gateway_rt_defconfig"]:
         assert _br2(name).get("BR2_TARGET_GENERIC_ROOT_PASSWD") == "*", name
     # QEMU test images and the debug board image keep an empty password so
     # the pexpect harness and the bring-up console can log in.
     for name in ["qemu_arm_gateway_defconfig", "qemu_arm_gateway_debug_defconfig",
                  "bbb_gateway_debug_defconfig"]:
         assert _br2(name).get("BR2_TARGET_GENERIC_ROOT_PASSWD") == "", name
+
+
+def _kernel_fragments(name):
+    text = (EXT / "configs" / name).read_text()
+    m = re.search(r'^BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="(.*)"$', text, re.M)
+    return [pathlib.Path(p.replace("$(BR2_EXTERNAL_GATEWAY_PATH)", str(EXT))) for p in m.group(1).split()]
+
+
+# symbols a latency-study kernel may change on top of the stock kernel:
+# the preemption model and what PREEMPT_RT needs (omap2plus already has EXPERT)
+PREEMPTION_ONLY = {"CONFIG_EXPERT", "CONFIG_PREEMPT", "CONFIG_PREEMPT_RT",
+                   "CONFIG_PREEMPT_VOLUNTARY", "CONFIG_PREEMPT_NONE", "CONFIG_NO_HZ_FULL"}
+
+
+def test_latency_kernels_differ_only_in_preemption():
+    """RT-LAT-01: stock, PREEMPT and PREEMPT_RT differ only in the preemption
+    model (T-HIL-33 runs all three)."""
+    stock = "bbb_gateway_defconfig"
+    base = _br2(stock)
+    base_frags = _kernel_fragments(stock)
+    models = {}
+    for name in ("bbb_gateway_preempt_defconfig", "bbb_gateway_rt_defconfig"):
+        frags = _kernel_fragments(name)
+        assert frags[:-1] == base_frags, name
+        extra = kconfig(frags[-1])
+        assert set(extra) <= PREEMPTION_ONLY, (name, set(extra) - PREEMPTION_ONLY)
+        assert extra.get("CONFIG_NO_HZ_FULL", "n") == "n", name
+        models[name] = extra
+        # the rest of the Buildroot configuration is the stock image's
+        other = {k: v for k, v in _br2(name).items() if k != "BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES"}
+        assert other == {k: v for k, v in base.items()
+                         if k != "BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES"}, name
+    assert models["bbb_gateway_preempt_defconfig"].get("CONFIG_PREEMPT") == "y"
+    assert models["bbb_gateway_preempt_defconfig"].get("CONFIG_PREEMPT_RT", "n") == "n"
+    assert models["bbb_gateway_rt_defconfig"].get("CONFIG_PREEMPT_RT") == "y"
