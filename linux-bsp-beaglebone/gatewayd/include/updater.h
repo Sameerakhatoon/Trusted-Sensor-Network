@@ -114,6 +114,7 @@ struct updater {
 	struct node_boot_state after; /* the latest one */
 	uint32_t confirm_replies;     /* any answer, positive or negative */
 	bool commit_sent;
+	int commit_refusals; /* negative answers to the commit reset */
 	int restarts;
 	/* Whether the node's NODE_STATUS says the running trial image asked to
 	 * be confirmed (trial_boot and confirmed, CAN contract). Repo 2's

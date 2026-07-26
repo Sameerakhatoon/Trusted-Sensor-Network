@@ -201,6 +201,12 @@ static void confirm_expired(struct updater *u)
 			 "no valid DID 0xFD00 answer in %u s after the reset",
 			 u->confirm_timeout_s);
 		finish(u, UPD_FAILED, UPD_RES_FAILED);
+	} else if (u->commit_refusals > 0) {
+		snprintf(u->why, sizeof(u->why),
+			 "no confirmation in %u s: the commit reset was refused %d times, NRC "
+			 "0x%02X",
+			 u->confirm_timeout_s, u->commit_refusals, u->last_nrc);
+		finish(u, UPD_FAILED, UPD_RES_FAILED);
 	} else {
 		snprintf(u->why, sizeof(u->why), "no confirmation in %u s", u->confirm_timeout_s);
 		finish(u, UPD_FAILED, UPD_RES_FAILED);
@@ -412,6 +418,22 @@ static void on_resp(void *ctx, enum uds_status st, const uint8_t *r, size_t n)
 
 	if (u->state == UPD_ABORT_RESET) {
 		finish(u, UPD_FAILED, UPD_RES_FAILED); /* whatever the reset said */
+		return;
+	}
+	if (u->state == UPD_COMMIT && st == UDS_NEGATIVE) {
+		/* The node answered, so it did not reset and the slot is still
+		 * TRIAL: ask again at a later poll that still shows the request,
+		 * at most UPD_MAX_RETRIES more times within the confirm window. */
+		u->last_nrc = n >= 3 ? r[2] : 0;
+		u->commit_refusals++;
+		gwlog(GWLOG_WARNING, u->node, "uds", "UPDATE_COMMIT",
+		      "node %u refused the commit reset: NRC 0x%02X %s (%d of %d)", u->node,
+		      u->last_nrc, uds_nrc_name(u->last_nrc), u->commit_refusals,
+		      1 + UPD_MAX_RETRIES);
+		if (u->commit_refusals <= UPD_MAX_RETRIES)
+			u->commit_sent = false;
+		u->state = UPD_CONFIRM;
+		confirm_poll(u);
 		return;
 	}
 	if ((u->state == UPD_CONFIRM || u->state == UPD_COMMIT) && st != UDS_OK) {

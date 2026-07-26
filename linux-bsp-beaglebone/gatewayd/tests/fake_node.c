@@ -37,6 +37,7 @@ void fake_node_init(struct fake_node *fn, uint64_t (*now)(void))
 	fn->drop_block = -1;
 	fn->session_lost_at_block = -1;
 	fn->lost_running_slot = -1;
+	fn->dl_format = 0x20;
 	fn->polls_until_confirm = 2;
 	fn->slot_state[0] = 0xA5;       /* slot A confirmed, B and golden empty */
 	fn->slot_state[1] = 0xFF;
@@ -147,7 +148,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 				}
 			}
 			fd00(fn, r);
-			reply(fn, r, 35);
+			reply(fn, r, fn->fd00_len ? fn->fd00_len : 35);
 		} else {
 			r[0] = 0x7F; r[1] = 0x22; r[2] = 0x31;
 			reply(fn, r, 3);
@@ -174,7 +175,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 				reply_at(fn, t, r, 3);
 				t += fn->erase_78_gap_ns;
 			}
-			r[0] = 0x71; r[1] = 0x01; r[2] = 0xFF; r[3] = 0x00; r[4] = 0x00;
+			r[0] = 0x71; r[1] = 0x01; r[2] = 0xFF; r[3] = 0x00; r[4] = fn->erase_status;
 			reply_at(fn, t, r, 5);
 		} else if (q[2] == 0xFF && q[3] == 0x01) {
 			r[0] = 0x71; r[1] = 0x01; r[2] = 0xFF; r[3] = 0x01; r[4] = fn->check_status;
@@ -182,7 +183,7 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		}
 		break;
 	case 0x34:
-		r[0] = 0x74; r[1] = 0x20;
+		r[0] = 0x74; r[1] = fn->dl_format;
 		r[2] = (uint8_t)(fn->max_block_len >> 8);
 		r[3] = (uint8_t)fn->max_block_len;
 		reply(fn, r, 4);
@@ -214,21 +215,25 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 			fn->written += (uint32_t)(n - 2);
 			return;
 		}
+		r[0] = 0x76; r[1] = q[1];
+		if (fn->wrong_bsc_times != 0) {
+			if (fn->wrong_bsc_times > 0)
+				fn->wrong_bsc_times--;
+			r[1] = (uint8_t)(q[1] + 1u);   /* the counter of another block */
+		}
 		/* a repeated last block is acknowledged without reprogramming */
 		if (fn->n_bsc >= 2 && fn->bsc_seen[fn->n_bsc - 2] == q[1]) {
-			r[0] = 0x76; r[1] = q[1];
 			reply(fn, r, 2);
 			break;
 		}
 		memcpy(&fn->flash[fn->written], &q[2], n - 2);
 		fn->written += (uint32_t)(n - 2);
-		r[0] = 0x76; r[1] = q[1];
 		reply(fn, r, 2);
 		break;
 	case 0x37:
 		r[0] = 0x77;
 		if (fn->reply_crc_on_exit) {
-			put_be32(&r[1], crc32z(fn->flash, fn->written));
+			put_be32(&r[1], crc32z(fn->flash, fn->written) ^ fn->crc_xor);
 			reply(fn, r, 5);
 		} else {
 			reply(fn, r, 1);
@@ -236,7 +241,18 @@ static void serve(struct fake_node *fn, const uint8_t *q, size_t n)
 		break;
 	case 0x11:
 		r[0] = 0x51; r[1] = q[1];
-		reply(fn, r, 2);
+		if (fn->reset_seen && fn->confirm_req && fn->commit_nrc_times != 0) {
+			/* the trial image refuses the commit reset: no reset */
+			if (fn->commit_nrc_times > 0)
+				fn->commit_nrc_times--;
+			r[0] = 0x7F; r[1] = 0x11; r[2] = fn->commit_nrc;
+			reply(fn, r, 3);
+			break;
+		}
+		if (fn->reset_seen && fn->confirm_req && fn->commit_drop)
+			fn->commit_drop = false;   /* resets before the reply leaves */
+		else
+			reply(fn, r, 2);
 		if (fn->reset_seen && fn->confirm_req) {
 			/* the bootloader commits the requested confirmation */
 			fn->commit_resets++;

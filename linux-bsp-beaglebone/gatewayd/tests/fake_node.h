@@ -59,6 +59,14 @@ struct fake_node {
 	int lost_running_slot;        /* >= 0: the reset that loses the session comes */
 	uint8_t lost_mode;            /* back running this slot, in this mode */
 	bool session_lost;
+	size_t fd00_len;              /* 0xFD00 reply length (35 when 0) */
+	uint8_t erase_status;         /* 0xFF00 status byte */
+	uint8_t dl_format;            /* 0x74 lengthFormatIdentifier (0x20) */
+	uint32_t crc_xor;             /* corrupts the 77 <crc32> reply */
+	int wrong_bsc_times;          /* 76 echoes bsc + 1 this many times (-1 forever) */
+	uint8_t commit_nrc;           /* refuse the commit reset with this NRC ... */
+	int commit_nrc_times;         /* ... this many times (-1 forever) */
+	bool commit_drop;             /* commit, but lose the 51 01 (once) */
 	unsigned int erases;
 	/* observations */
 	struct fn_pdu log[FN_MAX_LOG];

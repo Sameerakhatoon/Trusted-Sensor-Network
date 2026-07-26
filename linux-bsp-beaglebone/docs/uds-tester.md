@@ -9,7 +9,7 @@ vendored at the commit in `third_party/PINNED`). It answers spec section
 6.10 (GW-IMG-01 to GW-IMG-06, GW-UDS-01 to GW-UDS-12).
 
 Status: the tester runs against a scripted fake node on a fake clock in the
-host tests (`gatewayd/tests/test_updater.c`, 31 tests, passing under ASan and
+host tests (`gatewayd/tests/test_updater.c`, 47 tests, passing under ASan and
 UBSan). The QEMU tests against `tools/node_sim.py` (T-QEMU-09, T-QEMU-10) are
 written. The whole-system run (`test/system`) updated repo 3's
 node behind repo 2's real bootloader in Renode end to end: download, check,
@@ -50,7 +50,7 @@ sent physically to the node under update.
 | CHECK | `31 01 FF 01` | `71 01 FF 01 <status>` | status 0x00 is pass; anything else aborts |
 | RESET | `11 01` | `51 01` | a timeout here counts as success: the node may reset before replying |
 | CONFIRM | `22 FD 00` every 2 s | `62 FD 00 <32 bytes>` | until success, rolled back, or the confirm window ends |
-| COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and the node has asked to be confirmed: 0xFD00 byte 27 bit 6 (repo 2 v0.2.1), or, from nodes that do not set it, a NODE_STATUS with `trial_boot` and `confirmed` received after the trial reset; then back to CONFIRM |
+| COMMIT | `11 01`, once | `51 01` (or none: the node resets) | when the target slot is still TRIAL and the node has asked to be confirmed: 0xFD00 byte 27 bit 6 (repo 2 v0.2.1), or, from nodes that do not set it, a NODE_STATUS with `trial_boot` and `confirmed` received after the trial reset; then back to CONFIRM. A lost reply is fine (the next poll sees the commit); a negative reply means the node did not reset, so the commit is sent again at a later poll that still shows the request, at most 3 more times (`test_commit_reply_lost`, `test_commit_reset_refused`) |
 | ABORT_RESET | `11 01` | any | every abort ends here, then FAILED (GW-UDS-08) |
 
 Session lost: NRC 0x7F (serviceNotSupportedInActiveSession) in ERASE,
@@ -287,5 +287,6 @@ measured on the bench only (`test_hil_m13_quiet_stop_current_and_wake_latency`).
 | T-HOST-11 to T-HOST-17 | happy path, both erase forms, 0x78, P2*, retries, TesterPresent, block sizing, bsc wrap, NRC table, abort reset | Me passes |
 | T-HOST-18 to T-HOST-21 | malformed, good, tampered, unknown key, low counter, oversize, wrong hardware ID images | Me passes |
 | T-HOST-22 | a rejected image produces no send | Me passes |
+| (no ID) | the abort and confirm branches: malformed 0xFD00, a node in recovery updated into slot A, erase status, malformed `74`, CRC-32 mismatch in `77`, bsc mismatch in `76`, lost and refused commit reset, `updater_abort()`, silent or recovering node after the reset, lost session re-targeting, stage 1 rejection stored | passes |
 | T-QEMU-09, T-QEMU-10 | two nodes against `node_sim.py`, NRC and delay injection | written, not yet run |
 | T-HIL-14, T-HIL-31, T-FI-08, T-FI-09, T-LA-04 | real node, throughput, power cuts, bus capture | written, pending hardware |

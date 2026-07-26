@@ -525,6 +525,181 @@ static void test_check_routine_failure(void)
 	TEST_ASSERT_EQUAL_HEX8(0x01, U.check_status);
 }
 
+/* The abort path: result failed with the reason, and the last request the
+ * node saw is the abort's 11 01. */
+static void assert_aborted(const char *why)
+{
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_STRING(why, U.why);
+	TEST_ASSERT_EQUAL_HEX8(0x11, FN.log[FN.n_log - 1].d[0]);
+	TEST_ASSERT_EQUAL_HEX8(0x01, FN.log[FN.n_log - 1].d[1]);
+}
+
+/* 0xFD00 with fewer than 32 data bytes: abort before any session change */
+static void test_malformed_fd00_aborts(void)
+{
+	FN.fd00_len = 3 + 20;
+	start_both();
+	run_until_done(10ull * 1000000000ull);
+	assert_aborted("malformed DID 0xFD00");
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x10));
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x11));
+}
+
+/* a node in the bootloader's recovery (mode 1, running slot none) is
+ * updated into slot A with the bootloader's erase form */
+static void test_node_in_recovery_updated_into_slot_a(void)
+{
+	FN.mode = 1;
+	FN.running_slot = 0xFF;
+	FN.slot_state[0] = 0x00; /* BAD */
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT8(0xFF, U.before.running_slot);
+	TEST_ASSERT_EQUAL_UINT8(1, U.before.mode);
+	TEST_ASSERT_EQUAL_UINT8(0, U.target_slot);
+	TEST_ASSERT_TRUE(U.bootloader_server);
+	TEST_ASSERT_EQUAL_size_t(13, FN.log[4].n);
+	TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){ 0x08, 0x02, 0x00, 0x00 }), &FN.log[4].d[5], 4);
+	TEST_ASSERT_EQUAL_MEMORY(img_a, FN.flash, U.sum.image_len);
+}
+
+/* the erase routine answers with a non-zero status: no download */
+static void test_erase_status_failure_aborts(void)
+{
+	FN.erase_status = 0x02;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	assert_aborted("erase routine reported failure");
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x34));
+}
+
+/* a 74 whose lengthFormatIdentifier has no length bytes, or more than
+ * four: no transfer */
+static void test_malformed_74_aborts(void)
+{
+	FN.dl_format = 0x00;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	assert_aborted("malformed 0x74 response");
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x36));
+	tearDown();
+	setUp();
+	FN.dl_format = 0x50; /* five length bytes */
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	assert_aborted("malformed 0x74 response");
+	TEST_ASSERT_EQUAL_UINT(0, fake_node_count(&FN, 0x36));
+}
+
+/* repo 2's 77 <crc32> differs from the CRC-32 of the sent bytes: no check
+ * routine, abort */
+static void test_crc_mismatch_on_exit_aborts(void)
+{
+	FN.switch_to_bootloader = true;
+	FN.reply_crc_on_exit = true;
+	FN.crc_xor = 0x00000100u;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	assert_aborted("CRC-32 of the received image differs");
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x37));
+	TEST_ASSERT_EQUAL_UINT(1, fake_node_count(&FN, 0x31)); /* the erase only */
+}
+
+/* 76 echoing another block's counter: the block is resent with the same
+ * bsc; after UPD_MAX_RETRIES mismatches the update aborts */
+static void test_bsc_mismatch_resends_then_aborts(void)
+{
+	FN.wrong_bsc_times = 1;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_HEX8(0x01, FN.bsc_seen[0]);
+	TEST_ASSERT_EQUAL_HEX8(0x01, FN.bsc_seen[1]); /* resent, same bsc */
+	TEST_ASSERT_EQUAL_MEMORY(img_b, FN.flash, U.sum.image_len);
+	tearDown();
+	setUp();
+	FN.wrong_bsc_times = -1;
+	start_both();
+	run_until_done(60ull * 1000000000ull);
+	assert_aborted("block sequence counter mismatch");
+	TEST_ASSERT_EQUAL_UINT(1 + UPD_MAX_RETRIES, fake_node_count(&FN, 0x36));
+	for (unsigned int i = 0; i < FN.n_bsc; i++)
+		TEST_ASSERT_EQUAL_HEX8(0x01, FN.bsc_seen[i]);
+}
+
+/* the node commits but its reply to the commit reset is lost: success at
+ * the next poll, no further 11 01 */
+static void test_commit_reply_lost(void)
+{
+	FN.commit_drop = true;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_UINT(1, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_FALSE(FN.commit_drop); /* the knob was used */
+}
+
+/* the trial image refuses the commit reset (NRC 0x22): asked again at the
+ * next poll; refused every time, the window ends as failed with the NRC */
+static void test_commit_reset_refused(void)
+{
+	FN.commit_nrc = 0x22;
+	FN.commit_nrc_times = 1;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("success", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_INT(1, U.commit_refusals);
+	TEST_ASSERT_EQUAL_UINT(1, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(3, fake_node_count(&FN, 0x11));
+	tearDown();
+	setUp();
+	FN.commit_nrc = 0x22;
+	FN.commit_nrc_times = -1;
+	start_both();
+	run_until_done(200ull * 1000000000ull);
+	TEST_ASSERT_EQUAL_STRING("failed", upd_result_name(U.result));
+	TEST_ASSERT_EQUAL_INT(1 + UPD_MAX_RETRIES, U.commit_refusals);
+	TEST_ASSERT_EQUAL_UINT(0, FN.commit_resets);
+	TEST_ASSERT_EQUAL_UINT(2 + UPD_MAX_RETRIES, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_EQUAL_HEX8(0x22, U.last_nrc);
+	TEST_ASSERT_EQUAL_STRING("no confirmation in 150 s: the commit reset was refused 4 times, "
+				 "NRC 0x22",
+				 U.why);
+}
+
+/* updater_abort() mid-transfer (gwctl or shutdown): the outstanding
+ * request is dropped (not retried), 11 01 is sent, the result is failed
+ * with the given reason. Once finished, a second abort does nothing. */
+static void test_updater_abort(void)
+{
+	unsigned int resets;
+
+	FN.drop_block = 1; /* block 2's reply is lost: the request stays open */
+	start_both();
+	while (fake_node_count(&FN, 0x36) < 2)
+		run_for(1000000);
+	TEST_ASSERT_TRUE(updater_active(&U));
+	TEST_ASSERT_EQUAL_INT(UPD_TRANSFER, U.state);
+	TEST_ASSERT_TRUE(U.uds.busy);
+	updater_abort(&U, "aborted by operator");
+	TEST_ASSERT_EQUAL_INT(UPD_ABORT_RESET, U.state);
+	run_until_done(10ull * 1000000000ull);
+	assert_aborted("aborted by operator");
+	TEST_ASSERT_FALSE(updater_active(&U));
+	resets = fake_node_count(&FN, 0x11);
+	TEST_ASSERT_EQUAL_UINT(1, resets);
+	TEST_ASSERT_EQUAL_UINT(2, fake_node_count(&FN, 0x36)); /* block 2 not resent */
+	updater_abort(&U, "again");
+	run_for(1000000000ull);
+	TEST_ASSERT_EQUAL_INT(1, done_calls);
+	TEST_ASSERT_EQUAL_UINT(resets, fake_node_count(&FN, 0x11));
+	TEST_ASSERT_EQUAL_STRING("aborted by operator", U.why);
+}
+
 /* the new image fails its trial: rolled_back */
 static void test_rollback_detected(void)
 {
@@ -1019,6 +1194,15 @@ int main(void)
 	RUN_TEST(test_busy_retried);
 	RUN_TEST(test_wrong_bsc_aborts);
 	RUN_TEST(test_check_routine_failure);
+	RUN_TEST(test_malformed_fd00_aborts);
+	RUN_TEST(test_node_in_recovery_updated_into_slot_a);
+	RUN_TEST(test_erase_status_failure_aborts);
+	RUN_TEST(test_malformed_74_aborts);
+	RUN_TEST(test_crc_mismatch_on_exit_aborts);
+	RUN_TEST(test_bsc_mismatch_resends_then_aborts);
+	RUN_TEST(test_commit_reply_lost);
+	RUN_TEST(test_commit_reset_refused);
+	RUN_TEST(test_updater_abort);
 	RUN_TEST(test_rollback_detected);
 	RUN_TEST(test_never_left_old_slot_is_rollback);
 	RUN_TEST(test_silent_after_reset_is_failed);
