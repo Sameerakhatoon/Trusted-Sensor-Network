@@ -225,7 +225,11 @@ static irqreturn_t gw_btn_irq(int irq, void *data)
 {
 	struct gw_status *gs = data;
 
-	mod_delayed_work(system_wq, &gs->debounce, msecs_to_jiffies(gs->debounce_ms));
+	/*
+	 * system_wq is deprecated from Linux 7.3 (it warns on first use). The
+	 * debounce has no CPU affinity, so it goes to the unbound queue.
+	 */
+	mod_delayed_work(system_dfl_wq, &gs->debounce, msecs_to_jiffies(gs->debounce_ms));
 	return IRQ_HANDLED;
 }
 

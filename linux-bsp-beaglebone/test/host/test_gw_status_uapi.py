@@ -4,6 +4,7 @@ the ioctl numbers decode to the expected direction, size, type and number
 (asm-generic ioctl encoding: nr bits 0-7, type 8-15, size 16-29, dir 30-31).
 """
 import pathlib
+import re
 import shutil
 import subprocess
 
@@ -55,3 +56,13 @@ def test_compiles_for_32bit_arm(tmp_path):
     src.write_text(PROBE.replace("printf", "(void)printf"))
     subprocess.run([cc, "-std=c11", "-Wall", "-Werror", "-I", str(HDR), "-c", str(src),
                     "-o", str(tmp_path / "probe.o")], check=True)
+
+
+def test_driver_avoids_the_deprecated_system_wq():
+    """Linux 7.3 marks system_wq deprecated (__WQ_DEPRECATED warns on first
+    use): the driver queues on system_dfl_wq or system_percpu_wq instead."""
+    src = (HDR / "gw_status.c").read_text()
+    code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
+    code = re.sub(r"//[^\n]*", "", code)
+    assert not re.search(r"\bsystem_wq\b", code)
+    assert "system_dfl_wq" in code
