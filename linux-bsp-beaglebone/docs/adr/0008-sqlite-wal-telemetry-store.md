@@ -19,7 +19,8 @@ cuts and A/B updates, fit in 512 MB of RAM, and be queryable from `gwctl`.
   database is busy and drops the oldest beyond its capacity.
 - Retention by row count (`max_rows` in `gatewayd.conf`, 5,000,000 by
   default): the oldest rows are deleted in a maintenance pass.
-- Schema version in `PRAGMA user_version` (version 1).
+- Schema version in `PRAGMA user_version` (version 2, which adds
+  `updates.reason`; a version 1 file is migrated on open).
 - The database lives at `/data/gatewayd/telemetry.db`. `/data` is the fourth
   partition, outside both rootfs slots, so telemetry survives updates and
   rollbacks.
