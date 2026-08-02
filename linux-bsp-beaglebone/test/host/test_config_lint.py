@@ -189,3 +189,16 @@ def test_latency_kernels_differ_only_in_preemption():
     assert models["bbb_gateway_preempt_defconfig"].get("CONFIG_PREEMPT") == "y"
     assert models["bbb_gateway_preempt_defconfig"].get("CONFIG_PREEMPT_RT", "n") == "n"
     assert models["bbb_gateway_rt_defconfig"].get("CONFIG_PREEMPT_RT") == "y"
+
+
+def test_test_tools_only_in_test_images():
+    """gw-test-tools (node_sim, the in-guest and on-board test scripts such
+    as T-HIL-27's gw_status_stress.py) is in the QEMU and debug images and
+    never in a production board image."""
+    for name in ["qemu_arm_gateway_defconfig", "qemu_arm_gateway_debug_defconfig",
+                 "bbb_gateway_debug_defconfig"]:
+        assert _br2(name).get("BR2_PACKAGE_GW_TEST_TOOLS") == "y", name
+        assert _br2(name).get("BR2_PACKAGE_PYTHON3") == "y", name
+    for name in ["bbb_gateway_defconfig", "bbb_gateway_preempt_defconfig",
+                 "bbb_gateway_rt_defconfig"]:
+        assert "BR2_PACKAGE_GW_TEST_TOOLS" not in _br2(name), name

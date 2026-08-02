@@ -48,8 +48,9 @@ def test_qemu06_as7341_on_i2c_stub(booted):
 
 
 def test_qemu07_gw_status_with_gpio_sim(booted):
-    """T-QEMU-07: read, poll, non-blocking read, ioctls, -ENOTTY, kfifo
-    overflow, sysfs attributes, uevent on a long press."""
+    """T-QEMU-07: read, poll, non-blocking read, SET_PATTERN and GET_STATE
+    ioctls, -ENOTTY, kfifo overflow, sysfs attributes, one uevent on a long
+    press and none on a short one."""
     out = booted.ok("python3 /usr/libexec/gw-test/gw_status_test.py", timeout=300)
     assert "T-QEMU-07 PASS" in out
 
