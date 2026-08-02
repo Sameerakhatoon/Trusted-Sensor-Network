@@ -73,8 +73,10 @@ is applied. It is what the debugfs pin dump should show on the board.
   AD13, AD14) are not among the eMMC's `gpmc_ad0` to `gpmc_ad7` and are not
   the HDMI framer's LCD data pads. None is a SYSBOOT strap. Confirm in the
   BBB schematic before soldering anything permanent.
-- **The trace pin has no user yet.** The overlay muxes P8.14 as an output,
-  but gatewayd does not toggle it yet (RT-LAT-07).
+- **The trace pin has no user in stage 2.** The overlay muxes and reserves
+  P8.14 as an output; driving it from gatewayd (a config option, the code
+  and a `gpiochip` grant in its unit) is stage 3 work, and the CAN
+  end-to-end measurement (RT-LAT-07, T-LA-05) waits for it.
 
 ## Board check (T-HIL-04, pending hardware)
 

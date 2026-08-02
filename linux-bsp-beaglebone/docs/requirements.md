@@ -129,13 +129,13 @@ separated by a semicolon.
 | GW-UDS-10 | T-HIL-14, T-FI-09 | written, pending hardware |
 | GW-UDS-11 | T-HIL-31, T-LA-04 | written, pending hardware |
 | GW-UDS-12 | T-QEMU-09 | written, not yet run |
-| RT-LAT-01 | T-HIL-33 | written, pending hardware (no `CONFIG_PREEMPT` variant defconfig yet) |
+| RT-LAT-01 | T-HIL-33 | written, pending hardware (all three kernels have defconfigs; the `CONFIG_PREEMPT` image is not built yet) |
 | RT-LAT-02 | T-HIL-33, T-HIL-34 | written, pending hardware |
 | RT-LAT-03 | T-HIL-33 | written, pending hardware |
 | RT-LAT-04 | T-HIL-33 | written, pending hardware |
 | RT-LAT-05 | T-HIL-33, T-HIL-34 | written, pending hardware |
 | RT-LAT-06 | T-HIL-35 | written, pending hardware |
-| RT-LAT-07 | T-LA-05 | capture plan written, pending hardware; gatewayd does not toggle the P8.14 trace pin yet |
+| RT-LAT-07 | T-LA-05 | capture plan written; deferred to stage 3: the P8.14 trace pin is muxed and reserved, nothing drives it yet |
 | DBG-K-01 | T-HIL-36 | written, pending hardware |
 | DBG-K-02 | T-HIL-36 | written, pending hardware |
 | DBG-K-03 | T-HIL-37 | written, pending hardware (QEMU captures planned) |

@@ -63,11 +63,14 @@ section 6.6).
 | stock | 10,000 | pending hardware | | | |
 | PREEMPT_RT | 10,000 | pending hardware | | | |
 
-Method: the node toggles a GPIO when it queues a frame; gatewayd toggles
-P8.14 when the frame reaches user space; the logic analyzer measures the
-difference (capture plan in `test/captures/README.md`). The P8.14 pad is
-muxed by `bbb-gw-status.dtso`, but **gatewayd does not toggle it yet**; that
-code is needed before this measurement.
+Planned method (stage 3): the node toggles a GPIO when it queues a frame,
+the gateway toggles P8.14 when the frame reaches user space, and the logic
+analyzer measures the difference (capture plan in `test/captures/README.md`).
+**Deferred to stage 3.** `bbb-gw-status.dtso` muxes and reserves the P8.14
+pad, but nothing in stage 2 drives it: gatewayd has no trace-pin code, and
+its unit allows only `char-iio` devices, so driving the pin needs a
+`gpiochip` device grant and a config option as well. Until then this table
+stays empty and T-LA-05 cannot run.
 
 ## Driver tests on the RT kernel (T-HIL-32)
 

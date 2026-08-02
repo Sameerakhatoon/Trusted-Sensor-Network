@@ -4,7 +4,8 @@
  *
  * P8.11 gpmc_ad13 -> gpio1_13, LED through 330 ohm, active high
  * P8.12 gpmc_ad12 -> gpio1_12, button to GND, active low, pull-up
- * P8.14 gpmc_ad10 -> gpio0_26, trace pin for the logic analyzer
+ * P8.14 gpmc_ad10 -> gpio0_26, reserved as the logic analyzer trace pin;
+ *       nothing drives it in stage 2 (RT-LAT-07 is stage 3 work)
  *
  * None of these pads is a SYSBOOT strap, the eMMC (gpmc_ad0..7) or the
  * HDMI framer (lcd_data pads). The "portfolio," vendor prefix is not
