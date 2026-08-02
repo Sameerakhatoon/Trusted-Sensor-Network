@@ -7,11 +7,12 @@
 Description=Gateway health check and RAUC mark-good
 After=gatewayd.service rauc.service
 Requires=gatewayd.service
+# a [Unit] setting: under [Service] systemd ignores it with a warning
+FailureAction=reboot
 
 [Service]
 Type=oneshot
 ExecStart=/usr/libexec/gw-health --timeout 120
-FailureAction=reboot
 TimeoutStartSec=150
 RemainAfterExit=yes
 
