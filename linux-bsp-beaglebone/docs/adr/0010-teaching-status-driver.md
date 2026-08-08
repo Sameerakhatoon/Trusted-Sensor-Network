@@ -59,8 +59,9 @@ demonstrate the kernel-user ABI: sysfs, `poll`, `ioctl` and uevents.
 
 - The UAPI header is checked on the host in C11 and C++17 (T-HOST-40, Me
   passes); the 32-bit ARM compile in the same test skips when no
-  `arm-linux-gnueabihf-gcc` is installed. The driver test on `gpio-sim` (T-QEMU-07) is
-  written, not yet run. The QEMU `virt` machine has no watchdog, so the
+  `arm-linux-gnueabihf-gcc` is installed. The driver test on `gpio-sim` (T-QEMU-07)
+  passes in QEMU (stage 1); the uevent and GET_STATE checks added to it in
+  stage 2 have not been rerun yet. The QEMU `virt` machine has no watchdog, so the
   systemd watchdog path is tested only on the board.
 - Board tests T-HIL-24 to T-HIL-27 (LED timing, debounce, uevent, stress
   under KASAN and lockdep) are pending hardware.

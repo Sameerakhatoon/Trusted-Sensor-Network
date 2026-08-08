@@ -82,15 +82,15 @@ separated by a semicolon.
 | IIO-AS-13 | T-SA-05 | Me passes for `W=1` and kernel-doc; sparse not run |
 | IIO-AS-14 | T-HIL-20 | written, pending hardware |
 | IIO-AS-15 | T-HIL-23 | written, pending hardware |
-| KUI-ST-01 | T-QEMU-07, T-HIL-24 | written, not yet run; written, pending hardware |
+| KUI-ST-01 | T-QEMU-07, T-HIL-24 | Me passes (T-QEMU-07, stage 1); written, pending hardware |
 | KUI-ST-02 | T-HIL-24 | written, pending hardware |
 | KUI-ST-03 | T-HIL-25 | written, pending hardware |
-| KUI-ST-04 | T-QEMU-07 | written, not yet run |
-| KUI-ST-05 | T-QEMU-07 | written, not yet run |
-| KUI-ST-06 | T-HOST-40, T-QEMU-07 | Me passes (T-HOST-40); T-QEMU-07 written, not yet run |
-| KUI-ST-07 | T-QEMU-07 | written, not yet run |
-| KUI-ST-08 | T-HIL-26 | written, pending hardware |
-| KUI-ST-09 | T-QEMU-07 | written, not yet run |
+| KUI-ST-04 | T-QEMU-07 | Me passes (stage 1) |
+| KUI-ST-05 | T-QEMU-07 | Me passes (stage 1) |
+| KUI-ST-06 | T-HOST-40, T-QEMU-07 | Me passes (T-HOST-40, and T-QEMU-07 in stage 1; its GET_STATE checks, added in stage 2, not yet rerun) |
+| KUI-ST-07 | T-QEMU-07 | Me passes (stage 1) |
+| KUI-ST-08 | T-QEMU-07, T-HIL-26 | uevent check added to T-QEMU-07 in stage 2, not yet run; written, pending hardware |
+| KUI-ST-09 | T-QEMU-07 | Me passes (stage 1) |
 | KUI-ST-10 | T-SA-03, T-HIL-27 | checkpatch on gw-status not recorded; written, pending hardware |
 | CAN-LNK-01 | T-HIL-15 | written, pending hardware |
 | CAN-LNK-02 | T-HIL-15 | written, pending hardware |
