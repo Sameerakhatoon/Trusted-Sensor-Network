@@ -15,7 +15,7 @@ def test_hil01_boot_sd_and_emmc(strategy, shell, result_log):
     for medium in ("sd", "emmc"):
         strategy.transition("off")
         strategy.boot_from(medium)
-        strategy.transition("shell")
+        strategy.capture_boot()
         out, rc = run(shell, result_log, "systemctl is-system-running --wait", 180)
         assert out.strip() in ("running", "degraded") and "degraded" not in out, medium
         ver = subprocess.run(["git", "describe", "--tags", "--dirty", "--always"],
@@ -101,8 +101,8 @@ def test_hil05_hil08_verified_boot(strategy, shell, result_log):
        /proc/cmdline has no init= (the writeable list ignores bootargs).
     Both 06 and 07 restore the inactive slot's fitImage from the running slot
     and reset the boot slot, so the board is left bootable on both slots."""
-    strategy.transition("shell")
-    assert "sha256,rsa3072:gw-fit-2026+ OK" in strategy.last_boot_log()      # T-HIL-05
+    log = strategy.capture_boot()
+    assert "sha256,rsa3072:gw-fit-2026+ OK" in log      # T-HIL-05
 
     running = _running_slot(shell, result_log)
     inactive = "B" if running == "A" else "A"
@@ -116,8 +116,7 @@ def test_hil05_hil08_verified_boot(strategy, shell, result_log):
         run(shell, result_log, "umount /mnt")
         run(shell, result_log, f"fw_setenv slot {inactive}")
         strategy.power_cut()
-        strategy.transition("shell")
-        log = strategy.last_boot_log()
+        log = strategy.capture_boot()
         assert needle in log, needle
         assert f"gw: slot {inactive} did not boot" in log
         assert _running_slot(shell, result_log) == running   # fell back to the good slot

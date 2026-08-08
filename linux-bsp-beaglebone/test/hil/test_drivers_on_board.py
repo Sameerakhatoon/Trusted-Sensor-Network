@@ -73,29 +73,61 @@ def test_hil43_runtime_pm(shell, result_log):
     assert out.strip() == "suspended"
 
 
-def test_hil24_led_patterns(strategy, result_log):
-    """T-HIL-24. Logic analyzer CH1 on P8.11. Pass: slow 1 Hz and fast 4 Hz
+def test_hil24_led_patterns(strategy, shell, result_log):
+    """T-HIL-24. Logic analyzer on P8.11. Pass: slow 1 Hz and fast 4 Hz
     at 50 % duty, heartbeat 100/100/100/700 ms, all within 2 %."""
+    pat = "/sys/class/misc/gw-status/pattern"
+    for name, freq in (("slow", 1.0), ("fast", 4.0)):
+        run(shell, result_log, f"echo {name} > {pat}")
+        cap = strategy.capture_la("P8.11", seconds=5)
+        result_log.write(f"{name}: {cap.frequency():.4f} Hz, duty {cap.duty():.4f}\n")
+        assert abs(cap.frequency() - freq) <= 0.02 * freq, name
+        assert abs(cap.duty() - 0.5) <= 0.02 * 0.5, name
+    run(shell, result_log, f"echo heartbeat > {pat}")
     cap = strategy.capture_la("P8.11", seconds=5)
-    assert abs(cap.frequency("slow") - 1.0) < 0.02
+    highs, lows = cap.highs(), sorted(cap.lows())
+    result_log.write(f"heartbeat highs {highs} lows {lows}\n")
+    assert highs and all(abs(h - 0.100) <= 0.002 for h in highs)
+    # the two gaps alternate 100 ms and 700 ms
+    assert lows and all(min(abs(x - 0.100), abs(x - 0.700)) <= 0.02 * (0.1 if x < 0.4 else 0.7)
+                        for x in lows)
+    assert any(x > 0.4 for x in lows) and any(x < 0.4 for x in lows)
+    run(shell, result_log, f"echo off > {pat}")
 
 
 def test_hil25_hil26_button(strategy, shell, result_log):
-    """T-HIL-25/26. The relay presses the button 100 times (bouncy contact),
-    then holds it 3.5 s. Pass: press_count 100, exactly one long event, the
-    uevent seen by `udevadm monitor` and gw-recovery.service started."""
-    run(shell, result_log, "echo 0 > /dev/null; gwctl status >/dev/null")
+    """T-HIL-25/26. The relay presses the button 100 times for 0.2 s
+    (bouncy contact), then holds it 3.5 s. Pass: press_count 101 (every
+    completed press counts, the long one included), the newest event is
+    long and the only long one, exactly one GW_BUTTON=long uevent seen by
+    `udevadm monitor`, and gw-recovery.service started after the hold."""
+    entered_cmd = "systemctl show -p ActiveEnterTimestampMonotonic --value gw-recovery"
+    run(shell, result_log, "rm -f /tmp/ue.log; (timeout 600 udevadm monitor --kernel "
+        "--property --subsystem-match=misc > /tmp/ue.log 2>&1 &)")
+    before, _ = run(shell, result_log, "cat /sys/class/misc/gw-status/press_count")
+    entered_before, _ = run(shell, result_log, entered_cmd)
     for _ in range(100):
         strategy.press_button(0.2)
     strategy.press_button(3.5)
-    out, _ = run(shell, result_log, "cat /sys/class/misc/gw-status/press_count; "
-                 "systemctl show -p ActiveEnterTimestampMonotonic gw-recovery")
-    assert out.splitlines()[0].strip() == "101"
+    out, _ = run(shell, result_log, "sleep 2; cat /sys/class/misc/gw-status/press_count "
+                 "/sys/class/misc/gw-status/last_event; "
+                 "grep -c '^GW_BUTTON=long' /tmp/ue.log; pkill -f 'udevadm monitor'; "
+                 + entered_cmd)
+    count, last, uevents, entered = out.split()[:4]
+    assert int(count) - int(before.strip()) == 101
+    assert last == "long"
+    assert uevents == "1"
+    assert int(entered) > int(entered_before.strip() or 0), "gw-recovery.service did not start"
 
 
 def test_hil27_gw_status_stress_debug_kernel(shell, result_log):
-    """T-HIL-27, KUI-ST-10 (debug image). Two processes, 1000 open, read,
-    poll, ioctl and close cycles each. Pass: no KASAN or lockdep report."""
-    run(shell, result_log, "for p in 1 2; do python3 /usr/libexec/gw-test/gw_status_stress.py 1000 & done; wait", 600)
+    """T-HIL-27, KUI-ST-10 (debug image, which carries gw-test-tools). Two
+    processes, 1000 open, poll, read, ioctl and close cycles each
+    (test/guest/gw_status_stress.py). Pass: both report PASS and dmesg has
+    no KASAN, lockdep or BUG report."""
+    run(shell, result_log, "dmesg -C")
+    out, _ = run(shell, result_log, "for p in 1 2; do python3 /usr/libexec/gw-test/"
+                 "gw_status_stress.py 1000 & done; wait", 600)
+    assert out.count("gw_status_stress PASS") == 2, out
     out, _ = run(shell, result_log, "dmesg | grep -E 'KASAN|lockdep|BUG'")
     assert out.strip() == ""

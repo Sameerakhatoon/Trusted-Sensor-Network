@@ -8,15 +8,23 @@
   is the console, and the SD mux switches the card between host and board.
 
 States: off and shell. power_cut() is the fault injection used by the T-FI
-tests; it never shuts anything down cleanly.
+tests; it never shuts anything down cleanly. The bench-only methods (SD
+mux, relays, logic analyzer, boot_image) are in gatewaybench.py.
 """
 import enum
+import os
+import sys
 import time
 
 import attr
 from labgrid.factory import target_factory
 from labgrid.step import step
 from labgrid.strategy import Strategy, StrategyError
+from pexpect import TIMEOUT
+
+# labgrid loads this file by path from the environment's imports list
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gatewaybench import GatewayBenchMixin  # noqa: E402
 
 
 class Status(enum.Enum):
@@ -27,7 +35,7 @@ class Status(enum.Enum):
 
 @target_factory.reg_driver
 @attr.s(eq=False)
-class GatewayStrategy(Strategy):
+class GatewayStrategy(GatewayBenchMixin, Strategy):
     bindings = {
         "power": {"PowerProtocol", None},
         "console": "ConsoleProtocol",
@@ -62,11 +70,27 @@ class GatewayStrategy(Strategy):
             self.transition(Status.off)
             self._power_on()
             self.shell.login_timeout = self.boot_timeout
-            self.target.activate(self.shell)
-            self.shell.run("systemctl is-system-running --wait", timeout=self.boot_timeout)
+            # On the emulator the getty comes up minutes before the boot has
+            # finished, and systemd's status lines on the same console can
+            # land between ShellDriver's echo marker and the prompt, so one
+            # prompt check times out. Try again: the shell is logged in by
+            # then and the next check sees a clean prompt.
+            self._retry(lambda: self.target.activate(self.shell))
+            self._retry(lambda: self.shell.run("systemctl is-system-running --wait",
+                                               timeout=self.boot_timeout))
         else:
             raise StrategyError(f"no transition to {status}")
         self.status = status
+
+    @staticmethod
+    def _retry(fn, attempts=3):
+        for i in range(attempts):
+            try:
+                return fn()
+            except TIMEOUT:
+                if i == attempts - 1:
+                    raise
+        return None
 
     def power_cut(self, after_s=0.0):
         """The emulated or relay power cut: no shutdown, no sync."""

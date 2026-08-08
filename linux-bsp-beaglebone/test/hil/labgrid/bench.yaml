@@ -23,7 +23,14 @@ targets:
       HIDRelayDriver: {}
       DigitalOutputPowerDriver:
         delay: 2.0
-      USBSDWireDriver: {}
+      # GatewayStrategy looks bench parts up by name (gatewaybench.py,
+      # HARDWARE): sdmux and storage for boot_from() and boot_image();
+      # DigitalOutputProtocol drivers named s2, button, can-short, lamp,
+      # lid, torch, node1-reset and eth-cut for the relays; a SigrokDriver
+      # named la.
+      # A part not declared here makes its tests skip as pending hardware.
+      USBSDWireDriver:
+        name: sdmux
       ShellDriver:
         prompt: '[\w@:/-]+[#$] '
         login_prompt: 'login: '
