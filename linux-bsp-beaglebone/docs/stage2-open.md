@@ -8,36 +8,44 @@ round 17, the 24 h soak) are listed in the README.
 
 ## A/B updates and RAUC (book chapter 18)
 
-- `uboot-backend.sh get-state` reports a rolled-back slot as `good`; it says
-  `bad` only while the slot is primary and on trial. T-HIL-11/12 expect the
-  failed slot to be reported bad (they do not assert it).
-- QEMU T-FI-04 cuts power 10 to 90 s after start, before gw-health can run on
-  the slow emulated card; after three cuts the board rolls back, which the
-  assertion accepts though the docstring does not. T-FI-01 cuts 1 to 30 s
-  into an install that takes minutes. Both windows need sizing for the
-  emulator.
-- Docstrings promise more than the tests check: T-FI-05 (the newest sample
-  within about a second of the cut), T-HIL-13 (downgrade with the /run
-  flag); HIL T-FI-02 to T-FI-04 assert nothing.
-- `setvars` in `uboot-backend.sh` leaves its temp file behind if `fw_setenv`
-  fails (`set -eu` exits before the cleanup).
-- `tools/pki/mkca.sh` keeps an existing `signing.crt`, so a key directory
-  made before the emailProtection fix keeps the old certificate.
-- ADR-0003 cites as "the first version" with the mistakes, but that
-  commit already has the fixes.
+- Fixed: `set-primary` records the trial slot on /data before the
+  environment write, and `get-state` reports a recorded slot that is no
+  longer primary (rolled back) as `bad`; T-HOST-30 covers it, and T-HIL-11/12
+  now assert it ( pending hardware).
+- Fixed: QEMU T-FI-01 cuts within the measured length of one
+  install; T-FI-04 starts each run from a fresh trial, cuts within the
+  measured mark-good window after gw-health's "healthy" line, and requires B
+  pending or marked good and the next boot to finish the trial. Not run in
+  QEMU yet (no boots on the loaded machine); `write_env` is host-tested.
+- Fixed (): QEMU and HIL T-FI-05 compare the newest sample
+  with the clock at the cut; T-HIL-13 installs with the /run flag; HIL
+  T-FI-02 to T-FI-04 assert slot, environment and bootcount (pending
+  hardware, and QEMU T-FI-05 not run yet).
+- Fixed: `setvars` keeps the `fw_setenv` status and always
+  removes its temp file; T-HOST-30 tests a failing `fw_setenv`.
+- Fixed ( mode restored): `mkca.sh` reissues a
+  `signing.crt` whose extended key usage lacks emailProtection
+  (`test_mkca.py`).
+- Fixed: ADR-0003 says the three mistakes were caught before the
+  first commit already has the fixes.
 
 ## RT (chapter 20)
 
-- No `CONFIG_PREEMPT` kernel variant: RT-LAT-01 and T-HIL-33 need three.
-- `strategy.boot_image()` (T-HIL-32 to 35) does not exist in
-  `GatewayStrategy`; T-HIL-33's docstring says nine result directories, the
-  plan has six; T-HIL-34/35 assert little.
-- `linux-rt.fragment` also changes the default cpufreq governor, against
-  RT-LAT-01's "differ only in preemption model".
-- `rt.cfg` hard-codes the BBB fragment; there is no QEMU RT defconfig.
-- The P8.14 trace pin is muxed but never driven; gatewayd's unit allows only
-  `char-iio` devices.
-- `load-profile.sh`'s IIO job conflicts with gatewayd holding the buffer.
+- Fixed: `bbb_gateway_preempt_defconfig` (`linux-preempt.fragment`)
+  is the third kernel; `test_config_lint.py` checks it. Not built yet.
+- Fixed: `boot_image()` and the other bench methods exist
+  (`gatewaybench.py`, skipping as pending hardware without the part);
+  T-HIL-33 says and checks six directories; T-HIL-34/35 check overflow, the
+  maximum and the break trace. Pending hardware to run.
+- Fixed: `linux-rt.fragment` no longer sets the governor; the lint
+  checks the latency kernels differ only in preemption symbols.
+- Fixed: `qemu_arm_gateway_rt_defconfig` (`rt-qemu.cfg`) is the
+  QEMU RT variant; `rt.cfg` stays the BeagleBone variant.
+- Fixed: stage 3. The P8.14 pad stays muxed and reserved;
+  latency.md, pinmux.md, the T-LA-05 plan and RT-LAT-07 say nothing drives
+  it until gatewayd gets the option, the code and a `gpiochip` grant.
+- Fixed: `load-profile.sh` leaves the buffer to gatewayd when it
+  runs and otherwise reads the AS7341 found by name (`test_load_profile.py`).
 
 ## Updater (chapter 28)
 
@@ -57,35 +65,39 @@ round 17, the 24 h soak) are listed in the README.
   a quoted string, and labgrid substitutes only `BASE` and `LG_*` variables;
   the prompt pattern needs a character before `#`; the 900 s timeout is short
   for a 10 to 15 minute boot.
-- HIL tests call strategy methods that do not exist (`light()`,
-  `press_button()`, `capture_la()`, `boot_image()`); `USBSDWireDriver` is
-  declared and unused; T-HIL-27 runs a `gw_status_stress.py` that is not in
-  the repo.
-- T-HIL-36 to 39 trigger two KASAN reports in one boot; 7.3.4 reports once
-  per boot without `kasan_multi_shot` on the command line.
+- Fixed (): every strategy method the HIL tests call exists
+  (`test_hil_strategy.py` checks it), the SD mux is used by `boot_from()` and
+  `boot_image()`, and `test/guest/gw_status_stress.py` exists and is in the
+  BeagleBone debug image. Pending hardware to run.
+- Fixed: T-HIL-36 to 39 trigger each bugdemo bug on a fresh boot
+  and check the trace and the decoded oops. Pending hardware to run.
 - Fixed: the debug U-Boot's `CONFIG_BOOTDELAY=3` now takes effect.
   `bootdelay` was removed from the shared default environment, so
   `bootdelay_process()` falls back to each image's `CONFIG_BOOTDELAY`
   (production -2, debug 3 s), instead of the environment pinning -2 for all.
-- The eMMC image cannot boot without an SD card: `gw_mmcdev=0`,
+- Pending hardware: an eMMC variant (gw_mmcdev=1, environment and slots on
+  MMC 1) cannot be checked without flashing and booting a board without its
+  card; the misleading comment was corrected. The finding:
+  the eMMC image cannot boot without an SD card: `gw_mmcdev=0`,
   `CONFIG_SYS_MMC_ENV_DEV=0` and `fw_env.config` all name MMC 0 (the SD
   slot), so a cardless eMMC boot reads its environment and slots from the
   empty SD slot. The promised eMMC variant (gw_mmcdev=1, env and
   `fw_env.config` on MMC 1, its own defconfig) is not built yet; the
   misleading "selected by the eMMC variant of this file" comment in
   `board/bbb/uboot-env-board.txt` has been corrected to say so.
-- `gw_status.c` queues on `system_wq`, which Linux 7.3 logs as deprecated.
-- T-QEMU-07's docstring claims a uevent check and an ioctl GET it does not
-  do; T-HIL-25/26 docstring and assertion disagree (100 against 101).
-- `docs/requirements.md` (KUI-ST rows) and ADR-0010 still say T-QEMU-07 has
-  not run; it passes.
+- Fixed: the debounce work goes to `system_dfl_wq`; the module
+  builds with W=1 against 7.3.4 and `test_gw_status_uapi.py` checks it.
+- Fixed (): T-QEMU-07 checks the long-press uevent (and none
+  for a short press) and GET_STATE (not rerun in QEMU yet); T-HIL-25/26 says
+  101 and checks the long event, the uevent and gw-recovery.
+- Fixed: the KUI-ST rows and ADR-0010 say T-QEMU-07 passes.
 - Fixed in stage 1: bugdemo was also selected by the production QEMU
   fragment; only the debug fragments select it now.
 
 ## Hardware coverage (chapter 32)
 
-- Rows 10 (watchdog) and 14 (Ethernet PHY) of
-  `docs/emulator-vs-hardware.md` have no dedicated test in `test/hil/`;
-  row 13 (the clock after a power cut) is partly covered.
+- Fixed: T-HIL-44 (watchdog, row 10) and T-HIL-45 (Ethernet PHY,
+  row 14) in `test/hil/test_watchdog_and_phy.py`; pending hardware to run.
+  Row 13 (the clock after a power cut) stays partly covered.
 - T-QEMU-11 does not skip time synchronisation: the uplink starts once
   timesyncd has synchronised through QEMU's user networking.
