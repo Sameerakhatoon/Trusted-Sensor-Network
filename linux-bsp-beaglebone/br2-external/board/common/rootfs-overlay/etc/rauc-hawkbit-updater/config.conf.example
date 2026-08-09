@@ -26,9 +26,11 @@ ssl_verify = true
 tenant_id = DEFAULT
 target_name = gateway-REPLACE-ME
 # mTLS: the gateway authenticates with a client certificate from /data, issued
-# by the network PKI (tools/pki). Either this or auth_token/gateway_token.
-client_cert = /data/rauc-hawkbit-updater/client.crt
-client_key = /data/rauc-hawkbit-updater/client.key
+# by the network PKI (tools/pki). ssl_cert and ssl_key are the key names
+# rauc-hawkbit-updater uses for the client pair. Either this or
+# auth_token/gateway_token.
+ssl_cert = /data/rauc-hawkbit-updater/client.crt
+ssl_key = /data/rauc-hawkbit-updater/client.key
 # Where the pulled bundle is written before RAUC installs it.
 bundle_download_location = /data/rauc-hawkbit-updater/bundle.raucb
 # Poll backoff when the server is unreachable, seconds.
