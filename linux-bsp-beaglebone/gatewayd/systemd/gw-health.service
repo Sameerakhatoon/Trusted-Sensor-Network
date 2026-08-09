@@ -7,7 +7,7 @@
 Description=Gateway health check and RAUC mark-good
 After=gatewayd.service rauc.service
 Requires=gatewayd.service
-# a [Unit] setting: under [Service] systemd ignores it with a warning
+# a [Unit] setting since systemd 236 ([Service] is still read for compatibility)
 FailureAction=reboot
 
 [Service]

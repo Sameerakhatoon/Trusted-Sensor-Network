@@ -1,12 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Static checks of the systemd units and drop-ins the images ship.
+"""Static checks of the systemd units, drop-ins and scripts the images ship.
 
-systemd ignores a key in the wrong section with only a log warning, so a
-misplaced key fails silently on the target. gw-health.service had
-FailureAction=reboot under [Service]: an unhealthy trial boot never
-rebooted into U-Boot's fallback (OTA-AB-05).
+systemd ignores most keys in the wrong section with only a log warning, so
+a misplaced key fails silently on the target. (gw-health.service had
+FailureAction= under [Service]; systemd 258 still reads that spelling for
+compatibility, so it worked, but it now sits in [Unit] where it is
+documented.)
+
+Every tracked file with a shebang must be executable in git: the rootfs
+overlay keeps the mode, and gw-health stored as 100644 failed
+with 203/EXEC on every boot, and its FailureAction=reboot rebooted the
+gateway right after login.
 """
 import pathlib
+import subprocess
 
 import pytest
 
@@ -75,6 +82,18 @@ def test_keys_in_their_section(path):
         if key in SERVICE_ONLY and sec != "Service":
             bad.append(f"line {n}: {key} under [{sec}], belongs in [Service]")
     assert not bad, bad
+
+
+def test_scripts_executable_in_git():
+    out = subprocess.run(["git", "ls-files", "-s"], cwd=REPO, capture_output=True,
+                         text=True, check=True).stdout
+    bad = []
+    for line in out.splitlines():
+        meta, path = line.split("\t", 1)
+        p = REPO / path
+        if meta.split()[0] == "100644" and p.is_file() and p.read_bytes()[:2] == b"#!":
+            bad.append(path)
+    assert not bad, f"shebang but mode 100644 (git update-index --chmod=+x): {bad}"
 
 
 def test_gw_health_reboots_on_failure():
