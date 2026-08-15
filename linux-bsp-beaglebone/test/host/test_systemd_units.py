@@ -96,6 +96,17 @@ def test_scripts_executable_in_git():
     assert not bad, f"shebang but mode 100644 (git update-index --chmod=+x): {bad}"
 
 
+def test_dhcp_interface_keeps_its_kernel_name():
+    """Buildroot writes eth0.network ([Match] Name=eth0) from BR2_SYSTEM_DHCP;
+    udev's 99-default.link would rename the NIC (enp0s2 for QEMU's virtio,
+    end0 for the cpsw), so nothing matched and the gateway had no address.
+    The overlay masks 99-default.link so the kernel name stays."""
+    cfg = (REPO / "br2-external/configs/fragments/common.cfg").read_text()
+    assert 'BR2_SYSTEM_DHCP="eth0"' in cfg
+    link = REPO / "br2-external/board/common/rootfs-overlay/etc/systemd/network/99-default.link"
+    assert link.is_symlink() and str(link.readlink()) == "/dev/null"
+
+
 def test_gw_health_reboots_on_failure():
     unit = REPO / "gatewayd/systemd/gw-health.service"
     assert ("Unit", "FailureAction") in {(s, k) for s, k, _ in sections(unit)}
