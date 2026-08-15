@@ -3,9 +3,14 @@
 HIL suite's machinery runs before the board exists.
 
     cp ~/bsp-build/out/qemu_arm_gateway/images/sdcard.img /tmp/gw-lg.img
-    LG_REPO=$PWD GW_SD=/tmp/gw-lg.img \
-    GW_QEMU_IMAGES=~/bsp-build/out/qemu_arm_gateway/images \
-    pytest -p labgrid.pytestplugin --lg-env test/hil/labgrid/qemu.yaml test/labgrid
+    LG_SD=/tmp/gw-lg.img \
+    LG_IMAGES=~/bsp-build/out/qemu_arm_gateway/images \
+    pytest -p labgrid.pytestplugin --lg-env test/hil/labgrid/qemu.yaml \
+        --lg-log ~/bsp-build/test-logs/labgrid -m slow test/labgrid
+
+labgrid substitutes only BASE and LG_* into the environment file, so the SD
+image and images directory are passed as LG_SD and LG_IMAGES. pytest.ini
+keeps the labgrid plugin off and deselects slow tests, hence -p and -m.
 """
 import pytest
 
