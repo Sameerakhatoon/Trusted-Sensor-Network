@@ -1,0 +1,2077 @@
+Labgrid Console Logfile for main
+Logfile started at  16:48:52.912879
+=== Log starts here ===
+
+
+U-Boot 2026.10 (Jun 16 2026 - 21:01:40 +0000)
+
+DRAM:  1 GiB
+using memory 0x7e6f1000-0x7f711000 for malloc()
+Core:  48 devices, 13 uclasses, devicetree: board
+MMC:   pci_mmc: 0
+Loading Environment from MMC...Reading from MMC(0)... Loading Environment from MMC... OK
+In:    serial
+Out:   serial
+Err:   serial
+No USB controllers found
+Net:   eth0: virtio-net#32
+
+gw: booting slot A (bootcount 1, upgrade_available 0)
+8127602 bytes read in 23860 ms (332 KiB/s)
+## Loading kernel (any) from FIT Image at 48000000 ...
+   Using 'conf-gateway' configuration
+   Verifying Hash Integrity ... sha256,rsa3072:gw-fit-2026+ OK
+   Trying 'kernel-1' kernel subimage
+     Description:  Linux zImage
+     Created:
+     Type:         Kernel Image
+     Compression:  uncompressed
+     Data Start:   0x480000dc
+     Data Size:    8116968 Bytes = 7.7 MiB
+     Architecture: ARM
+     OS:           Linux
+     Load Address: 0x40008000
+     Entry Point:  0x40008000
+     Hash algo:    sha256
+     Hash value:   31e5229f733089972e40e328169df5110874334d55de2f806b75930f69a45570
+   Verifying Hash Integrity ... sha256+ OK
+## Loading fdt (any) from FIT Image at 48000000 ...
+   Using 'conf-gateway' configuration
+   Verifying Hash Integrity ... sha256,rsa3072:gw-fit-2026+ OK
+   Trying 'fdt-base' fdt subimage
+     Description:  qemu-virt-gateway
+     Created:
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x487bdcc0
+     Data Size:    7322 Bytes = 7.2 KiB
+     Architecture: ARM
+     Hash algo:    sha256
+     Hash value:   e8edb14c28de2a272a9773bc143c601b6d94a61f3a8a12deb13d1845f3949110
+   Verifying Hash Integrity ... sha256+ OK
+## Loading fdt (any) from FIT Image at 48000000 ...
+   Trying 'fdt-status' fdt subimage
+     Description:  gw-status on simulated GPIO lines
+     Created:
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x487bfa34
+     Data Size:    806 Bytes = 806 Bytes
+     Architecture: ARM
+     Hash algo:    sha256
+     Hash value:   dd22e6eb829f7c3cbb47cd4a6545684a6ccd576cbe1a4f9fdca1d0fb191342ae
+   Verifying Hash Integrity ... sha256+ OK
+   Booting using the fdt blob at 0x7e7331e0
+Working FDT set to 7e7331e0
+   Loading Kernel Image to 40008000
+   Loading Device Tree to 7d6c2000, end 7d6c6e5c ... OK
+Working FDT set to 7d6c2000
+No RNG device
+
+Starting kernel ...
+
+Timer summary in microseconds (31 records):
+       Mark    Elapsed  Stage
+          0          0  reset
+     49,306     49,306  board_init_f
+    820,461    771,155  board_init_r
+  1,668,353    847,892  eth_common_init
+  1,679,121     10,768  eth_initialize
+  1,684,008      4,887  main_loop
+ 25,787,827 24,103,819  bootm_start
+ 25,788,537        710  boot_get_kernel
+ 25,801,305     12,768  fit_image_load
+ 25,803,209      1,904  fit_image_load
+ 25,803,248         39  fit_image_load
+ 25,856,729     53,481  fit_image_load
+ 26,533,122    676,393  fit_image_load
+ 26,533,243        121  fit_image_load
+ 26,533,616        373  fit_image_load
+ 26,533,749        133  fit_image_load
+ 26,534,000        251  fit_image_load
+ 26,537,672      3,672  fit_image_load
+ 26,538,055        383  fit_image_load
+ 26,538,059          4  fit_image_load
+ 26,561,783     23,724  fit_image_load
+ 26,561,817         34  fit_image_load
+ 26,561,840         23  fit_image_load
+ 26,561,894         54  fit_image_load
+ 26,562,223        329  fit_image_load
+ 26,565,327      3,104  fit_image_load
+ 26,745,034    179,707  bootm_load_os
+ 26,776,926     31,892  boot_jump_linux
+ 26,777,571        645  start_kernel
+
+Accumulated time:
+                50,906  dm_f
+                76,028  dm_r
+[    0.000000] Booting Linux on physical CPU 0x0
+[    0.000000] Linux version 7.3.4 (buildroot@buildroot) (arm-linux-gcc.br_real (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0, GNU ld (GNU Binutils) 2.43.1) #1 SMP Tue Jun 16 21:01:40 UTC 2026
+[    0.000000] CPU: ARMv7 Processor [414fc0f0] revision 0 (ARMv7), cr=10c5387d
+[    0.000000] CPU: div instructions available: patching division code
+[    0.000000] CPU: PIPT / VIPT nonaliasing data cache, PIPT instruction cache
+[    0.000000] OF: fdt: Machine model: linux,dummy-virt
+[    0.000000] Memory policy: Data cache writealloc
+[    0.000000] cma: Reserved 16 MiB at 0x7f000000
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: Trusted OS migration not required
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000040000000-0x000000006fffffff]
+[    0.000000]   HighMem  [mem 0x0000000070000000-0x000000007fffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] percpu: Embedded 18 pages/cpu s42188 r8192 d23348 u73728
+[    0.000000] Kernel command line: root=PARTUUID=4757a7e5-02 ro rootwait rauc.slot=A panic=5 console=ttyAMA0,115200
+[    0.000000] printk: log buffer data + meta data: 65536 + 204800 = 270336 bytes
+[    0.000000] Dentry cache hash table entries: 131072 (order: 7, 524288 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 262144
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000] NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+[    0.000000] GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.000000] arch_timer: cp15 timer running at 62.50MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0x1ffffffffffffff max_cycles: 0x1cd42e208c, max_idle_ns: 881590405314 ns
+[    0.000671] sched_clock: 57 bits at 63MHz, resolution 16ns, wraps every 4398046511096ns
+[    0.001817] Switching to timer-based delay loop, resolution 16ns
+[    0.088607] Console: colour dummy device 80x30
+[    0.116552] Calibrating delay loop (skipped), value calculated using timer frequency.. 125.00 BogoMIPS (lpj=62500)
+[    0.117784] CPU: Testing write buffer coherency: ok
+[    0.133595] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.134106] CPU0: Spectre BHB: enabling loop workaround for all CPUs
+[    0.134437] pid_max: default: 32768 minimum: 301
+[    0.187701] Mount-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.188863] Mountpoint-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.289597] VFS: Finished mounting rootfs on nullfs
+[    0.929574] /cpus/cpu@0 missing clock-frequency property
+[    0.945669] CPU0: thread -1, cpu 0, socket 0, mpidr 80000000
+[    1.066727] Setting up static identity map for 0x40100000 - 0x40100078
+[    1.077897] rcu: Hierarchical SRCU implementation.
+[    1.078065] rcu: 	Max phase no-delay instances is 400.
+[    1.152658] smp: Bringing up secondary CPUs ...
+[    1.163806] smp: Brought up 1 node, 1 CPU
+[    1.164134] SMP: Total of 1 processors activated (125.00 BogoMIPS).
+[    1.165034] CPU: All CPU(s) started in SVC mode.
+[    3.190688] Memory: 1000576K/1048576K available (12288K kernel code, 1243K rwdata, 3164K rodata, 1024K init, 264K bss, 29044K reserved, 16384K cma-reserved, 245752K highmem)
+[    3.238185] devtmpfs: initialized
+[    3.321082] VFP support v0.3: implementor 41 architecture 4 part 30 variant f rev 0
+[    4.127658] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    4.130470] futex hash table entries: 256 (16384 bytes on 1 NUMA nodes, total 16 KiB, linear).
+[    4.429136] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    4.515265] DMA: preallocated 256 KiB pool for atomic coherent allocations
+[    4.520507] audit: initializing netlink subsys (disabled)
+[    4.817610] audit: type=2000 audit(0.637:1): state=initialized audit_enabled=0 res=1
+[    4.839058] thermal_sys: Registered thermal governor 'fair_share'
+[    4.839246] thermal_sys: Registered thermal governor 'step_wise'
+[    4.839300] thermal_sys: Registered thermal governor 'user_space'
+[    4.840905] cpuidle: using governor menu
+[    4.845280] hw-breakpoint: found 5 (+1 reserved) breakpoint and 4 watchpoint registers.
+[    4.845862] hw-breakpoint: maximum watchpoint size is 8 bytes.
+[    4.865236] Serial: AMBA PL011 UART driver
+[    5.126419] 9000000.pl011: ttyAMA0 MMIO:0x09000000 (irq = 28, base_baud = 0) is a PL011 rev1
+[    5.155967] printk: console [ttyAMA0] enabled
+[    5.310274] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    5.787361] iommu: Default domain type: Translated
+[    5.787526] iommu: DMA domain TLB invalidation policy: strict mode
+[    5.877922] SCSI subsystem initialized
+[    5.988329] pps_core: LinuxPPS API ver. 1 registered
+[    5.989956] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    6.005305] PTP clock support registered
+[    6.710340] vgaarb: loaded
+[    6.904298] clocksource: Switched to clocksource arch_sys_counter
+[    7.070119] VFS: Disk quotas dquot_6.6.0
+[    7.072619] VFS: Dquot-cache hash table entries: 1024 (4096 bytes)
+[   12.592095] NET: Registered PF_INET protocol family
+[   12.622284] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[   12.819626] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+[   12.821232] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[   12.822352] TCP established hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[   12.824190] TCP bind hash table entries: 8192 (order: 5, 131072 bytes, linear)
+[   12.825643] TCP: Hash tables configured (established 8192 bind 8192)
+[   12.850680] UDP hash table entries: 512 (order: 3, 28672 bytes, linear)
+[   12.869805] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[   13.073439] RPC: Registered named UNIX socket transport module.
+[   13.075668] RPC: Registered udp transport module.
+[   13.076810] RPC: Registered tcp transport module.
+[   13.076973] RPC: Registered tcp-with-tls transport module.
+[   13.077020] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[   13.077648] PCI: CLS 0 bytes, default 64
+[   13.349156] Initialise system trusted keyrings
+[   13.416687] workingset: timestamp_bits=14 (anon: 9) max_order=18 bucket_order=4 (anon: 9)
+[   13.600268] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[   13.841126] NFS: Registering the id_resolver key type
+[   13.842680] Key type id_resolver registered
+[   13.842835] Key type id_legacy registered
+[   13.843218] nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+[   13.844126] nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+[   13.845280] jffs2: version 2.2. (NAND) (SUMMARY)  © 2001-2006 Red Hat, Inc.
+[   13.993020] Key type asymmetric registered
+[   13.993301] Asymmetric key parser 'x509' registered
+[   13.996569] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 248)
+[   14.003252] io scheduler mq-deadline registered
+[   14.005137] io scheduler kyber registered
+[   14.028077] io scheduler bfq registered
+[   14.500225] pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[   14.569548] ledtrig-cpu: registered to indicate activity on CPUs
+[   14.699499] pci-host-generic 3f000000.pcie: host bridge /pcie@10000000 ranges:
+[   14.709544] pci-host-generic 3f000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[   14.716265] pci-host-generic 3f000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[   14.731185] pci-host-generic 3f000000.pcie: ECAM at [mem 0x3f000000-0x3fffffff] for [bus 00-0f]
+[   14.755123] pci-host-generic 3f000000.pcie: PCI host bridge to bus 0000:00
+[   14.836406] pci_bus 0000:00: root bus resource [bus 00-0f]
+[   14.836791] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[   14.837045] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[   14.847874] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
+[   15.016978] pci 0000:00:01.0: [1b36:0007] type 00 class 0x080501 conventional PCI endpoint
+[   15.019887] pci 0000:00:01.0: BAR 0 [mem 0x10000000-0x100000ff]
+[   15.023827] pci 0000:00:02.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[   15.027014] pci 0000:00:02.0: BAR 0 [io  0x1000-0x101f]
+[   15.027203] pci 0000:00:02.0: BAR 1 [mem 0x10001000-0x10001fff]
+[   15.027440] pci 0000:00:02.0: BAR 4 [mem 0x10004000-0x10007fff 64bit pref]
+[   15.027878] pci 0000:00:02.0: ROM [mem 0x10080000-0x100fffff pref]
+[   15.030081] pci 0000:00:03.0: [10e8:8406] type 00 class 0xff0000 conventional PCI endpoint
+[   15.035431] pci 0000:00:03.0: BAR 0 [io  0x1080-0x10ff]
+[   15.035704] pci 0000:00:03.0: BAR 1 [io  0x1100-0x117f]
+[   15.037683] pci 0000:00:03.0: BAR 2 [io  0x1180-0x1187]
+[   15.076654] pci 0000:00:04.0: [10e8:8406] type 00 class 0xff0000 conventional PCI endpoint
+[   15.085450] pci 0000:00:04.0: BAR 0 [io  0x1200-0x127f]
+[   15.088639] pci 0000:00:04.0: BAR 1 [io  0x1280-0x12ff]
+[   15.089554] pci 0000:00:04.0: BAR 2 [io  0x1300-0x1307]
+[   15.204899] PCI: bus0: Fast back to back transfers disabled
+[   15.220622] pci 0000:00:02.0: ROM [mem 0x10000000-0x1007ffff pref]: assigned
+[   15.223436] pci 0000:00:02.0: BAR 4 [mem 0x10080000-0x10083fff 64bit pref]: assigned
+[   15.227949] pci 0000:00:02.0: BAR 1 [mem 0x10084000-0x10084fff]: assigned
+[   15.229930] pci 0000:00:01.0: BAR 0 [mem 0x10085000-0x100850ff]: assigned
+[   15.235946] pci 0000:00:03.0: BAR 0 [io  0x1000-0x107f]: assigned
+[   15.238339] pci 0000:00:03.0: BAR 1 [io  0x1080-0x10ff]: assigned
+[   15.240997] pci 0000:00:04.0: BAR 0 [io  0x1400-0x147f]: assigned
+[   15.243521] pci 0000:00:04.0: BAR 1 [io  0x1480-0x14ff]: assigned
+[   15.248970] pci 0000:00:02.0: BAR 0 [io  0x1800-0x181f]: assigned
+[   15.255346] pci 0000:00:03.0: BAR 2 [io  0x1820-0x1827]: assigned
+[   15.262722] pci 0000:00:04.0: BAR 2 [io  0x1828-0x182f]: assigned
+[   15.266558] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+[   15.266789] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
+[   15.637219] Serial: 8250/16550 driver, 6 ports, IRQ sharing enabled
+[   17.795087] brd: module loaded
+[   18.518962] loop: module loaded
+[   18.583332] mtdoops: mtd device (mtddev=name/number) must be supplied
+[   18.662011] physmap-flash 0.flash: physmap platform flash device: [mem 0x00000000-0x03ffffff]
+[   18.690386] 0.flash: Found 2 x16 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+[   18.694972] Intel/Sharp Extended Query Table at 0x0031
+[   18.708758] Using buffer write method
+[   18.748497] physmap-flash 0.flash: physmap platform flash device: [mem 0x04000000-0x07ffffff]
+[   18.764396] 0.flash: Found 2 x16 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+[   18.767957] Intel/Sharp Extended Query Table at 0x0031
+[   18.770891] Using buffer write method
+[   18.781221] Concatenating MTD devices:
+[   18.781464] (0): "0.flash"
+[   18.781559] (1): "0.flash"
+[   18.781596] into device "0.flash"
+[   20.420125] rtc-pl031 9010000.pl031: registered as rtc0
+[   20.436339] rtc-pl031 9010000.pl031: setting system clock to T16:49:43 UTC (1795538983)
+[   20.502488] i2c_dev: i2c /dev entries driver
+[   20.555921] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[   20.695038] sdhci-pci 0000:00:01.0: SDHCI controller found [1b36:0007] (rev 0)
+[   20.854140] Initializing XFRM netlink socket
+[   20.886487] NET: Registered PF_INET6 protocol family
+[   20.971216] mmc0: SDHCI controller on PCI [0000:00:01.0] using ADMA
+[   21.319241] Segment Routing with IPv6
+[   21.348351] In-situ OAM (IOAM) with IPv6
+[   21.373040] NET: Registered PF_PACKET protocol family
+[   21.373264] PFKEY is deprecated and scheduled to be removed in 2027, please contact the netdev mailing list
+[   21.373498] NET: Registered PF_KEY protocol family
+[   21.373628] can: controller area network core
+[   21.378348] NET: Registered PF_CAN protocol family
+[   21.385417] can: raw protocol
+[   21.453179] Key type dns_resolver registered
+[   21.465958] ThumbEE CPU extension supported.
+[   21.466431] Registering SWP/SWPB emulation handler
+[   21.500119] mmc0: new high speed SD card at address 4567
+[   21.673104] mmcblk0: mmc0:4567 QEMU! 2.00 GiB
+[   22.046124]  mmcblk0: p1 p2 p3 p4
+[   22.680699] Loading compiled-in X.509 certificates
+[   23.409508] input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[   24.283543] clk: Disabling unused clocks
+[   24.286309] PM: genpd: Disabling unused power domains
+[   25.332368] EXT4-fs (mmcblk0p2): mounted filesystem 0e7d9ec7-71eb-476f-ac25-e9699d7cb16c ro with ordered data mode. Quota mode: none.
+[   25.361934] VFS: Mounted root (ext4 filesystem) readonly on device 179:2.
+[   25.386071] devtmpfs: mounted
+[   25.409700] VFS: Pivoted into new rootfs
+[   25.877113] Freeing unused kernel image (initmem) memory: 1024K
+[   25.905121] Run /sbin/init as init process
+
+
+
+P+q6E616D65\[   45.507328] random: crng init done
+[   48.213898] systemd[1]: Inserted module 'autofs4'
+[!p[   51.160114] systemd[1]: systemd 258.7 running in system mode (-PAM -AUDIT -SELINUX -APPARMOR -IMA -IPE -SMACK -SECCOMP -GCRYPT -GNUTLS +OPENSSL -ACL +BLKID -CURL -ELFUTILS -FIDO2 -IDN2 -IDN -IPTC +KMOD -LIBCRYPTSETUP -LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 -PWQUALITY -P11KIT -QRENCODE -TPM2 -BZIP2 -LZ4 -XZ +ZLIB -ZSTD -BPF_FRAMEWORK -BTF -XKBCOMMON -UTMP -SYSVINIT -LIBARCHIVE)
+[   51.173626] systemd[1]: Detected virtualization qemu.
+[   51.197477] systemd[1]: Detected architecture arm.
+
+Welcome to Buildroot 2026.02.3!
+
+[   52.960398] systemd[1]: Initializing machine ID from random generator.
+[   53.044425] systemd[1]: Installed transient '/etc/machine-id' file.
+[   53.105856] systemd[1]: Hostname set to <gateway>.
+[  115.300688] systemd[1]: Queued start job for default target Multi-User System.
+[  116.730079] systemd[1]: Created slice Slice /system/gw-can.
+[  OK  ] Created slice Slice /system/gw-can.
+[  117.176310] systemd[1]: Created slice Slice /system/modprobe.
+[  OK  ] Created slice Slice /system/modprobe.
+[  117.345395] systemd[1]: Created slice Slice /system/serial-getty.
+[  OK  ] Created slice Slice /system/serial-getty.
+[  117.568683] systemd[1]: Created slice Slice /system/systemd-fsck.
+[  OK  ] Created slice Slice /system/systemd-fsck.
+[  OK  ] Created slice Slice /system/systemd-growfs.
+[  117.742663] systemd[1]: Created slice Slice /system/systemd-growfs.
+[  117.818672] systemd[1]: Started Dispatch Password Requests to Console Directory Watch.
+[  OK  ] Started Dispatch Password Requests to Console Directory Watch.
+[  117.866416] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
+[  OK  ] Started Forward Password Requests to Wall Directory Watch.
+[  117.907911] systemd[1]: Expecting device /dev/mmcblk0p4...
+         Expecting device /dev/mmcblk0p4...
+[  117.983323] systemd[1]: Expecting device /dev/ttyAMA0...
+         Expecting device /dev/ttyAMA0...
+[  118.028353] systemd[1]: Reached target Path Units.
+[  OK  ] Reached target Path Units.
+[  118.076266] systemd[1]: Reached target Remote File Systems.
+[  OK  ] Reached target Remote File Systems.
+[  118.099742] systemd[1]: Reached target Slice Units.
+[  OK  ] Reached target Slice Units.
+[  118.139249] systemd[1]: Reached target Swaps.
+[  OK  ] Reached target Swaps.
+[  118.479986] systemd[1]: Listening on Query the User Interactively for a Password.
+[  OK  ] Listening on Query the User Interactively for a Password.
+[  118.711778] systemd[1]: Listening on Credential Encryption/Decryption.
+[  OK  ] Listening on Credential Encryption/Decryption.
+[  119.046938] systemd[1]: Listening on Factory Reset Management.
+[  OK  ] Listening on Factory Reset Management.
+[  119.208562] systemd[1]: Listening on Journal Audit Socket.
+[  OK  ] Listening on Journal Audit Socket.
+[  119.301005] systemd[1]: Listening on Journal Socket (/dev/log).
+[  OK  ] Listening on Journal Socket (/dev/log).
+[  119.404815] systemd[1]: Listening on Journal Sockets.
+[  OK  ] Listening on Journal Sockets.
+[  119.502543] systemd[1]: Listening on Network Service Varlink Socket.
+[  OK  ] Listening on Network Service Varlink Socket.
+[  OK  ] Listening on Network Service Netlink Socket.
+[  119.650726] systemd[1]: Listening on Network Service Netlink Socket.
+[  119.746387] systemd[1]: Listening on Resolve Monitor Varlink Socket.
+[  OK  ] Listening on Resolve Monitor Varlink Socket.
+[  OK  ] Listening on Resolve Service Varlink Socket.
+[  119.862836] systemd[1]: Listening on Resolve Service Varlink Socket.
+[  OK  ] Listening on udev Control Socket.[  119.943591] systemd[1]: Listening on udev Control Socket.
+
+[  120.002039] systemd[1]: Listening on udev Kernel Socket.
+[  OK  ] Listening on udev Kernel Socket.
+[  120.038934] systemd[1]: Listening on udev Varlink Socket.
+[  OK  ] Listening on udev Varlink Socket.
+[  120.183659] systemd[1]: Huge Pages File System skipped, unmet condition check ConditionPathExists=/sys/kernel/mm/hugepages
+[  121.395048] systemd[1]: Mounting POSIX Message Queue File System...
+         Mounting POSIX Message Queue File System...
+[  125.168199] systemd[1]: Mounting Kernel Debug File System...
+         Mounting Kernel Debug File System...
+[  127.772889] systemd[1]: Mounting Kernel Trace File System...
+         Mounting Kernel Trace File System...
+[  128.551478] systemd[1]: tmp.mount: x-systemd.graceful-option=usrquota specified, but option is not available, suppressing.
+[  130.956251] systemd[1]: Mounting Temporary Directory /tmp...
+         Mounting Temporary Directory /tmp...
+[  131.606528] systemd[1]: var.mount: Directory /var to mount over is not empty, mounting anyway.
+[  133.968370] systemd[1]: Mounting Buildroot /var tmpfs...
+         Mounting Buildroot /var tmpfs...
+
+[  139.602974] systemd[1]: Starting Create List of Static Device Nodes...
+         Starting Create List of Static Device Nodes...
+[  140.359178] systemd[1]: Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+         Mounting Kernel Configuration File System...
+[  147.708662] systemd[1]: Mounting Kernel Configuration File System...
+
+
+[  157.099601] systemd[1]: Starting Load Kernel Module efi_pstore...
+         Starting Load Kernel Module efi_pstore...
+
+         Starting Load Kernel Module fuse...
+
+[  161.854480] systemd[1]: Starting Load Kernel Module fuse...
+[  165.859590] systemd[1]: Starting File System Check on Root Device...
+         Starting File System Check on Root Device...
+[  166.716355] systemd[1]: systemd-journald.service: unit configures an IP firewall, but the local system does not support BPF/cgroup firewalling.
+[  166.717162] systemd[1]: systemd-journald.service: (This warning is only shown for the first unit using IP firewalling.)
+         Starting Journal Service...[  170.375001] systemd[1]: Starting Journal Service...
+
+[  172.173412] systemd[1]: Load Kernel Modules skipped, no trigger condition checks were met.
+         Starting Generate Network Units from Kernel Command Line...[  174.747480] systemd[1]: Starting Generate Network Units from Kernel Command Line...
+
+[  177.341500] systemd[1]: Starting Apply Kernel Variables...
+         Starting Apply Kernel Variables...
+
+[  182.983143] systemd[1]: Starting Load udev Rules from Credentials...
+         Starting Load udev Rules from Credentials...
+[  184.891465] systemd[1]: Starting Coldplug All udev Devices...
+         Starting Coldplug All udev Devices...
+
+
+
+
+
+[  207.593440] systemd[1]: Mounted POSIX Message Queue File System.
+[  OK  ] Mounted POSIX Message Queue File System.
+[  208.153479] systemd[1]: Mounted Kernel Debug File System.
+[  OK  ] Mounted Kernel Debug File System.
+[  208.654006] systemd[1]: Mounted Kernel Trace File System.
+[  OK  ] Mounted Kernel Trace File System.
+[  208.843836] systemd-journald[73]: Collecting audit messages is enabled.
+[  209.056163] systemd[1]: Mounted Temporary Directory /tmp.
+[  OK  ] Mounted Temporary Directory /tmp.
+[  OK  ] Mounted Buildroot /var tmpfs.
+[  209.641526] systemd[1]: Mounted Buildroot /var tmpfs.
+[  210.469116] systemd[1]: Finished Create List of Static Device Nodes.
+[  OK  ] Finished Create List of Static Device Nodes.
+[  210.973404] systemd[1]: Mounted Kernel Configuration File System.
+[  OK  ] Mounted Kernel Configuration File System.
+[  211.868193] systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+[  212.371521] systemd[1]: Finished Load Kernel Module efi_pstore.
+[  OK  ] Finished Load Kernel Module efi_pstore.
+[  212.709205] systemd[1]: modprobe@efi_pstore.service: Consumed 2.838s CPU time, 1.1M memory peak.
+[  213.405959] systemd[1]: modprobe@fuse.service: Deactivated successfully.
+[  213.749310] systemd[1]: Finished Load Kernel Module fuse.
+[  213.868165] systemd[1]: modprobe@fuse.service: Consumed 4.266s CPU time, 1.1M memory peak.
+[  OK  ] Finished Load Kernel Module fuse.
+[  214.079316] systemd[1]: Finished Generate Network Units from Kernel Command Line.
+[  OK  ] Finished Generate Network Units from Kernel Command Line.
+[  OK  ] Finished Apply Kernel Variables.
+[  214.991166] systemd[1]: Finished Apply Kernel Variables.
+[  216.718985] systemd[1]: Finished Load udev Rules from Credentials.
+[  OK  ] Finished Load udev Rules from Credentials.
+[  217.870544] systemd[1]: Reached target Preparation for Network.
+[  OK  ] Reached target Preparation for Network.
+[  218.127911] systemd[1]: FUSE Control File System skipped, unmet condition check ConditionPathExists=/sys/fs/fuse/connections
+[  219.339574] systemd[1]: Starting Network Name Resolution...
+         Starting Network Name Resolution...
+[  221.116176] systemd[1]: Starting Create Static Device Nodes in /dev gracefully...
+         Starting Create Static Device Nodes in /dev gracefully...
+
+[*     ] (1 of 7) A start job is running for… Resolution (1min 46s / 11min 42s)
+M[**    ] (1 of 7) A start job is running for… Resolution (1min 52s / 11min 42s)
+M[***   ] (1 of 7) A start job is running for… Resolution (1min 52s / 11min 42s)
+M[ ***  ] (2 of 7) A start job is running for…udev Devices (1min 53s / no limit)
+M[  *** ] (2 of 7) A start job is running for…udev Devices (1min 53s / no limit)
+M[   ***] (2 of 7) A start job is running for…udev Devices (1min 54s / no limit)
+M[    **] (3 of 7) A start job is running for…ev/mmcblk0p4 (1min 54s / 20min 2s)
+M[     *] (3 of 7) A start job is running for…ev/mmcblk0p4 (1min 55s / 20min 2s)
+M[    **] (3 of 7) A start job is running for…ev/mmcblk0p4 (1min 55s / 20min 2s)
+M[   ***] (4 of 7) A start job is running for…v gracefully (1min 56s / no limit)
+M[  *** ] (4 of 7) A start job is running for…v gracefully (1min 57s / no limit)
+M[ ***  ] (4 of 7) A start job is running for…v gracefully (1min 57s / no limit)
+M[***   ] (5 of 7) A start job is running for… Root Device (1min 58s / no limit)
+M[**    ] (5 of 7) A start job is running for…k on Root Device (2min / no limit)
+M[*     ] (5 of 7) A start job is running for…k on Root Device (2min / no limit)
+M[**    ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 1s / 20min 2s)
+M[***   ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 2s / 20min 2s)
+M[ ***  ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 2s / 20min 2s)
+M[  *** ] (7 of 7) A start job is running for…urnal Service (2min 3s / 10min 1s)
+M[   ***] (7 of 7) A start job is running for…urnal Service (2min 4s / 10min 1s)
+M[    **] (7 of 7) A start job is running for…urnal Service (2min 4s / 10min 1s)
+M[     *] (1 of 7) A start job is running for…e Resolution (2min 5s / 11min 42s)
+M[    **] (1 of 7) A start job is running for…e Resolution (2min 5s / 11min 42s)
+M[   ***] (1 of 7) A start job is running for…e Resolution (2min 9s / 11min 42s)
+
+M[  *** ] (2 of 7) A start job is running for…udev Devices (2min 11s / no limit)
+M[ ***  ] (2 of 7) A start job is running for…udev Devices (2min 12s / no limit)
+M[***   ] (2 of 7) A start job is running for…udev Devices (2min 14s / no limit)
+M[**    ] (3 of 7) A start job is running for…ev/mmcblk0p4 (2min 15s / 20min 2s)
+M[*     ] (3 of 7) A start job is running for…ev/mmcblk0p4 (2min 16s / 20min 2s)
+M[**    ] (3 of 7) A start job is running for…ev/mmcblk0p4 (2min 17s / 20min 2s)
+M[***   ] (4 of 7) A start job is running for…v gracefully (2min 18s / no limit)
+M[ ***  ] (4 of 7) A start job is running for…v gracefully (2min 19s / no limit)
+M[  *** ] (4 of 7) A start job is running for…v gracefully (2min 20s / no limit)
+M[   ***] (5 of 7) A start job is running for… Root Device (2min 21s / no limit)
+M[    **] (5 of 7) A start job is running for… Root Device (2min 22s / no limit)
+M[     *] (5 of 7) A start job is running for… Root Device (2min 22s / no limit)
+M[    **] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 22s / 20min 2s)
+M[   ***] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 23s / 20min 2s)
+M[  *** ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 24s / 20min 2s)
+M[ ***  ] (7 of 7) A start job is running for…rnal Service (2min 27s / 10min 1s)
+M[***   ] (7 of 7) A start job is running for…rnal Service (2min 28s / 10min 1s)
+M[**    ] (7 of 7) A start job is running for…rnal Service (2min 29s / 10min 1s)
+M[  OK  ] Finished File System Check on Root Device.
+[  266.610735] systemd[1]: Finished File System Check on Root Device.
+[*     ] (3 of 6) A start job is running for…ev/mmcblk0p4 (2min 34s / 20min 2s)
+M[**    ] (3 of 6) A start job is running for…ev/mmcblk0p4 (2min 35s / 20min 2s)
+M[***   ] (3 of 6) A start job is running for…ev/mmcblk0p4 (2min 35s / 20min 2s)
+[  273.017493] systemd[1]: Starting Remount Root and Kernel File Systems...
+M         Starting Remount Root and Kernel File Systems...
+[ ***  ] (2 of 7) A start job is running for…File Systems (2min 38s / no limit)
+M[  *** ] (2 of 7) A start job is running for…File Systems (2min 38s / no limit)
+M[   ***] (2 of 7) A start job is running for…File Systems (2min 39s / no limit)
+M[    **] (3 of 7) A start job is running for…udev Devices (2min 39s / no limit)
+M[     *] (3 of 7) A start job is running for…udev Devices (2min 40s / no limit)
+M[    **] (3 of 7) A start job is running for…udev Devices (2min 40s / no limit)
+M[   ***] (4 of 7) A start job is running for…ev/mmcblk0p4 (2min 41s / 20min 2s)
+M[  *** ] (4 of 7) A start job is running for…ev/mmcblk0p4 (2min 42s / 20min 2s)
+M[ ***  ] (4 of 7) A start job is running for…ev/mmcblk0p4 (2min 42s / 20min 2s)
+M[***   ] (5 of 7) A start job is running for…v gracefully (2min 43s / no limit)
+M[**    ] (5 of 7) A start job is running for…v gracefully (2min 44s / no limit)
+M[*     ] (5 of 7) A start job is running for…v gracefully (2min 45s / no limit)
+M[**    ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 45s / 20min 2s)
+M[***   ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 46s / 20min 2s)
+M[ ***  ] (6 of 7) A start job is running for /dev/ttyAMA0 (2min 46s / 20min 2s)
+M[  *** ] (7 of 7) A start job is running for…rnal Service (2min 47s / 10min 1s)
+M[   ***] (7 of 7) A start job is running for…rnal Service (2min 49s / 10min 1s)
+M[    **] (7 of 7) A start job is running for…rnal Service (2min 50s / 10min 1s)
+M[     *] (1 of 7) A start job is running for… Resolution (2min 50s / 11min 42s)
+M[    **] (1 of 7) A start job is running for… Resolution (2min 51s / 11min 42s)
+M[   ***] (1 of 7) A start job is running for… Resolution (2min 52s / 11min 42s)
+M[  *** ] (2 of 7) A start job is running for…File Systems (2min 52s / no limit)
+M[ ***  ] (2 of 7) A start job is running for…File Systems (2min 52s / no limit)
+M[***   ] (2 of 7) A start job is running for…File Systems (2min 53s / no limit)
+M[**    ] (3 of 7) A start job is running for…udev Devices (2min 53s / no limit)
+M[*     ] (3 of 7) A start job is running for…udev Devices (2min 57s / no limit)
+M[**    ] (3 of 7) A start job is running for…udev Devices (2min 58s / no limit)
+M[***   ] (4 of 7) A start job is running for…ev/mmcblk0p4 (2min 58s / 20min 2s)
+M[ ***  ] (4 of 7) A start job is running for…ev/mmcblk0p4 (2min 59s / 20min 2s)
+M[  *** ] (4 of 7) A start job is running for /dev/mmcblk0p4 (3min / 20min 2s)
+M[   ***] (5 of 7) A start job is running for… /dev gracefully (3min / no limit)
+M[    **] (5 of 7) A start job is running for… /dev gracefully (3min / no limit)
+M[     *] (5 of 7) A start job is running for…ev gracefully (3min 1s / no limit)
+M[    **] (6 of 7) A start job is running for /dev/ttyAMA0 (3min 1s / 20min 2s)
+M[   ***] (6 of 7) A start job is running for /dev/ttyAMA0 (3min 3s / 20min 2s)
+M[  *** ] (6 of 7) A start job is running for /dev/ttyAMA0 (3min 4s / 20min 2s)
+M[ ***  ] (7 of 7) A start job is running for…urnal Service (3min 4s / 10min 1s)
+M[***   ] (7 of 7) A start job is running for…urnal Service (3min 5s / 10min 1s)
+M[**    ] (7 of 7) A start job is running for…urnal Service (3min 6s / 10min 1s)
+M[*     ] (1 of 7) A start job is running for…e Resolution (3min 6s / 11min 42s)
+M[**    ] (1 of 7) A start job is running for…e Resolution (3min 6s / 11min 42s)
+M[***   ] (1 of 7) A start job is running for…e Resolution (3min 7s / 11min 42s)
+M[ ***  ] (2 of 7) A start job is running for… File Systems (3min 8s / no limit)
+M[  *** ] (2 of 7) A start job is running for… File Systems (3min 8s / no limit)
+M[   ***] (2 of 7) A start job is running for… File Systems (3min 8s / no limit)
+M[    **] (3 of 7) A start job is running for… udev Devices (3min 9s / no limit)
+M[     *] (3 of 7) A start job is running for… udev Devices (3min 9s / no limit)
+M[    **] (3 of 7) A start job is running for…udev Devices (3min 10s / no limit)
+M[   ***] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 10s / 20min 2s)
+M[  *** ] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 11s / 20min 2s)
+M[ ***  ] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 12s / 20min 2s)
+M[***   ] (5 of 7) A start job is running for…v gracefully (3min 12s / no limit)
+M[**    ] (5 of 7) A start job is running for…v gracefully (3min 13s / no limit)
+M[*     ] (5 of 7) A start job is running for…v gracefully (3min 13s / no limit)
+M[**    ] (6 of 7) A start job is running for /dev/ttyAMA0 (3min 14s / 20min 2s)
+[  309.975184] EXT4-fs (mmcblk0p2): re-mounted 0e7d9ec7-71eb-476f-ac25-e9699d7cb16c.
+[  310.696495] systemd[1]: Started Journal Service.
+M[  OK  ] Started Journal Service.
+[  OK  ] Finished Remount Root and Kernel File Systems.
+[***   ] (4 of 5) A start job is running for…v gracefully (3min 30s / no limit)
+M[ ***  ] (4 of 5) A start job is running for…v gracefully (3min 31s / no limit)
+M         Starting Flush Journal to Persistent Storage...
+         Starting Network Time Synchronization...
+[  *** ] (7 of 7) A start job is running for…hronization (3min 34s / 13min 31s)
+M[   ***] (7 of 7) A start job is running for…hronization (3min 35s / 13min 31s)
+M[    **] (7 of 7) A start job is running for…hronization (3min 35s / 13min 31s)
+M[     *] (1 of 7) A start job is running for… Resolution (3min 36s / 11min 42s)
+M[    **] (1 of 7) A start job is running for… Resolution (3min 36s / 11min 42s)
+M[   ***] (1 of 7) A start job is running for… Resolution (3min 36s / 11min 42s)
+M[  *** ] (2 of 7) A start job is running for…stent Storage (3min 37s / 5min 1s)
+M[ ***  ] (2 of 7) A start job is running for…stent Storage (3min 38s / 5min 1s)
+M[***   ] (2 of 7) A start job is running for…stent Storage (3min 38s / 5min 1s)
+M[**    ] (3 of 7) A start job is running for…udev Devices (3min 40s / no limit)
+M[*     ] (3 of 7) A start job is running for…udev Devices (3min 41s / no limit)
+M[**    ] (3 of 7) A start job is running for…udev Devices (3min 41s / no limit)
+M[***   ] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 42s / 20min 2s)
+M[ ***  ] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 43s / 20min 2s)
+M[  *** ] (4 of 7) A start job is running for…ev/mmcblk0p4 (3min 43s / 20min 2s)
+M[   ***] (5 of 7) A start job is running for…v gracefully (3min 44s / no limit)
+M[    **] (5 of 7) A start job is running for…v gracefully (3min 44s / no limit)
+M[     *] (5 of 7) A start job is running for…v gracefully (3min 45s / no limit)
+M[    **] (6 of 7) A start job is running for /dev/ttyAMA0 (3min 46s / 20min 2s)
+M[  OK  ] Finished Create Static Device Nodes in /dev gracefully.
+[  344.614229] systemd-journald[73]: Received client request to flush runtime journal.
+[  OK  ] Finished Flush Journal to Persistent Storage.
+         Starting Create Static Device Nodes in /dev...
+[   ***] (5 of 6) A start job is running for /dev/ttyAMA0 (3min 52s / 20min 2s)
+M[  *** ] (5 of 6) A start job is running for /dev/ttyAMA0 (3min 52s / 20min 2s)
+M[ ***  ] (6 of 6) A start job is running for…hronization (3min 53s / 13min 31s)
+M[***   ] (6 of 6) A start job is running for…hronization (3min 53s / 13min 31s)
+M[**    ] (6 of 6) A start job is running for…hronization (3min 54s / 13min 31s)
+M[*     ] (1 of 6) A start job is running for… Resolution (3min 54s / 11min 42s)
+M[**    ] (1 of 6) A start job is running for… Resolution (3min 55s / 11min 42s)
+M[***   ] (1 of 6) A start job is running for… Resolution (3min 55s / 11min 42s)
+M[ ***  ] (2 of 6) A start job is running for…odes in /dev (3min 56s / no limit)
+M[  *** ] (2 of 6) A start job is running for…odes in /dev (3min 56s / no limit)
+M[   ***] (2 of 6) A start job is running for…odes in /dev (3min 57s / no limit)
+M[    **] (3 of 6) A start job is running for…udev Devices (3min 57s / no limit)
+M[     *] (3 of 6) A start job is running for…udev Devices (3min 58s / no limit)
+M[    **] (3 of 6) A start job is running for…udev Devices (3min 58s / no limit)
+M[   ***] (4 of 6) A start job is running for…ev/mmcblk0p4 (3min 59s / 20min 2s)
+M[  *** ] (4 of 6) A start job is running for /dev/mmcblk0p4 (4min / 20min 2s)
+M[ ***  ] (4 of 6) A start job is running for /dev/mmcblk0p4 (4min / 20min 2s)
+M[***   ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 1s / 20min 2s)
+M[**    ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 1s / 20min 2s)
+M[*     ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 2s / 20min 2s)
+M[**    ] (6 of 6) A start job is running for…chronization (4min 2s / 13min 31s)
+M[***   ] (6 of 6) A start job is running for…chronization (4min 3s / 13min 31s)
+M[ ***  ] (6 of 6) A start job is running for…chronization (4min 3s / 13min 31s)
+M[  *** ] (1 of 6) A start job is running for…e Resolution (4min 4s / 11min 42s)
+M[   ***] (1 of 6) A start job is running for…e Resolution (4min 5s / 11min 42s)
+M[    **] (1 of 6) A start job is running for…e Resolution (4min 5s / 11min 42s)
+M[     *] (2 of 6) A start job is running for…Nodes in /dev (4min 5s / no limit)
+M[    **] (2 of 6) A start job is running for…Nodes in /dev (4min 6s / no limit)
+M[   ***] (2 of 6) A start job is running for…Nodes in /dev (4min 6s / no limit)
+M[  *** ] (3 of 6) A start job is running for… udev Devices (4min 7s / no limit)
+M[ ***  ] (3 of 6) A start job is running for… udev Devices (4min 7s / no limit)
+M[***   ] (3 of 6) A start job is running for… udev Devices (4min 8s / no limit)
+M[**    ] (4 of 6) A start job is running for…dev/mmcblk0p4 (4min 8s / 20min 2s)
+M[*     ] (4 of 6) A start job is running for…dev/mmcblk0p4 (4min 9s / 20min 2s)
+M[**    ] (4 of 6) A start job is running for…dev/mmcblk0p4 (4min 9s / 20min 2s)
+M[***   ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 10s / 20min 2s)
+M[ ***  ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 10s / 20min 2s)
+M[  *** ] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 11s / 20min 2s)
+M[   ***] (6 of 6) A start job is running for…hronization (4min 11s / 13min 31s)
+M[    **] (6 of 6) A start job is running for…hronization (4min 12s / 13min 31s)
+M[     *] (6 of 6) A start job is running for…hronization (4min 12s / 13min 31s)
+M[    **] (1 of 6) A start job is running for… Resolution (4min 13s / 11min 42s)
+M[   ***] (1 of 6) A start job is running for… Resolution (4min 13s / 11min 42s)
+M[  *** ] (1 of 6) A start job is running for… Resolution (4min 14s / 11min 42s)
+M[ ***  ] (2 of 6) A start job is running for…odes in /dev (4min 14s / no limit)
+M[***   ] (2 of 6) A start job is running for…odes in /dev (4min 15s / no limit)
+M[**    ] (2 of 6) A start job is running for…odes in /dev (4min 16s / no limit)
+M[*     ] (3 of 6) A start job is running for…udev Devices (4min 17s / no limit)
+M[**    ] (3 of 6) A start job is running for…udev Devices (4min 17s / no limit)
+M[***   ] (3 of 6) A start job is running for…udev Devices (4min 17s / no limit)
+M[ ***  ] (4 of 6) A start job is running for…ev/mmcblk0p4 (4min 18s / 20min 2s)
+M[  *** ] (4 of 6) A start job is running for…ev/mmcblk0p4 (4min 19s / 20min 2s)
+M[   ***] (4 of 6) A start job is running for…ev/mmcblk0p4 (4min 19s / 20min 2s)
+M[    **] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 20s / 20min 2s)
+M[     *] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 20s / 20min 2s)
+M[    **] (5 of 6) A start job is running for /dev/ttyAMA0 (4min 21s / 20min 2s)
+M[   ***] (6 of 6) A start job is running for…hronization (4min 21s / 13min 31s)
+M[  *** ] (6 of 6) A start job is running for…hronization (4min 22s / 13min 31s)
+M[ ***  ] (6 of 6) A start job is running for…hronization (4min 22s / 13min 31s)
+M[***   ] (1 of 6) A start job is running for… Resolution (4min 23s / 11min 42s)
+M[**    ] (1 of 6) A start job is running for… Resolution (4min 23s / 11min 42s)
+M[*     ] (1 of 6) A start job is running for… Resolution (4min 24s / 11min 42s)
+M[**    ] (2 of 6) A start job is running for…odes in /dev (4min 24s / no limit)
+M[***   ] (2 of 6) A start job is running for…odes in /dev (4min 25s / no limit)
+M[ ***  ] (2 of 6) A start job is running for…odes in /dev (4min 25s / no limit)
+M[  *** ] (3 of 6) A start job is running for…udev Devices (4min 26s / no limit)
+M[   ***] (3 of 6) A start job is running for…udev Devices (4min 26s / no limit)
+M[  OK  ] Finished Create Static Device Nodes in /dev.
+[  OK  ] Started Network Name Resolution.
+[  OK  ] Reached target Preparation for Local File Systems.
+[  OK  ] Reached target Host and Network Name Lookups.
+         Starting Rule-based Manager for Device Events and Files...
+[    **] (3 of 5) A start job is running for…ev/mmcblk0p4 (4min 33s / 20min 2s)
+M[     *] (4 of 5) A start job is running for /dev/ttyAMA0 (4min 33s / 20min 2s)
+M[    **] (4 of 5) A start job is running for /dev/ttyAMA0 (4min 34s / 20min 2s)
+M[   ***] (4 of 5) A start job is running for /dev/ttyAMA0 (4min 34s / 20min 2s)
+M[  *** ] (5 of 5) A start job is running for…hronization (4min 35s / 13min 31s)
+M[ ***  ] (5 of 5) A start job is running for…hronization (4min 35s / 13min 31s)
+M[***   ] (5 of 5) A start job is running for…hronization (4min 36s / 13min 31s)
+M[**    ] (1 of 5) A start job is running for…s and Files (4min 36s / 14min 29s)
+M[*     ] (1 of 5) A start job is running for…s and Files (4min 37s / 14min 29s)
+M[**    ] (1 of 5) A start job is running for…s and Files (4min 37s / 14min 29s)
+M[***   ] (2 of 5) A start job is running for…udev Devices (4min 38s / no limit)
+M[ ***  ] (2 of 5) A start job is running for…udev Devices (4min 38s / no limit)
+M[  OK  ] Started Network Time Synchronization.
+[  OK  ] Reached target System Time Set.
+[  *** ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 41s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 41s / 20min 2s)
+M[    **] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 42s / 20min 2s)
+M[     *] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 42s / 20min 2s)
+M[    **] (1 of 4) A start job is running for…s and Files (4min 43s / 14min 29s)
+M[   ***] (1 of 4) A start job is running for…s and Files (4min 44s / 14min 29s)
+M[  *** ] (1 of 4) A start job is running for…s and Files (4min 44s / 14min 29s)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (4min 44s / no limit)
+M[***   ] (2 of 4) A start job is running for…udev Devices (4min 45s / no limit)
+M[**    ] (2 of 4) A start job is running for…udev Devices (4min 46s / no limit)
+M[*     ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 46s / 20min 2s)
+M[**    ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 46s / 20min 2s)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 47s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 47s / 20min 2s)
+M[  *** ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 48s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 48s / 20min 2s)
+M[    **] (1 of 4) A start job is running for…s and Files (4min 49s / 14min 29s)
+M[     *] (1 of 4) A start job is running for…s and Files (4min 49s / 14min 29s)
+M[    **] (1 of 4) A start job is running for…s and Files (4min 50s / 14min 29s)
+M[   ***] (2 of 4) A start job is running for…udev Devices (4min 50s / no limit)
+M[  *** ] (2 of 4) A start job is running for…udev Devices (4min 51s / no limit)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (4min 51s / no limit)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 52s / 20min 2s)
+M[**    ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 52s / 20min 2s)
+M[*     ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 53s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 53s / 20min 2s)
+M[***   ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 54s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 54s / 20min 2s)
+M[  *** ] (1 of 4) A start job is running for…s and Files (4min 54s / 14min 29s)
+M[   ***] (1 of 4) A start job is running for…s and Files (4min 55s / 14min 29s)
+M[    **] (1 of 4) A start job is running for…s and Files (4min 55s / 14min 29s)
+M[     *] (2 of 4) A start job is running for…udev Devices (4min 55s / no limit)
+M[    **] (2 of 4) A start job is running for…udev Devices (4min 56s / no limit)
+M[   ***] (2 of 4) A start job is running for…udev Devices (4min 56s / no limit)
+M[  *** ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 57s / 20min 2s)
+M[ ***  ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 57s / 20min 2s)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (4min 57s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 58s / 20min 2s)
+M[*     ] (4 of 4) A start job is running for /dev/ttyAMA0 (4min 59s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min / 20min 2s)
+M[***   ] (1 of 4) A start job is running for…vents and Files (5min / 14min 29s)
+M[  OK  ] Started Rule-based Manager for Device Events and Files.
+         Starting Network Configuration...
+[ ***  ] (1 of 4) A start job is running for…Configuration (5min 3s / 15min 1s)
+M[  *** ] (1 of 4) A start job is running for…Configuration (5min 4s / 15min 1s)
+M[   ***] (2 of 4) A start job is running for… udev Devices (5min 4s / no limit)
+M[    **] (2 of 4) A start job is running for… udev Devices (5min 5s / no limit)
+M[     *] (2 of 4) A start job is running for… udev Devices (5min 5s / no limit)
+M[    **] (3 of 4) A start job is running for…dev/mmcblk0p4 (5min 6s / 20min 2s)
+M[   ***] (3 of 4) A start job is running for…dev/mmcblk0p4 (5min 6s / 20min 2s)
+M[  *** ] (3 of 4) A start job is running for…dev/mmcblk0p4 (5min 7s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 7s / 20min 2s)
+M[***   ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 8s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 8s / 20min 2s)
+M[*     ] (1 of 4) A start job is running for…Configuration (5min 9s / 15min 1s)
+M[**    ] (1 of 4) A start job is running for…Configuration (5min 9s / 15min 1s)
+M[***   ] (1 of 4) A start job is running for…onfiguration (5min 10s / 15min 1s)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (5min 10s / no limit)
+M[  *** ] (2 of 4) A start job is running for…udev Devices (5min 11s / no limit)
+M[   ***] (2 of 4) A start job is running for…udev Devices (5min 11s / no limit)
+M[    **] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 12s / 20min 2s)
+M[     *] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 12s / 20min 2s)
+M[    **] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 13s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 13s / 20min 2s)
+M[  *** ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 14s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 14s / 20min 2s)
+M[***   ] (1 of 4) A start job is running for…onfiguration (5min 15s / 15min 1s)
+M[**    ] (1 of 4) A start job is running for…onfiguration (5min 16s / 15min 1s)
+M[*     ] (1 of 4) A start job is running for…onfiguration (5min 16s / 15min 1s)
+M[**    ] (2 of 4) A start job is running for…udev Devices (5min 17s / no limit)
+M[***   ] (2 of 4) A start job is running for…udev Devices (5min 17s / no limit)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (5min 18s / no limit)
+M[  *** ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 18s / 20min 2s)
+M[   ***] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 19s / 20min 2s)
+M[    **] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 20s / 20min 2s)
+M[     *] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 20s / 20min 2s)
+M[    **] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 20s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 21s / 20min 2s)
+M[  *** ] (1 of 4) A start job is running for…onfiguration (5min 21s / 15min 1s)
+M[ ***  ] (1 of 4) A start job is running for…onfiguration (5min 23s / 15min 1s)
+M[***   ] (1 of 4) A start job is running for…onfiguration (5min 24s / 15min 1s)
+M[**    ] (2 of 4) A start job is running for…udev Devices (5min 24s / no limit)
+M[*     ] (2 of 4) A start job is running for…udev Devices (5min 25s / no limit)
+M[**    ] (2 of 4) A start job is running for…udev Devices (5min 26s / no limit)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 27s / 20min 2s)
+M[ ***  ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 28s / 20min 2s)
+[  443.940536] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+M[  *** ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 28s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 30s / 20min 2s)
+M[    **] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 31s / 20min 2s)
+M[     *] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 32s / 20min 2s)
+M[    **] (1 of 4) A start job is running for…onfiguration (5min 33s / 15min 1s)
+M[   ***] (1 of 4) A start job is running for…onfiguration (5min 34s / 15min 1s)
+M[  *** ] (1 of 4) A start job is running for…onfiguration (5min 35s / 15min 1s)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (5min 35s / no limit)
+M[***   ] (2 of 4) A start job is running for…udev Devices (5min 35s / no limit)
+M[**    ] (2 of 4) A start job is running for…udev Devices (5min 36s / no limit)
+M[*     ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 36s / 20min 2s)
+M[**    ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 37s / 20min 2s)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 38s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 38s / 20min 2s)
+M[  *** ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 39s / 20min 2s)
+M[   ***] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 39s / 20min 2s)
+M[    **] (1 of 4) A start job is running for…onfiguration (5min 39s / 15min 1s)
+M[     *] (1 of 4) A start job is running for…onfiguration (5min 40s / 15min 1s)
+M[    **] (1 of 4) A start job is running for…onfiguration (5min 40s / 15min 1s)
+M[   ***] (2 of 4) A start job is running for…udev Devices (5min 41s / no limit)
+M[  *** ] (2 of 4) A start job is running for…udev Devices (5min 41s / no limit)
+M[ ***  ] (2 of 4) A start job is running for…udev Devices (5min 42s / no limit)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 42s / 20min 2s)
+M[**    ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 43s / 20min 2s)
+[  458.911354] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[  458.950774] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+[  459.000868] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[  459.023055] cfg80211: failed to load regulatory.db
+M[*     ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 44s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 45s / 20min 2s)
+M[***   ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 46s / 20min 2s)
+M[ ***  ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 46s / 20min 2s)
+M[  *** ] (1 of 4) A start job is running for…onfiguration (5min 47s / 15min 1s)
+M[   ***] (1 of 4) A start job is running for…onfiguration (5min 48s / 15min 1s)
+M[    **] (1 of 4) A start job is running for…onfiguration (5min 48s / 15min 1s)
+M[     *] (2 of 4) A start job is running for…udev Devices (5min 48s / no limit)
+M[    **] (2 of 4) A start job is running for…udev Devices (5min 50s / no limit)
+M[   ***] (2 of 4) A start job is running for…udev Devices (5min 50s / no limit)
+M[  *** ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 51s / 20min 2s)
+M[ ***  ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 51s / 20min 2s)
+M[***   ] (3 of 4) A start job is running for…ev/mmcblk0p4 (5min 52s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 52s / 20min 2s)
+M[*     ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 53s / 20min 2s)
+M[**    ] (4 of 4) A start job is running for /dev/ttyAMA0 (5min 53s / 20min 2s)
+M[***   ] (1 of 4) A start job is running for…onfiguration (5min 54s / 15min 1s)
+M[ ***  ] (1 of 4) A start job is running for…onfiguration (5min 54s / 15min 1s)
+M[  *** ] (1 of 4) A start job is running for…onfiguration (5min 54s / 15min 1s)
+M[   ***] (2 of 4) A start job is running for…udev Devices (5min 55s / no limit)
+M[    **] (2 of 4) A start job is running for…udev Devices (5min 55s / no limit)
+M[     *] (2 of 4) A start job is running for…udev Devices (5min 56s / no limit)
+M[  OK  ] Started Network Configuration.
+[  OK  ] Reached target Network.
+         Starting Enable Persistent Storage in systemd-networkd...
+         Starting Wait for Network to be Configured...
+[    **] (1 of 5) A start job is running for…e Configured (5min 59s / no limit)
+M[   ***] (1 of 5) A start job is running for…e Configured (5min 59s / no limit)
+M[  *** ] (1 of 5) A start job is running for…to be Configured (6min / no limit)
+M[ ***  ] (2 of 5) A start job is running for…All udev Devices (6min / no limit)
+M[***   ] (2 of 5) A start job is running for… udev Devices (6min 1s / no limit)
+M[**    ] (2 of 5) A start job is running for… udev Devices (6min 1s / no limit)
+M[*     ] (3 of 5) A start job is running for…dev/mmcblk0p4 (6min 2s / 20min 2s)
+M[**    ] (3 of 5) A start job is running for…dev/mmcblk0p4 (6min 2s / 20min 2s)
+M[***   ] (3 of 5) A start job is running for…dev/mmcblk0p4 (6min 3s / 20min 2s)
+M[ ***  ] (4 of 5) A start job is running for…temd-networkd (6min 3s / no limit)
+M[  *** ] (4 of 5) A start job is running for…temd-networkd (6min 3s / no limit)
+M[   ***] (4 of 5) A start job is running for…temd-networkd (6min 4s / no limit)
+M[    **] (5 of 5) A start job is running for /dev/ttyAMA0 (6min 4s / 20min 2s)
+M[     *] (5 of 5) A start job is running for /dev/ttyAMA0 (6min 5s / 20min 2s)
+M[    **] (5 of 5) A start job is running for /dev/ttyAMA0 (6min 5s / 20min 2s)
+M[   ***] (1 of 5) A start job is running for…be Configured (6min 6s / no limit)
+M[  *** ] (1 of 5) A start job is running for…be Configured (6min 6s / no limit)
+M[  OK  ] Finished Enable Persistent Storage in systemd-networkd.
+[  OK  ] Finished Coldplug All udev Devices.
+[ ***  ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 11s / 20min 2s)
+M[***   ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 12s / 20min 2s)
+M[**    ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 12s / 20min 2s)
+M[*     ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 13s / 20min 2s)
+M[**    ] (1 of 3) A start job is running for…e Configured (6min 13s / no limit)
+M[***   ] (1 of 3) A start job is running for…e Configured (6min 14s / no limit)
+M[ ***  ] (1 of 3) A start job is running for…e Configured (6min 14s / no limit)
+M[  *** ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 15s / 20min 2s)
+M[   ***] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 15s / 20min 2s)
+M[    **] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 16s / 20min 2s)
+M[     *] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 16s / 20min 2s)
+M[    **] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 17s / 20min 2s)
+M[   ***] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 17s / 20min 2s)
+M[  *** ] (1 of 3) A start job is running for…e Configured (6min 18s / no limit)
+M[ ***  ] (1 of 3) A start job is running for…e Configured (6min 18s / no limit)
+M[***   ] (1 of 3) A start job is running for…e Configured (6min 19s / no limit)
+M[**    ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 19s / 20min 2s)
+M[*     ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 20s / 20min 2s)
+M[**    ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 20s / 20min 2s)
+M[***   ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 21s / 20min 2s)
+M[ ***  ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 21s / 20min 2s)
+M[  *** ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 22s / 20min 2s)
+M[   ***] (1 of 3) A start job is running for…e Configured (6min 22s / no limit)
+M[    **] (1 of 3) A start job is running for…e Configured (6min 24s / no limit)
+M[     *] (1 of 3) A start job is running for…e Configured (6min 25s / no limit)
+M[    **] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 25s / 20min 2s)
+M[   ***] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 26s / 20min 2s)
+M[  *** ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 29s / 20min 2s)
+M[ ***  ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 29s / 20min 2s)
+M[***   ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 31s / 20min 2s)
+M[**    ] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 32s / 20min 2s)
+M[*     ] (1 of 3) A start job is running for…e Configured (6min 32s / no limit)
+M[**    ] (1 of 3) A start job is running for…e Configured (6min 33s / no limit)
+M[***   ] (1 of 3) A start job is running for…e Configured (6min 33s / no limit)
+M[ ***  ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 34s / 20min 2s)
+M[  *** ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 34s / 20min 2s)
+M[   ***] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 37s / 20min 2s)
+M[    **] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 38s / 20min 2s)
+M[     *] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 39s / 20min 2s)
+M[    **] (3 of 3) A start job is running for /dev/ttyAMA0 (6min 39s / 20min 2s)
+M[   ***] (1 of 3) A start job is running for…e Configured (6min 40s / no limit)
+M[  *** ] (1 of 3) A start job is running for…e Configured (6min 40s / no limit)
+M[ ***  ] (1 of 3) A start job is running for…e Configured (6min 40s / no limit)
+M[***   ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 41s / 20min 2s)
+M[**    ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 41s / 20min 2s)
+M[*     ] (2 of 3) A start job is running for…ev/mmcblk0p4 (6min 42s / 20min 2s)
+M[  OK  ] Found device /dev/ttyAMA0.
+[  520.834488] virtio_net virtio0 enp0s2: renamed from eth0
+[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 48s / 20min 2s)
+M[***   ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 48s / 20min 2s)
+M[ ***  ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 48s / 20min 2s)
+M[  *** ] (1 of 2) A start job is running for…e Configured (6min 49s / no limit)
+M[   ***] (1 of 2) A start job is running for…e Configured (6min 49s / no limit)
+M[    **] (1 of 2) A start job is running for…e Configured (6min 50s / no limit)
+M[     *] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 51s / 20min 2s)
+M[    **] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 52s / 20min 2s)
+M[   ***] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 53s / 20min 2s)
+M[  *** ] (1 of 2) A start job is running for…e Configured (6min 53s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…e Configured (6min 54s / no limit)
+M[***   ] (1 of 2) A start job is running for…e Configured (6min 54s / no limit)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 55s / 20min 2s)
+M[*     ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 55s / 20min 2s)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 56s / 20min 2s)
+M[***   ] (1 of 2) A start job is running for…e Configured (6min 56s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…e Configured (6min 57s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (6min 57s / no limit)
+M[   ***] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 57s / 20min 2s)
+M[    **] (2 of 2) A start job is running for…ev/mmcblk0p4 (6min 58s / 20min 2s)
+M[     *] (2 of 2) A start job is running for…dev/mmcblk0p4 (7min 3s / 20min 2s)
+M[  OK  ] Found device /dev/mmcblk0p4.
+[    **] A start job is running for Wait for…e Configured (7min 31s / no limit)
+M         Starting File System Check on /dev/mmcblk0p4...
+[   ***] (1 of 2) A start job is running for…e Configured (7min 32s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (7min 32s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 32s / no limit)
+M[***   ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 33s / no limit)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 34s / no limit)
+M[*     ] (1 of 2) A start job is running for…e Configured (7min 34s / no limit)
+M[**    ] (1 of 2) A start job is running for…e Configured (7min 35s / no limit)
+M[***   ] (1 of 2) A start job is running for…e Configured (7min 35s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 36s / no limit)
+M[  *** ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 36s / no limit)
+M[   ***] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 37s / no limit)
+M[    **] (1 of 2) A start job is running for…e Configured (7min 37s / no limit)
+M[     *] (1 of 2) A start job is running for…e Configured (7min 38s / no limit)
+M[    **] (1 of 2) A start job is running for…e Configured (7min 38s / no limit)
+M[   ***] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 39s / no limit)
+M[  *** ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 39s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 40s / no limit)
+M[***   ] (1 of 2) A start job is running for…e Configured (7min 40s / no limit)
+M[**    ] (1 of 2) A start job is running for…e Configured (7min 41s / no limit)
+M[*     ] (1 of 2) A start job is running for…e Configured (7min 41s / no limit)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 42s / no limit)
+M[***   ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 43s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 44s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (7min 44s / no limit)
+M[   ***] (1 of 2) A start job is running for…e Configured (7min 45s / no limit)
+M[    **] (1 of 2) A start job is running for…e Configured (7min 45s / no limit)
+M[     *] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 46s / no limit)
+M[    **] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 46s / no limit)
+M[   ***] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 47s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (7min 47s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…e Configured (7min 48s / no limit)
+M[***   ] (1 of 2) A start job is running for…e Configured (7min 48s / no limit)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 49s / no limit)
+M[*     ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 49s / no limit)
+M[**    ] (2 of 2) A start job is running for…ev/mmcblk0p4 (7min 50s / no limit)
+M[  OK  ] Finished File System Check on /dev/mmcblk0p4.
+         Mounting /data...
+[***   ] (1 of 2) A start job is running for…e Configured (7min 53s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…e Configured (7min 53s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (7min 54s / no limit)
+M[   ***] (2 of 2) A start job is running for /data (7min 54s / 17min 51s)
+M[    **] (2 of 2) A start job is running for /data (7min 55s / 17min 51s)
+M[     *] (2 of 2) A start job is running for /data (7min 55s / 17min 51s)
+M[    **] (1 of 2) A start job is running for…e Configured (7min 56s / no limit)
+M[   ***] (1 of 2) A start job is running for…e Configured (7min 56s / no limit)
+M[  *** ] (1 of 2) A start job is running for…e Configured (7min 57s / no limit)
+M[ ***  ] (2 of 2) A start job is running for /data (7min 57s / 17min 51s)
+M[***   ] (2 of 2) A start job is running for /data (7min 58s / 17min 51s)
+M[**    ] (2 of 2) A start job is running for /data (7min 59s / 17min 51s)
+M[*     ] (1 of 2) A start job is running for…e Configured (7min 59s / no limit)
+M[**    ] (1 of 2) A start job is running for…to be Configured (8min / no limit)[  595.512499] EXT4-fs (mmcblk0p4): mounted filesystem ac5ff2db-41a7-43ec-8cb4-2cd05c904eda r/w with ordered data mode. Quota mode: none.
+
+M[  OK  ] Mounted /data.
+         Starting Grow File System on /data...
+[***   ] (1 of 2) A start job is running for…be Configured (8min 4s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…stem on /data (8min 4s / no limit)
+M[  *** ] (2 of 2) A start job is running for…stem on /data (8min 5s / no limit)
+M[   ***] (2 of 2) A start job is running for…stem on /data (8min 5s / no limit)
+M[FAILED] Failed to start Wait for Network to be Configured.
+See 'systemctl status systemd-networkd-wait-online.service' for details.
+[  OK  ] Reached target Network is Online.
+[  603.702476] CAN device driver interface
+[  605.246372] kvaser_pci 0000:00:03.0: initializing device 10e8:8406
+[  605.288476] kvaser_pci 0000:00:03.0: reg_base=2fcf0ef2 conf_addr=4663118d irq=37
+[  605.420369] kvaser_pci 0000:00:03.0: xilinx version=13 number of channels=0
+[  605.433496] kvaser_pci 0000:00:04.0: initializing device 10e8:8406
+[  605.442434] kvaser_pci 0000:00:04.0: reg_base=25971a7d conf_addr=39313220 irq=38
+[  605.496770] kvaser_pci 0000:00:04.0: xilinx version=13 number of channels=0
+[  605.795113] EXT4-fs (mmcblk0p4): resizing filesystem from 262144 to 487424 blocks
+[    **] A start job is running for Grow Fil…tem on /data (8min 10s / no limit)
+M[     *] A start job is running for Grow Fil…tem on /data (8min 11s / no limit)
+M[    **] A start job is running for Grow Fil…tem on /data (8min 11s / no limit)
+M[   ***] A start job is running for Grow Fil…tem on /data (8min 12s / no limit)
+M[  *** ] A start job is running for Grow Fil…tem on /data (8min 12s / no limit)
+M[ ***  ] A start job is running for Grow Fil…tem on /data (8min 13s / no limit)
+M[***   ] A start job is running for Grow Fil…tem on /data (8min 14s / no limit)
+M[**    ] A start job is running for Grow Fil…tem on /data (8min 14s / no limit)
+M[*     ] A start job is running for Grow Fil…tem on /data (8min 15s / no limit)
+M[**    ] A start job is running for Grow Fil…tem on /data (8min 15s / no limit)
+M[***   ] A start job is running for Grow Fil…tem on /data (8min 16s / no limit)
+M[ ***  ] A start job is running for Grow Fil…tem on /data (8min 16s / no limit)
+M[  *** ] A start job is running for Grow Fil…tem on /data (8min 17s / no limit)
+M[   ***] A start job is running for Grow Fil…tem on /data (8min 17s / no limit)
+M[    **] A start job is running for Grow Fil…tem on /data (8min 18s / no limit)
+M[     *] A start job is running for Grow Fil…tem on /data (8min 18s / no limit)
+M[    **] A start job is running for Grow Fil…tem on /data (8min 19s / no limit)
+M[   ***] A start job is running for Grow Fil…tem on /data (8min 20s / no limit)
+M[  *** ] A start job is running for Grow Fil…tem on /data (8min 20s / no limit)
+M[ ***  ] A start job is running for Grow Fil…tem on /data (8min 21s / no limit)
+[  616.569444] gw_status: loading out-of-tree module taints kernel.
+M[***   ] A start job is running for Grow Fil…tem on /data (8min 21s / no limit)
+M[**    ] A start job is running for Grow Fil…tem on /data (8min 22s / no limit)
+[  618.160051] EXT4-fs (mmcblk0p4): resized filesystem to 487424
+[  618.698364] gw-status gw-status: LED and button ready (debounce software 20 ms)
+M[*     ] A start job is running for Grow Fil…tem on /data (8min 23s / no limit)
+M[**    ] A start job is running for Grow Fil…tem on /data (8min 23s / no limit)
+M[***   ] A start job is running for Grow Fil…tem on /data (8min 24s / no limit)
+M[ ***  ] A start job is running for Grow Fil…tem on /data (8min 25s / no limit)
+M[  *** ] A start job is running for Grow Fil…tem on /data (8min 25s / no limit)
+M[   ***] A start job is running for Grow Fil…tem on /data (8min 26s / no limit)
+M[  OK  ] Finished Grow File System on /data.
+[  OK  ] Reached target Local File Systems.
+         Starting Create System Files and Directories...
+         Starting Update is Completed...
+[    **] (2 of 2) A start job is running for…is Completed (8min 32s / no limit)
+M[     *] (2 of 2) A start job is running for…is Completed (8min 33s / no limit)
+M[    **] (1 of 2) A start job is running for… Directories (8min 33s / no limit)
+M[   ***] (1 of 2) A start job is running for… Directories (8min 34s / no limit)
+M[  *** ] (1 of 2) A start job is running for… Directories (8min 34s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…is Completed (8min 35s / no limit)
+M[***   ] (2 of 2) A start job is running for…is Completed (8min 36s / no limit)
+M[**    ] (2 of 2) A start job is running for…is Completed (8min 36s / no limit)
+M[  OK  ] Finished Update is Completed.
+[*     ] A start job is running for Create S… Directories (8min 39s / no limit)
+M[**    ] A start job is running for Create S… Directories (8min 39s / no limit)
+M[***   ] A start job is running for Create S… Directories (8min 40s / no limit)
+M[ ***  ] A start job is running for Create S… Directories (8min 41s / no limit)
+M[  *** ] A start job is running for Create S… Directories (8min 41s / no limit)
+M[   ***] A start job is running for Create S… Directories (8min 41s / no limit)
+M[    **] A start job is running for Create S… Directories (8min 42s / no limit)
+M[     *] A start job is running for Create S… Directories (8min 42s / no limit)
+M[    **] A start job is running for Create S… Directories (8min 43s / no limit)
+M[   ***] A start job is running for Create S… Directories (8min 43s / no limit)
+M[  *** ] A start job is running for Create S… Directories (8min 44s / no limit)
+M[ ***  ] A start job is running for Create S… Directories (8min 44s / no limit)
+M[***   ] A start job is running for Create S… Directories (8min 45s / no limit)
+M[**    ] A start job is running for Create S… Directories (8min 45s / no limit)
+M[*     ] A start job is running for Create S… Directories (8min 45s / no limit)
+M[**    ] A start job is running for Create S… Directories (8min 46s / no limit)
+M[***   ] A start job is running for Create S… Directories (8min 47s / no limit)
+M[ ***  ] A start job is running for Create S… Directories (8min 49s / no limit)
+M[  *** ] A start job is running for Create S… Directories (8min 50s / no limit)
+M         Starting Virtual Console Setup...
+[   ***] (1 of 2) A start job is running for… Directories (8min 54s / no limit)
+M[    **] (1 of 2) A start job is running for… Directories (8min 54s / no limit)
+M[  OK  ] Finished Create System Files and Directories.
+[     *] A start job is running for Virtual Console Setup (8s / no limit)
+M[    **] A start job is running for Virtual Console Setup (9s / no limit)
+M[   ***] A start job is running for Virtual Console Setup (9s / no limit)
+M[  *** ] A start job is running for Virtual Console Setup (10s / no limit)
+M[ ***  ] A start job is running for Virtual Console Setup (10s / no limit)
+M[***   ] A start job is running for Virtual Console Setup (11s / no limit)
+M[**    ] A start job is running for Virtual Console Setup (11s / no limit)
+M[*     ] A start job is running for Virtual Console Setup (12s / no limit)
+M[**    ] A start job is running for Virtual Console Setup (12s / no limit)
+M[***   ] A start job is running for Virtual Console Setup (13s / no limit)
+M[ ***  ] A start job is running for Virtual Console Setup (13s / no limit)
+M[  *** ] A start job is running for Virtual Console Setup (14s / no limit)
+M[   ***] A start job is running for Virtual Console Setup (14s / no limit)
+M[    **] A start job is running for Virtual Console Setup (15s / no limit)
+M[     *] A start job is running for Virtual Console Setup (16s / no limit)
+M[    **] A start job is running for Virtual Console Setup (17s / no limit)
+M[   ***] A start job is running for Virtual Console Setup (17s / no limit)
+
+M[  OK  ] Finished Virtual Console Setup.
+[  OK  ] Reached target System Initialization.
+[  OK  ] Started Discard unused filesystem blocks once a week.
+[  OK  ] Started Daily Cleanup of Temporary Directories.
+[  OK  ] Reached target Timer Units.
+[  OK  ] Listening on D-Bus System Message Bus Socket.
+[  OK  ] Listening on Hostname Service Socket.
+[  OK  ] Reached target Socket Units.
+[  OK  ] Reached target Basic System.
+         Starting D-Bus System Message Bus...
+         Starting Bring up CAN interface can0 at 500 kbit/s...
+         Starting Bring up CAN interface can1 at 500 kbit/s...
+         Starting Configure the AS7341 IIO buffer for gatewayd...
+[  OK  ] Started Serial Getty on ttyAMA0.
+[  OK  ] Reached target Login Prompts.
+[!p
+[!p
+
+
+
+
+P+q6E616D65\
+
+[  721.805134] kvaser_pci 0000:00:04.0 can1: setting BTR0=0x00 BTR1=0x1c
+[  723.365128] kvaser_pci 0000:00:03.0 can0: setting BTR0=0x00 BTR1=0x1c
+
+Trusted sensor network gateway
+gateway login: root
+
+# 
+ 1
+# dmesg -n 1
+# echo 'GEBH''WYBPWJ'
+GEBHWYBPWJ
+# run() { echo -n "$MARKER"; sh -c "$@"; echo "$MARKER $?"; }
+# echo 'NEJU''SOJHVE'
+NEJUSOJHVE
+# MARKER='HWSJ''LPNLKY' run 'systemctl is-system-running --wait'
+HWSJLPNLKYdegraded
+HWSJLPNLKY 1
+# echo 'NSNT''NCWGBP'
+NSNTNCWGBP
+# MARKER='VNBB''VUELZO' run 'gwctl status'
+VNBBVUELZO{"ok":true,"version":"0.1.0","can":{"state":"ERROR-ACTIVE","err_frames":0,"rx_overflows":0,"bus_off":0,"rx":0},"store":{"ok":true,"queued":4,"written":4,"dropped":0,"failed_flushes":0,"unhealthy":false},"iio":{"ok":false,"scans":0,"tamper":0},"mqtt":"disabled","loop_hist_ms":{"<0.1":0,"<1":0,"<2":0,"<5":1,"<10":1,"<20":0,"<50":1,">=50":1},"loop_max_us":103177,"bus":{"quiet":false,"timeout_s":0,"wakes":0},"nodes":[]}
+VNBBVUELZO 0
+# echo 'SFKB''KBGNFP'
+SFKBKBGNFP
+# MARKER='HOLT''USULHF' run 'echo before > /data/lg-marker; sync'
+HOLTUSULHFHOLTUSULHF 0
+# 
+
+U-Boot 2026.10 (Jun 16 2026 - 21:01:40 +0000)
+
+DRAM:  1 GiB
+using memory 0x7e6f1000-0x7f711000 for malloc()
+Core:  48 devices, 13 uclasses, devicetree: board
+MMC:   pci_mmc: 0
+Loading Environment from MMC...Reading from MMC(0)... Loading Environment from MMC... OK
+In:    serial
+Out:   serial
+Err:   serial
+No USB controllers found
+Net:   eth0: virtio-net#32
+
+gw: booting slot A (bootcount 1, upgrade_available 0)
+8127602 bytes read in 17740 ms (447.3 KiB/s)
+## Loading kernel (any) from FIT Image at 48000000 ...
+   Using 'conf-gateway' configuration
+   Verifying Hash Integrity ... sha256,rsa3072:gw-fit-2026+ OK
+   Trying 'kernel-1' kernel subimage
+     Description:  Linux zImage
+     Created:
+     Type:         Kernel Image
+     Compression:  uncompressed
+     Data Start:   0x480000dc
+     Data Size:    8116968 Bytes = 7.7 MiB
+     Architecture: ARM
+     OS:           Linux
+     Load Address: 0x40008000
+     Entry Point:  0x40008000
+     Hash algo:    sha256
+     Hash value:   31e5229f733089972e40e328169df5110874334d55de2f806b75930f69a45570
+   Verifying Hash Integrity ... sha256+ OK
+## Loading fdt (any) from FIT Image at 48000000 ...
+   Using 'conf-gateway' configuration
+   Verifying Hash Integrity ... sha256,rsa3072:gw-fit-2026+ OK
+   Trying 'fdt-base' fdt subimage
+     Description:  qemu-virt-gateway
+     Created:
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x487bdcc0
+     Data Size:    7322 Bytes = 7.2 KiB
+     Architecture: ARM
+     Hash algo:    sha256
+     Hash value:   e8edb14c28de2a272a9773bc143c601b6d94a61f3a8a12deb13d1845f3949110
+   Verifying Hash Integrity ... sha256+ OK
+## Loading fdt (any) from FIT Image at 48000000 ...
+   Trying 'fdt-status' fdt subimage
+     Description:  gw-status on simulated GPIO lines
+     Created:
+     Type:         Flat Device Tree
+     Compression:  uncompressed
+     Data Start:   0x487bfa34
+     Data Size:    806 Bytes = 806 Bytes
+     Architecture: ARM
+     Hash algo:    sha256
+     Hash value:   dd22e6eb829f7c3cbb47cd4a6545684a6ccd576cbe1a4f9fdca1d0fb191342ae
+   Verifying Hash Integrity ... sha256+ OK
+   Booting using the fdt blob at 0x7e7331e0
+Working FDT set to 7e7331e0
+   Loading Kernel Image to 40008000
+   Loading Device Tree to 7d6c2000, end 7d6c6e5c ... OK
+Working FDT set to 7d6c2000
+No RNG device
+
+Starting kernel ...
+
+Timer summary in microseconds (31 records):
+       Mark    Elapsed  Stage
+          0          0  reset
+      4,809      4,809  board_init_f
+     48,889     44,080  board_init_r
+    484,951    436,062  eth_common_init
+    495,997     11,046  eth_initialize
+    497,293      1,296  main_loop
+ 18,403,493 17,906,200  bootm_start
+ 18,403,719        226  boot_get_kernel
+ 18,404,254        535  fit_image_load
+ 18,405,111        857  fit_image_load
+ 18,405,132         21  fit_image_load
+ 18,421,785     16,653  fit_image_load
+ 18,653,413    231,628  fit_image_load
+ 18,653,472         59  fit_image_load
+ 18,653,674        202  fit_image_load
+ 18,653,734         60  fit_image_load
+ 18,653,893        159  fit_image_load
+ 18,655,575      1,682  fit_image_load
+ 18,655,752        177  fit_image_load
+ 18,655,754          2  fit_image_load
+ 18,662,162      6,408  fit_image_load
+ 18,662,174         12  fit_image_load
+ 18,662,185         11  fit_image_load
+ 18,662,208         23  fit_image_load
+ 18,662,287         79  fit_image_load
+ 18,663,715      1,428  fit_image_load
+ 18,697,810     34,095  bootm_load_os
+ 18,707,960     10,150  boot_jump_linux
+ 18,708,149        189  start_kernel
+
+Accumulated time:
+                 9,120  dm_f
+                31,234  dm_r
+[    0.000000] Booting Linux on physical CPU 0x0
+[    0.000000] Linux version 7.3.4 (buildroot@buildroot) (arm-linux-gcc.br_real (Buildroot 2021.11-18033-g83947c7bb6) 14.3.0, GNU ld (GNU Binutils) 2.43.1) #1 SMP Tue Jun 16 21:01:40 UTC 2026
+[    0.000000] CPU: ARMv7 Processor [414fc0f0] revision 0 (ARMv7), cr=10c5387d
+[    0.000000] CPU: div instructions available: patching division code
+[    0.000000] CPU: PIPT / VIPT nonaliasing data cache, PIPT instruction cache
+[    0.000000] OF: fdt: Machine model: linux,dummy-virt
+[    0.000000] Memory policy: Data cache writealloc
+[    0.000000] cma: Reserved 16 MiB at 0x7f000000
+[    0.000000] OF: reserved mem: Reserved memory: No reserved-memory node in the DT
+[    0.000000] psci: probing for conduit method from DT.
+[    0.000000] psci: PSCIv1.1 detected in firmware.
+[    0.000000] psci: Using standard PSCI v0.2 function IDs
+[    0.000000] psci: Trusted OS migration not required
+[    0.000000] psci: SMC Calling Convention v1.0
+[    0.000000] Zone ranges:
+[    0.000000]   Normal   [mem 0x0000000040000000-0x000000006fffffff]
+[    0.000000]   HighMem  [mem 0x0000000070000000-0x000000007fffffff]
+[    0.000000] Movable zone start for each node
+[    0.000000] Early memory node ranges
+[    0.000000]   node   0: [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] Initmem setup node 0 [mem 0x0000000040000000-0x000000007fffffff]
+[    0.000000] percpu: Embedded 18 pages/cpu s42188 r8192 d23348 u73728
+[    0.000000] Kernel command line: root=PARTUUID=4757a7e5-02 ro rootwait rauc.slot=A panic=5 console=ttyAMA0,115200
+[    0.000000] printk: log buffer data + meta data: 65536 + 204800 = 270336 bytes
+[    0.000000] Dentry cache hash table entries: 131072 (order: 7, 524288 bytes, linear)
+[    0.000000] Inode-cache hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    0.000000] Built 1 zonelists, mobility grouping on.  Total pages: 262144
+[    0.000000] mem auto-init: stack:all(zero), heap alloc:off, heap free:off
+[    0.000000] SLUB: HWalign=64, Order=0-3, MinObjects=0, CPUs=1, Nodes=1
+[    0.000000] rcu: Hierarchical RCU implementation.
+[    0.000000] rcu: 	RCU event tracing is enabled.
+[    0.000000] rcu: 	RCU restricting CPUs from NR_CPUS=2 to nr_cpu_ids=1.
+[    0.000000] rcu: RCU calculated value of scheduler-enlistment delay is 100 jiffies.
+[    0.000000] rcu: Adjusting geometry for rcu_fanout_leaf=16, nr_cpu_ids=1
+[    0.000000] NR_IRQS: 16, nr_irqs: 16, preallocated irqs: 16
+[    0.000000] GICv2m: range[mem 0x08020000-0x08020fff], SPI[80:143]
+[    0.000000] rcu: srcu_init: Setting srcu_struct sizes based on contention.
+[    0.000000] clocksource: jiffies: mask: 0xffffffff max_cycles: 0xffffffff, max_idle_ns: 1911260446275000 ns
+[    0.000000] arch_timer: cp15 timer running at 62.50MHz (virt).
+[    0.000000] clocksource: arch_sys_counter: mask: 0x1ffffffffffffff max_cycles: 0x1cd42e208c, max_idle_ns: 881590405314 ns
+[    0.000343] sched_clock: 57 bits at 63MHz, resolution 16ns, wraps every 4398046511096ns
+[    0.000655] Switching to timer-based delay loop, resolution 16ns
+[    0.021095] Console: colour dummy device 80x30
+[    0.027524] Calibrating delay loop (skipped), value calculated using timer frequency.. 125.00 BogoMIPS (lpj=62500)
+[    0.027778] CPU: Testing write buffer coherency: ok
+[    0.033352] CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+[    0.033631] CPU0: Spectre BHB: enabling loop workaround for all CPUs
+[    0.033766] pid_max: default: 32768 minimum: 301
+[    0.051634] Mount-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.052526] Mountpoint-cache hash table entries: 2048 (order: 1, 8192 bytes, linear)
+[    0.082592] VFS: Finished mounting rootfs on nullfs
+[    0.146277] /cpus/cpu@0 missing clock-frequency property
+[    0.148561] CPU0: thread -1, cpu 0, socket 0, mpidr 80000000
+[    0.192530] Setting up static identity map for 0x40100000 - 0x40100078
+[    0.201785] rcu: Hierarchical SRCU implementation.
+[    0.201877] rcu: 	Max phase no-delay instances is 400.
+[    0.218362] smp: Bringing up secondary CPUs ...
+[    0.220882] smp: Brought up 1 node, 1 CPU
+[    0.221072] SMP: Total of 1 processors activated (125.00 BogoMIPS).
+[    0.223454] CPU: All CPU(s) started in SVC mode.
+[    0.242595] Memory: 1000576K/1048576K available (12288K kernel code, 1243K rwdata, 3164K rodata, 1024K init, 264K bss, 29044K reserved, 16384K cma-reserved, 245752K highmem)
+[    0.269918] devtmpfs: initialized
+[    0.311376] VFP support v0.3: implementor 41 architecture 4 part 30 variant f rev 0
+[    0.365363] posixtimers hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    0.366718] futex hash table entries: 256 (16384 bytes on 1 NUMA nodes, total 16 KiB, linear).
+[    0.457210] NET: Registered PF_NETLINK/PF_ROUTE protocol family
+[    0.484015] DMA: preallocated 256 KiB pool for atomic coherent allocations
+[    0.487193] audit: initializing netlink subsys (disabled)
+[    0.508405] audit: type=2000 audit(0.312:1): state=initialized audit_enabled=0 res=1
+[    0.520123] thermal_sys: Registered thermal governor 'fair_share'
+[    0.520256] thermal_sys: Registered thermal governor 'step_wise'
+[    0.520286] thermal_sys: Registered thermal governor 'user_space'
+[    0.521047] cpuidle: using governor menu
+[    0.524810] hw-breakpoint: found 5 (+1 reserved) breakpoint and 4 watchpoint registers.
+[    0.524995] hw-breakpoint: maximum watchpoint size is 8 bytes.
+[    0.529252] Serial: AMBA PL011 UART driver
+[    0.687130] 9000000.pl011: ttyAMA0 MMIO:0x09000000 (irq = 28, base_baud = 0) is a PL011 rev1
+[    0.697203] printk: console [ttyAMA0] enabled
+[    0.757973] kprobes: kprobe jump-optimization is enabled. All kprobes are optimized if possible.
+[    0.826411] iommu: Default domain type: Translated
+[    0.826542] iommu: DMA domain TLB invalidation policy: strict mode
+[    0.840385] SCSI subsystem initialized
+[    0.849069] pps_core: LinuxPPS API ver. 1 registered
+[    0.849123] pps_core: Software ver. 5.3.6 - Copyright 2005-2007 Rodolfo Giometti <giometti@linux.it>
+[    0.849274] PTP clock support registered
+[    0.923838] vgaarb: loaded
+[    0.935295] clocksource: Switched to clocksource arch_sys_counter
+[    0.975270] VFS: Disk quotas dquot_6.6.0
+[    0.978207] VFS: Dquot-cache hash table entries: 1024 (4096 bytes)
+[    1.265490] NET: Registered PF_INET protocol family
+[    1.272158] IP idents hash table entries: 16384 (order: 5, 131072 bytes, linear)
+[    1.315397] tcp_listen_portaddr_hash hash table entries: 512 (order: 0, 4096 bytes, linear)
+[    1.316191] Table-perturb hash table entries: 65536 (order: 6, 262144 bytes, linear)
+[    1.316503] TCP established hash table entries: 8192 (order: 3, 32768 bytes, linear)
+[    1.320357] TCP bind hash table entries: 8192 (order: 5, 131072 bytes, linear)
+[    1.321115] TCP: Hash tables configured (established 8192 bind 8192)
+[    1.347813] UDP hash table entries: 512 (order: 3, 28672 bytes, linear)
+[    1.352165] NET: Registered PF_UNIX/PF_LOCAL protocol family
+[    1.410067] RPC: Registered named UNIX socket transport module.
+[    1.410208] RPC: Registered udp transport module.
+[    1.410229] RPC: Registered tcp transport module.
+[    1.410243] RPC: Registered tcp-with-tls transport module.
+[    1.410257] RPC: Registered tcp NFSv4.1 backchannel transport module.
+[    1.410568] PCI: CLS 0 bytes, default 64
+[    1.495702] Initialise system trusted keyrings
+[    1.526426] workingset: timestamp_bits=14 (anon: 9) max_order=18 bucket_order=4 (anon: 9)
+[    1.572254] squashfs: version 4.0 (2009/01/31) Phillip Lougher
+[    1.583360] NFS: Registering the id_resolver key type
+[    1.585958] Key type id_resolver registered
+[    1.586064] Key type id_legacy registered
+[    1.586303] nfs4filelayout_init: NFSv4 File Layout Driver Registering...
+[    1.611881] nfs4flexfilelayout_init: NFSv4 Flexfile Layout Driver Registering...
+[    1.613228] jffs2: version 2.2. (NAND) (SUMMARY)  © 2001-2006 Red Hat, Inc.
+[    1.629938] Key type asymmetric registered
+[    1.630100] Asymmetric key parser 'x509' registered
+[    1.630600] Block layer SCSI generic (bsg) driver version 0.4 loaded (major 248)
+[    1.631266] io scheduler mq-deadline registered
+[    1.631423] io scheduler kyber registered
+[    1.677107] io scheduler bfq registered
+[    1.752944] pl061_gpio 9030000.pl061: PL061 GPIO chip registered
+[    1.786062] ledtrig-cpu: registered to indicate activity on CPUs
+[    1.796495] pci-host-generic 3f000000.pcie: host bridge /pcie@10000000 ranges:
+[    1.798786] pci-host-generic 3f000000.pcie:       IO 0x003eff0000..0x003effffff -> 0x0000000000
+[    1.826991] pci-host-generic 3f000000.pcie:      MEM 0x0010000000..0x003efeffff -> 0x0010000000
+[    1.831284] pci-host-generic 3f000000.pcie: ECAM at [mem 0x3f000000-0x3fffffff] for [bus 00-0f]
+[    1.841334] pci-host-generic 3f000000.pcie: PCI host bridge to bus 0000:00
+[    1.842192] pci_bus 0000:00: root bus resource [bus 00-0f]
+[    1.842342] pci_bus 0000:00: root bus resource [io  0x0000-0xffff]
+[    1.842809] pci_bus 0000:00: root bus resource [mem 0x10000000-0x3efeffff]
+[    1.848273] pci 0000:00:00.0: [1b36:0008] type 00 class 0x060000 conventional PCI endpoint
+[    1.891243] pci 0000:00:01.0: [1b36:0007] type 00 class 0x080501 conventional PCI endpoint
+[    1.894565] pci 0000:00:01.0: BAR 0 [mem 0x10000000-0x100000ff]
+[    1.897314] pci 0000:00:02.0: [1af4:1000] type 00 class 0x020000 conventional PCI endpoint
+[    1.900299] pci 0000:00:02.0: BAR 0 [io  0x1000-0x101f]
+[    1.900737] pci 0000:00:02.0: BAR 1 [mem 0x10001000-0x10001fff]
+[    1.900955] pci 0000:00:02.0: BAR 4 [mem 0x10004000-0x10007fff 64bit pref]
+[    1.901181] pci 0000:00:02.0: ROM [mem 0x10080000-0x100fffff pref]
+[    1.908766] pci 0000:00:03.0: [10e8:8406] type 00 class 0xff0000 conventional PCI endpoint
+[    1.910043] pci 0000:00:03.0: BAR 0 [io  0x1080-0x10ff]
+[    1.910633] pci 0000:00:03.0: BAR 1 [io  0x1100-0x117f]
+[    1.910705] pci 0000:00:03.0: BAR 2 [io  0x1180-0x1187]
+[    1.913423] pci 0000:00:04.0: [10e8:8406] type 00 class 0xff0000 conventional PCI endpoint
+[    1.915414] pci 0000:00:04.0: BAR 0 [io  0x1200-0x127f]
+[    1.915493] pci 0000:00:04.0: BAR 1 [io  0x1280-0x12ff]
+[    1.915515] pci 0000:00:04.0: BAR 2 [io  0x1300-0x1307]
+[    1.961518] PCI: bus0: Fast back to back transfers disabled
+[    1.969289] pci 0000:00:02.0: ROM [mem 0x10000000-0x1007ffff pref]: assigned
+[    1.970448] pci 0000:00:02.0: BAR 4 [mem 0x10080000-0x10083fff 64bit pref]: assigned
+[    1.975244] pci 0000:00:02.0: BAR 1 [mem 0x10084000-0x10084fff]: assigned
+[    1.977361] pci 0000:00:01.0: BAR 0 [mem 0x10085000-0x100850ff]: assigned
+[    1.980113] pci 0000:00:03.0: BAR 0 [io  0x1000-0x107f]: assigned
+[    1.981793] pci 0000:00:03.0: BAR 1 [io  0x1080-0x10ff]: assigned
+[    1.982715] pci 0000:00:04.0: BAR 0 [io  0x1400-0x147f]: assigned
+[    1.984344] pci 0000:00:04.0: BAR 1 [io  0x1480-0x14ff]: assigned
+[    1.986169] pci 0000:00:02.0: BAR 0 [io  0x1800-0x181f]: assigned
+[    1.988583] pci 0000:00:03.0: BAR 2 [io  0x1820-0x1827]: assigned
+[    1.991459] pci 0000:00:04.0: BAR 2 [io  0x1828-0x182f]: assigned
+[    1.998492] pci_bus 0000:00: resource 4 [io  0x0000-0xffff]
+[    1.999210] pci_bus 0000:00: resource 5 [mem 0x10000000-0x3efeffff]
+[    2.188110] Serial: 8250/16550 driver, 6 ports, IRQ sharing enabled
+[    3.027144] brd: module loaded
+[    3.189029] loop: module loaded
+[    3.210818] mtdoops: mtd device (mtddev=name/number) must be supplied
+[    3.219226] physmap-flash 0.flash: physmap platform flash device: [mem 0x00000000-0x03ffffff]
+[    3.225120] 0.flash: Found 2 x16 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+[    3.243785] Intel/Sharp Extended Query Table at 0x0031
+[    3.246087] Using buffer write method
+[    3.251878] physmap-flash 0.flash: physmap platform flash device: [mem 0x04000000-0x07ffffff]
+[    3.253203] 0.flash: Found 2 x16 devices at 0x0 in 32-bit bank. Manufacturer ID 0x000000 Chip ID 0x000000
+[    3.253909] Intel/Sharp Extended Query Table at 0x0031
+[    3.255094] Using buffer write method
+[    3.257275] Concatenating MTD devices:
+[    3.257328] (0): "0.flash"
+[    3.257365] (1): "0.flash"
+[    3.257384] into device "0.flash"
+[    3.589019] rtc-pl031 9010000.pl031: registered as rtc0
+[    3.592100] rtc-pl031 9010000.pl031: setting system clock to T17:02:16 UTC (1795539736)
+[    3.613386] i2c_dev: i2c /dev entries driver
+[    3.625358] device-mapper: ioctl: 4.50.0-ioctl (2025-04-28) initialised: dm-devel@lists.linux.dev
+[    3.668945] sdhci-pci 0000:00:01.0: SDHCI controller found [1b36:0007] (rev 0)
+[    3.685820] Initializing XFRM netlink socket
+[    3.690157] NET: Registered PF_INET6 protocol family
+[    3.730799] mmc0: SDHCI controller on PCI [0000:00:01.0] using ADMA
+[    3.816992] Segment Routing with IPv6
+[    3.817422] In-situ OAM (IOAM) with IPv6
+[    3.819425] NET: Registered PF_PACKET protocol family
+[    3.819615] PFKEY is deprecated and scheduled to be removed in 2027, please contact the netdev mailing list
+[    3.820310] NET: Registered PF_KEY protocol family
+[    3.820796] can: controller area network core
+[    3.823223] NET: Registered PF_CAN protocol family
+[    3.823418] can: raw protocol
+[    3.832617] Key type dns_resolver registered
+[    3.834745] ThumbEE CPU extension supported.
+[    3.835165] Registering SWP/SWPB emulation handler
+[    3.906793] mmc0: new high speed SD card at address 4567
+[    3.928397] mmcblk0: mmc0:4567 QEMU! 2.00 GiB
+[    3.995445]  mmcblk0: p1 p2 p3 p4
+[    4.025376] Loading compiled-in X.509 certificates
+[    4.205142] input: gpio-keys as /devices/platform/gpio-keys/input/input0
+[    5.082166] clk: Disabling unused clocks
+[    5.082960] PM: genpd: Disabling unused power domains
+[    5.524845] EXT4-fs (mmcblk0p2): mounted filesystem 0e7d9ec7-71eb-476f-ac25-e9699d7cb16c ro with ordered data mode. Quota mode: none.
+[    5.531360] VFS: Mounted root (ext4 filesystem) readonly on device 179:2.
+[    5.540995] devtmpfs: mounted
+[    5.549096] VFS: Pivoted into new rootfs
+[    5.720254] Freeing unused kernel image (initmem) memory: 1024K
+[    5.736953] Run /sbin/init as init process
+P+q6E616D65\[   13.998343] systemd[1]: Inserted module 'autofs4'
+[!p[   15.034228] systemd[1]: systemd 258.7 running in system mode (-PAM -AUDIT -SELINUX -APPARMOR -IMA -IPE -SMACK -SECCOMP -GCRYPT -GNUTLS +OPENSSL -ACL +BLKID -CURL -ELFUTILS -FIDO2 -IDN2 -IDN -IPTC +KMOD -LIBCRYPTSETUP -LIBCRYPTSETUP_PLUGINS +LIBFDISK +PCRE2 -PWQUALITY -P11KIT -QRENCODE -TPM2 -BZIP2 -LZ4 -XZ +ZLIB -ZSTD -BPF_FRAMEWORK -BTF -XKBCOMMON -UTMP -SYSVINIT -LIBARCHIVE)
+[   15.038033] systemd[1]: Detected virtualization qemu.
+[   15.040332] systemd[1]: Detected architecture arm.
+
+Welcome to Buildroot 2026.02.3!
+
+[   15.461829] systemd[1]: Initializing machine ID from random generator.
+[   15.481800] systemd[1]: Installed transient '/etc/machine-id' file.
+[   15.500926] systemd[1]: Hostname set to <gateway>.
+[   27.095892] random: crng init done
+[   28.095353] systemd[1]: Queued start job for default target Multi-User System.
+[   28.332238] systemd[1]: Created slice Slice /system/gw-can.
+[  OK  ] Created slice Slice /system/gw-can.
+[   28.382420] systemd[1]: Created slice Slice /system/modprobe.
+[  OK  ] Created slice Slice /system/modprobe.
+[   28.424132] systemd[1]: Created slice Slice /system/serial-getty.
+[  OK  ] Created slice Slice /system/serial-getty.
+[   28.465343] systemd[1]: Created slice Slice /system/systemd-fsck.
+[  OK  ] Created slice Slice /system/systemd-fsck.
+[   28.507327] systemd[1]: Created slice Slice /system/systemd-growfs.
+[  OK  ] Created slice Slice /system/systemd-growfs.
+[   28.531789] systemd[1]: Started Dispatch Password Requests to Console Directory Watch.
+[  OK  ] Started Dispatch Password Requests to Console Directory Watch.
+[   28.552004] systemd[1]: Started Forward Password Requests to Wall Directory Watch.
+[  OK  ] Started Forward Password Requests to Wall Directory Watch.
+[   28.565065] systemd[1]: Expecting device /dev/mmcblk0p4...
+         Expecting device /dev/mmcblk0p4...
+[   28.575562] systemd[1]: Expecting device /dev/ttyAMA0...
+         Expecting device /dev/ttyAMA0...
+[   28.588323] systemd[1]: Reached target Path Units.
+[  OK  ] Reached target Path Units.
+[   28.596885] systemd[1]: Reached target Remote File Systems.
+[  OK  ] Reached target Remote File Systems.
+[   28.604924] systemd[1]: Reached target Slice Units.
+[  OK  ] Reached target Slice Units.
+[   28.613189] systemd[1]: Reached target Swaps.
+[  OK  ] Reached target Swaps.
+[   28.691940] systemd[1]: Listening on Query the User Interactively for a Password.
+[  OK  ] Listening on Query the User Interactively for a Password.
+[   28.740334] systemd[1]: Listening on Credential Encryption/Decryption.
+[  OK  ] Listening on Credential Encryption/Decryption.
+[   28.805661] systemd[1]: Listening on Factory Reset Management.
+[  OK  ] Listening on Factory Reset Management.
+[   28.842332] systemd[1]: Listening on Journal Audit Socket.
+[  OK  ] Listening on Journal Audit Socket.
+[   28.857246] systemd[1]: Listening on Journal Socket (/dev/log).
+[  OK  ] Listening on Journal Socket (/dev/log).
+[   28.869417] systemd[1]: Listening on Journal Sockets.
+[  OK  ] Listening on Journal Sockets.
+[   28.888310] systemd[1]: Listening on Network Service Varlink Socket.
+[  OK  ] Listening on Network Service Varlink Socket.
+[   28.905541] systemd[1]: Listening on Network Service Netlink Socket.
+[  OK  ] Listening on Network Service Netlink Socket.
+[   28.919877] systemd[1]: Listening on Resolve Monitor Varlink Socket.
+[  OK  ] Listening on Resolve Monitor Varlink Socket.
+[   28.932911] systemd[1]: Listening on Resolve Service Varlink Socket.
+[  OK  ] Listening on Resolve Service Varlink Socket.
+[   28.949913] systemd[1]: Listening on udev Control Socket.
+[  OK  ] Listening on udev Control Socket.
+[   28.962286] systemd[1]: Listening on udev Kernel Socket.
+[  OK  ] Listening on udev Kernel Socket.
+[   28.973056] systemd[1]: Listening on udev Varlink Socket.
+[  OK  ] Listening on udev Varlink Socket.
+[   28.993395] systemd[1]: Huge Pages File System skipped, unmet condition check ConditionPathExists=/sys/kernel/mm/hugepages
+         Mounting POSIX Message Queue File System...
+[   29.189367] systemd[1]: Mounting POSIX Message Queue File System...
+[   29.316268] systemd[1]: Mounting Kernel Debug File System...
+         Mounting Kernel Debug File System...
+[   29.767287] systemd[1]: Mounting Kernel Trace File System...
+         Mounting Kernel Trace File System...
+[   29.883104] systemd[1]: tmp.mount: x-systemd.graceful-option=usrquota specified, but option is not available, suppressing.
+[   30.248744] systemd[1]: Mounting Temporary Directory /tmp...
+         Mounting Temporary Directory /tmp...
+[   30.325374] systemd[1]: var.mount: Directory /var to mount over is not empty, mounting anyway.
+[   30.838363] systemd[1]: Mounting Buildroot /var tmpfs...
+         Mounting Buildroot /var tmpfs...
+[   31.669386] systemd[1]: Starting Create List of Static Device Nodes...
+         Starting Create List of Static Device Nodes...
+[   31.841952] systemd[1]: Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   32.882307] systemd[1]: Mounting Kernel Configuration File System...
+         Mounting Kernel Configuration File System...
+[   33.838846] systemd[1]: Starting Load Kernel Module efi_pstore...
+         Starting Load Kernel Module efi_pstore...
+[   34.988916] systemd[1]: Starting Load Kernel Module fuse...
+         Starting Load Kernel Module fuse...
+[   36.265359] systemd[1]: Starting File System Check on Root Device...
+         Starting File System Check on Root Device...
+[   36.625446] systemd[1]: systemd-journald.service: unit configures an IP firewall, but the local system does not support BPF/cgroup firewalling.
+[   36.681438] systemd[1]: systemd-journald.service: (This warning is only shown for the first unit using IP firewalling.)
+[   37.759020] systemd[1]: Starting Journal Service...
+         Starting Journal Service...
+[   38.146375] systemd[1]: Load Kernel Modules skipped, no trigger condition checks were met.
+[   39.255297] systemd[1]: Starting Generate Network Units from Kernel Command Line...
+         Starting Generate Network Units from Kernel Command Line...
+[   40.313909] systemd[1]: Starting Apply Kernel Variables...
+         Starting Apply Kernel Variables...
+[   41.309966] systemd[1]: Starting Load udev Rules from Credentials...
+         Starting Load udev Rules from Credentials...
+[   42.346582] systemd[1]: Starting Coldplug All udev Devices...
+         Starting Coldplug All udev Devices...
+
+
+
+
+
+
+
+[   60.922054] systemd-journald[74]: Collecting audit messages is enabled.
+[   62.852978] systemd[1]: Mounted POSIX Message Queue File System.
+[  OK  ] Mounted POSIX Message Queue File System.
+[   63.282103] systemd[1]: Mounted Kernel Debug File System.
+[  OK  ] Mounted Kernel Debug File System.
+[   63.613053] systemd[1]: Mounted Kernel Trace File System.
+[  OK  ] Mounted Kernel Trace File System.
+[   64.225403] systemd[1]: Mounted Temporary Directory /tmp.
+[  OK  ] Mounted Temporary Directory /tmp.
+[  OK  ] Mounted Buildroot /var tmpfs.
+[  OK  ] Finished Create List of Static Device Nodes.
+[  OK  ] Mounted Kernel Configuration File System.
+[   65.936448] systemd[1]: Mounted Buildroot /var tmpfs.
+[   66.413306] systemd[1]: Finished Create List of Static Device Nodes.
+[   66.535028] systemd[1]: Mounted Kernel Configuration File System.
+[  OK  ] Finished Load Kernel Module efi_pstore.
+[   66.958560] systemd[1]: modprobe@efi_pstore.service: Deactivated successfully.
+[   67.152985] systemd[1]: Finished Load Kernel Module efi_pstore.
+[   67.269235] systemd[1]: modprobe@efi_pstore.service: Consumed 1.202s CPU time, 1.1M memory peak.
+[   67.819317] systemd[1]: modprobe@fuse.service: Deactivated successfully.
+[   68.366121] systemd[1]: Finished Load Kernel Module fuse.
+[   68.439869] systemd[1]: modprobe@fuse.service: Consumed 1.771s CPU time, 1.1M memory peak.
+[  OK  ] Finished Load Kernel Module fuse.
+[  OK  ] Finished Generate Network Units from Kernel Command Line.
+[   68.856313] systemd[1]: Finished Generate Network Units from Kernel Command Line.
+[  OK  ] Finished Apply Kernel Variables.
+[   69.431844] systemd[1]: Finished Apply Kernel Variables.
+[  OK  ] Finished Load udev Rules from Credentials.
+[  OK  ] Reached target Preparation for Network.
+[   71.672393] systemd[1]: Finished Load udev Rules from Credentials.
+[   71.890452] systemd[1]: Reached target Preparation for Network.
+[   71.923962] systemd[1]: FUSE Control File System skipped, unmet condition check ConditionPathExists=/sys/fs/fuse/connections
+         Starting Network Name Resolution...
+[   72.924820] systemd[1]: Starting Network Name Resolution...
+         Starting Create Static Device Nodes in /dev gracefully...
+[   73.593039] systemd[1]: Starting Create Static Device Nodes in /dev gracefully...
+[*     ] (1 of 7) A start job is running for /dev/ttyAMA0 (46s / 20min)
+M[**    ] (1 of 7) A start job is running for /dev/ttyAMA0 (46s / 20min)
+M[***   ] (1 of 7) A start job is running for /dev/ttyAMA0 (47s / 20min)
+M[ ***  ] (2 of 7) A start job is running for… Name Resolution (47s / 10min 43s)
+M[  *** ] (2 of 7) A start job is running for… Name Resolution (48s / 10min 43s)
+M[   ***] (2 of 7) A start job is running for… Name Resolution (48s / 10min 43s)
+M[    **] (3 of 7) A start job is running for…n /dev gracefully (48s / no limit)
+M[     *] (3 of 7) A start job is running for…n /dev gracefully (49s / no limit)
+M[    **] (3 of 7) A start job is running for…n /dev gracefully (49s / no limit)
+M[   ***] (4 of 7) A start job is running for Journal Service (50s / 10min)
+M[  *** ] (4 of 7) A start job is running for Journal Service (50s / 10min)
+M[ ***  ] (4 of 7) A start job is running for Journal Service (51s / 10min)
+[   80.048862] systemd[1]: Started Journal Service.
+M[  OK  ] Started Journal Service.
+
+[***   ] (5 of 6) A start job is running for /dev/mmcblk0p4 (55s / 20min)
+M[**    ] (5 of 6) A start job is running for /dev/mmcblk0p4 (55s / 20min)
+M[*     ] (5 of 6) A start job is running for /dev/mmcblk0p4 (56s / 20min)
+M[**    ] (6 of 6) A start job is running for… All udev Devices (56s / no limit)
+M[***   ] (6 of 6) A start job is running for… All udev Devices (57s / no limit)
+M[  OK  ] Finished File System Check on Root Device.
+         Starting Remount Root and Kernel File Systems...
+[ ***  ] (6 of 6) A start job is running for… All udev Devices (59s / no limit)
+M[  *** ] (1 of 6) A start job is running for /dev/ttyAMA0 (1min / 20min)
+M[   ***] (1 of 6) A start job is running for /dev/ttyAMA0 (1min / 20min)
+M[    **] (1 of 6) A start job is running for /dev/ttyAMA0 (1min 1s / 20min)
+M[     *] (2 of 6) A start job is running for…e Resolution (1min 1s / 10min 43s)
+M[    **] (2 of 6) A start job is running for…e Resolution (1min 2s / 10min 43s)
+M[   ***] (2 of 6) A start job is running for…e Resolution (1min 2s / 10min 43s)
+M[  *** ] (3 of 6) A start job is running for…ev gracefully (1min 3s / no limit)
+M[  OK  ] Finished Create Static Device Nodes in /dev gracefully.
+         Starting Create Static Device Nodes in /dev...
+[   93.400999] EXT4-fs (mmcblk0p2): re-mounted 0e7d9ec7-71eb-476f-ac25-e9699d7cb16c.
+[  OK  ] Finished Remount Root and Kernel File Systems.
+         Starting Flush Journal to Persistent Storage...
+         Starting Network Time Synchronization...
+[ ***  ] (2 of 7) A start job is running for…stent Storage (1min 9s / 2min 36s)
+M[***   ] (2 of 7) A start job is running for…tent Storage (1min 10s / 2min 36s)
+M[**    ] (3 of 7) A start job is running for…odes in /dev (1min 10s / no limit)
+M[*     ] (3 of 7) A start job is running for…odes in /dev (1min 11s / no limit)
+M[**    ] (3 of 7) A start job is running for…odes in /dev (1min 11s / no limit)
+M[***   ] (4 of 7) A start job is running for… Resolution (1min 12s / 10min 43s)
+M[ ***  ] (4 of 7) A start job is running for… Resolution (1min 12s / 10min 43s)
+M[  *** ] (4 of 7) A start job is running for… Resolution (1min 13s / 10min 43s)
+M[   ***] (5 of 7) A start job is running for /dev/mmcblk0p4 (1min 13s / 20min)
+M[    **] (5 of 7) A start job is running for /dev/mmcblk0p4 (1min 14s / 20min)
+M[     *] (5 of 7) A start job is running for /dev/mmcblk0p4 (1min 14s / 20min)
+M[    **] (6 of 7) A start job is running for…udev Devices (1min 15s / no limit)
+M[   ***] (6 of 7) A start job is running for…udev Devices (1min 16s / no limit)
+[  104.602384] systemd-journald[74]: Received client request to flush runtime journal.
+M[  *** ] (6 of 7) A start job is running for…udev Devices (1min 16s / no limit)
+M[ ***  ] (7 of 7) A start job is running for…chronization (1min 17s / 11min 6s)
+M[  OK  ] Finished Flush Journal to Persistent Storage.
+[***   ] (2 of 6) A start job is running for…odes in /dev (1min 20s / no limit)
+M[**    ] (2 of 6) A start job is running for…odes in /dev (1min 20s / no limit)
+M[*     ] (3 of 6) A start job is running for… Resolution (1min 21s / 10min 43s)
+M[**    ] (3 of 6) A start job is running for… Resolution (1min 21s / 10min 43s)
+M[***   ] (3 of 6) A start job is running for… Resolution (1min 22s / 10min 43s)
+M[ ***  ] (4 of 6) A start job is running for /dev/mmcblk0p4 (1min 22s / 20min)
+M[  *** ] (4 of 6) A start job is running for /dev/mmcblk0p4 (1min 23s / 20min)
+M[   ***] (4 of 6) A start job is running for /dev/mmcblk0p4 (1min 23s / 20min)
+M[    **] (5 of 6) A start job is running for…udev Devices (1min 24s / no limit)
+M[     *] (5 of 6) A start job is running for…udev Devices (1min 24s / no limit)
+M[    **] (5 of 6) A start job is running for…udev Devices (1min 25s / no limit)
+M[   ***] (6 of 6) A start job is running for…chronization (1min 25s / 11min 6s)
+M[  *** ] (6 of 6) A start job is running for…chronization (1min 25s / 11min 6s)
+M[ ***  ] (6 of 6) A start job is running for…chronization (1min 26s / 11min 6s)
+M[***   ] (1 of 6) A start job is running for /dev/ttyAMA0 (1min 26s / 20min)
+M[**    ] (1 of 6) A start job is running for /dev/ttyAMA0 (1min 27s / 20min)
+M[  OK  ] Finished Create Static Device Nodes in /dev.
+[  OK  ] Reached target Preparation for Local File Systems.
+         Starting Rule-based Manager for Device Events and Files...
+[*     ] (1 of 6) A start job is running for /dev/ttyAMA0 (1min 30s / 20min)
+M[**    ] (2 of 6) A start job is running for… Resolution (1min 31s / 10min 43s)
+M[***   ] (2 of 6) A start job is running for… Resolution (1min 31s / 10min 43s)
+M[ ***  ] (2 of 6) A start job is running for… Resolution (1min 32s / 10min 43s)
+M[  *** ] (3 of 6) A start job is running for /dev/mmcblk0p4 (1min 32s / 20min)
+M[   ***] (3 of 6) A start job is running for /dev/mmcblk0p4 (1min 33s / 20min)
+M[    **] (3 of 6) A start job is running for /dev/mmcblk0p4 (1min 33s / 20min)
+M[     *] (4 of 6) A start job is running for…udev Devices (1min 34s / no limit)
+M[    **] (4 of 6) A start job is running for…udev Devices (1min 34s / no limit)
+M[   ***] (4 of 6) A start job is running for…udev Devices (1min 35s / no limit)
+M[  *** ] (5 of 6) A start job is running for…chronization (1min 35s / 11min 6s)
+M[ ***  ] (5 of 6) A start job is running for…chronization (1min 36s / 11min 6s)
+M[  OK  ] Started Network Time Synchronization.
+[  OK  ] Reached target System Time Set.
+[***   ] (3 of 5) A start job is running for /dev/mmcblk0p4 (1min 38s / 20min)
+M[**    ] (4 of 5) A start job is running for…udev Devices (1min 39s / no limit)
+M[*     ] (4 of 5) A start job is running for…udev Devices (1min 39s / no limit)
+M[**    ] (4 of 5) A start job is running for…udev Devices (1min 40s / no limit)
+M[***   ] (5 of 5) A start job is running for…s and Files (1min 40s / 11min 28s)
+M[ ***  ] (5 of 5) A start job is running for…s and Files (1min 41s / 11min 28s)
+M[  *** ] (5 of 5) A start job is running for…s and Files (1min 41s / 11min 28s)
+M[   ***] (1 of 5) A start job is running for /dev/ttyAMA0 (1min 42s / 20min)
+M[    **] (1 of 5) A start job is running for /dev/ttyAMA0 (1min 42s / 20min)
+M[     *] (1 of 5) A start job is running for /dev/ttyAMA0 (1min 43s / 20min)
+M[  OK  ] Started Network Name Resolution.
+[  OK  ] Reached target Host and Network Name Lookups.
+[    **] (3 of 4) A start job is running for…udev Devices (1min 46s / no limit)
+M[   ***] (3 of 4) A start job is running for…udev Devices (1min 46s / no limit)
+M[  *** ] (3 of 4) A start job is running for…udev Devices (1min 47s / no limit)
+M[ ***  ] (4 of 4) A start job is running for…s and Files (1min 47s / 11min 28s)
+M[***   ] (4 of 4) A start job is running for…s and Files (1min 48s / 11min 28s)
+M[**    ] (4 of 4) A start job is running for…s and Files (1min 49s / 11min 28s)
+M[*     ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 49s / 20min)
+M[**    ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 50s / 20min)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 51s / 20min)
+M[ ***  ] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 52s / 20min)
+M[  *** ] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 52s / 20min)
+M[   ***] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 53s / 20min)
+M[    **] (3 of 4) A start job is running for…udev Devices (1min 53s / no limit)
+M[     *] (3 of 4) A start job is running for…udev Devices (1min 54s / no limit)
+M[    **] (3 of 4) A start job is running for…udev Devices (1min 54s / no limit)
+M[   ***] (4 of 4) A start job is running for…s and Files (1min 54s / 11min 28s)
+M[  *** ] (4 of 4) A start job is running for…s and Files (1min 55s / 11min 28s)
+M[ ***  ] (4 of 4) A start job is running for…s and Files (1min 55s / 11min 28s)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 56s / 20min)
+M[**    ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 56s / 20min)
+M[*     ] (1 of 4) A start job is running for /dev/ttyAMA0 (1min 57s / 20min)
+M[**    ] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 57s / 20min)
+M[***   ] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 57s / 20min)
+M[ ***  ] (2 of 4) A start job is running for /dev/mmcblk0p4 (1min 58s / 20min)
+M[  *** ] (3 of 4) A start job is running for…udev Devices (1min 58s / no limit)
+M[   ***] (3 of 4) A start job is running for…udev Devices (1min 59s / no limit)
+M[    **] (3 of 4) A start job is running for…udev Devices (1min 59s / no limit)
+M[     *] (4 of 4) A start job is running for…vents and Files (2min / 11min 28s)
+M[    **] (4 of 4) A start job is running for…vents and Files (2min / 11min 28s)
+M[   ***] (4 of 4) A start job is running for…ts and Files (2min 1s / 11min 28s)
+M[  OK  ] Started Rule-based Manager for Device Events and Files.
+         Starting Network Configuration...
+[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 3s / 20min)
+M[ ***  ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 3s / 20min)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 4s / 20min)
+M[**    ] (2 of 4) A start job is running for…Configuration (2min 4s / 12min 1s)
+M[*     ] (2 of 4) A start job is running for…Configuration (2min 5s / 12min 1s)
+M[**    ] (2 of 4) A start job is running for…Configuration (2min 5s / 12min 1s)
+M[***   ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 6s / 20min)
+M[ ***  ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 7s / 20min)
+M[  *** ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 7s / 20min)
+M[   ***] (4 of 4) A start job is running for… udev Devices (2min 8s / no limit)
+M[    **] (4 of 4) A start job is running for… udev Devices (2min 8s / no limit)
+M[     *] (4 of 4) A start job is running for… udev Devices (2min 9s / no limit)
+M[    **] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 9s / 20min)
+M[   ***] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 10s / 20min)
+M[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 10s / 20min)
+M[ ***  ] (2 of 4) A start job is running for…onfiguration (2min 11s / 12min 1s)
+M[***   ] (2 of 4) A start job is running for…onfiguration (2min 11s / 12min 1s)
+M[**    ] (2 of 4) A start job is running for…onfiguration (2min 12s / 12min 1s)
+M[*     ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 12s / 20min)
+M[**    ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 13s / 20min)
+M[***   ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 13s / 20min)
+M[ ***  ] (4 of 4) A start job is running for…udev Devices (2min 14s / no limit)
+M[  *** ] (4 of 4) A start job is running for…udev Devices (2min 15s / no limit)
+M[   ***] (4 of 4) A start job is running for…udev Devices (2min 15s / no limit)
+M[    **] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 16s / 20min)
+M[     *] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 16s / 20min)
+M[    **] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 17s / 20min)
+M[   ***] (2 of 4) A start job is running for…onfiguration (2min 17s / 12min 1s)
+M[  *** ] (2 of 4) A start job is running for…onfiguration (2min 18s / 12min 1s)
+M[ ***  ] (2 of 4) A start job is running for…onfiguration (2min 18s / 12min 1s)
+M[***   ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 19s / 20min)
+M[**    ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 20s / 20min)
+M[*     ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 20s / 20min)
+M[**    ] (4 of 4) A start job is running for…udev Devices (2min 21s / no limit)
+M[***   ] (4 of 4) A start job is running for…udev Devices (2min 22s / no limit)
+M[ ***  ] (4 of 4) A start job is running for…udev Devices (2min 23s / no limit)
+M[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 24s / 20min)
+M[   ***] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 25s / 20min)
+[  173.265263] cfg80211: Loading compiled-in X.509 certificates for regulatory database
+M[    **] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 25s / 20min)
+M[     *] (2 of 4) A start job is running for…onfiguration (2min 26s / 12min 1s)
+M[    **] (2 of 4) A start job is running for…onfiguration (2min 27s / 12min 1s)
+M[   ***] (2 of 4) A start job is running for…onfiguration (2min 27s / 12min 1s)
+M[  *** ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 28s / 20min)
+M[ ***  ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 28s / 20min)
+M[***   ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 29s / 20min)
+[  177.734529] Loaded X.509 cert 'sforshee: 00b28ddf47aef9cea7'
+[  177.774073] Loaded X.509 cert 'wens: 61c038651aabdcf94bd0ac7ff06c7248db18c600'
+M[**    ] (4 of 4) A start job is running for…udev Devices (2min 30s / no limit)
+M[*     ] (4 of 4) A start job is running for…udev Devices (2min 30s / no limit)
+M[**    ] (4 of 4) A start job is running for…udev Devices (2min 31s / no limit)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 32s / 20min)
+[  180.510877] faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+[  180.514321] cfg80211: failed to load regulatory.db
+M[ ***  ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 33s / 20min)
+M[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 33s / 20min)
+M[   ***] (2 of 4) A start job is running for…onfiguration (2min 36s / 12min 1s)
+M[    **] (2 of 4) A start job is running for…onfiguration (2min 38s / 12min 1s)
+M[     *] (2 of 4) A start job is running for…onfiguration (2min 39s / 12min 1s)
+M[    **] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 39s / 20min)
+M[   ***] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 40s / 20min)
+M[  *** ] (3 of 4) A start job is running for /dev/mmcblk0p4 (2min 40s / 20min)
+M[ ***  ] (4 of 4) A start job is running for…udev Devices (2min 42s / no limit)
+M[***   ] (4 of 4) A start job is running for…udev Devices (2min 42s / no limit)
+M[**    ] (4 of 4) A start job is running for…udev Devices (2min 43s / no limit)
+M[*     ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 43s / 20min)
+M[**    ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 44s / 20min)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (2min 44s / 20min)
+M[ ***  ] (2 of 4) A start job is running for…onfiguration (2min 45s / 12min 1s)
+M[  OK  ] Started Network Configuration.
+[  OK  ] Reached target Network.
+         Starting Enable Persistent Storage in systemd-networkd...
+         Starting Wait for Network to be Configured...
+[  *** ] (3 of 5) A start job is running for…emd-networkd (2min 47s / no limit)
+M[   ***] (3 of 5) A start job is running for…emd-networkd (2min 48s / no limit)
+M[    **] (4 of 5) A start job is running for…udev Devices (2min 48s / no limit)
+M[     *] (4 of 5) A start job is running for…udev Devices (2min 49s / no limit)
+M[    **] (4 of 5) A start job is running for…udev Devices (2min 49s / no limit)
+M[   ***] (5 of 5) A start job is running for…e Configured (2min 50s / no limit)
+M[  *** ] (5 of 5) A start job is running for…e Configured (2min 50s / no limit)
+M[ ***  ] (5 of 5) A start job is running for…e Configured (2min 51s / no limit)
+M[***   ] (1 of 5) A start job is running for /dev/ttyAMA0 (2min 51s / 20min)
+M[**    ] (1 of 5) A start job is running for /dev/ttyAMA0 (2min 52s / 20min)
+M[*     ] (1 of 5) A start job is running for /dev/ttyAMA0 (2min 53s / 20min)
+M[**    ] (2 of 5) A start job is running for /dev/mmcblk0p4 (2min 53s / 20min)
+M[***   ] (2 of 5) A start job is running for /dev/mmcblk0p4 (2min 53s / 20min)
+M[ ***  ] (2 of 5) A start job is running for /dev/mmcblk0p4 (2min 54s / 20min)
+M[  *** ] (3 of 5) A start job is running for…emd-networkd (2min 54s / no limit)
+M[   ***] (3 of 5) A start job is running for…emd-networkd (2min 55s / no limit)
+M[    **] (3 of 5) A start job is running for…emd-networkd (2min 55s / no limit)
+M[     *] (4 of 5) A start job is running for…udev Devices (2min 56s / no limit)
+M[    **] (4 of 5) A start job is running for…udev Devices (2min 56s / no limit)
+M[   ***] (4 of 5) A start job is running for…udev Devices (2min 57s / no limit)
+M[  *** ] (5 of 5) A start job is running for…e Configured (2min 57s / no limit)
+M[ ***  ] (5 of 5) A start job is running for…e Configured (2min 58s / no limit)
+M[***   ] (5 of 5) A start job is running for…e Configured (2min 59s / no limit)
+M[**    ] (1 of 5) A start job is running for /dev/ttyAMA0 (2min 59s / 20min)
+M[*     ] (1 of 5) A start job is running for /dev/ttyAMA0 (3min / 20min)
+M[**    ] (1 of 5) A start job is running for /dev/ttyAMA0 (3min / 20min)
+M[***   ] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 1s / 20min)
+M[ ***  ] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 1s / 20min)
+M[  *** ] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 2s / 20min)
+M[   ***] (3 of 5) A start job is running for…temd-networkd (3min 2s / no limit)
+M[    **] (3 of 5) A start job is running for…temd-networkd (3min 3s / no limit)
+M[     *] (3 of 5) A start job is running for…temd-networkd (3min 3s / no limit)
+M[    **] (4 of 5) A start job is running for… udev Devices (3min 3s / no limit)
+M[   ***] (4 of 5) A start job is running for… udev Devices (3min 4s / no limit)
+M[  *** ] (4 of 5) A start job is running for… udev Devices (3min 4s / no limit)
+M[ ***  ] (5 of 5) A start job is running for…be Configured (3min 5s / no limit)
+M[***   ] (5 of 5) A start job is running for…be Configured (3min 5s / no limit)
+M[**    ] (5 of 5) A start job is running for…be Configured (3min 6s / no limit)
+M[*     ] (1 of 5) A start job is running for /dev/ttyAMA0 (3min 6s / 20min)
+M[**    ] (1 of 5) A start job is running for /dev/ttyAMA0 (3min 7s / 20min)
+M[***   ] (1 of 5) A start job is running for /dev/ttyAMA0 (3min 7s / 20min)
+M[ ***  ] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 8s / 20min)
+M[  *** ] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 8s / 20min)
+M[   ***] (2 of 5) A start job is running for /dev/mmcblk0p4 (3min 9s / 20min)
+M[    **] (3 of 5) A start job is running for…temd-networkd (3min 9s / no limit)
+M[     *] (3 of 5) A start job is running for…emd-networkd (3min 10s / no limit)
+M[    **] (3 of 5) A start job is running for…emd-networkd (3min 10s / no limit)
+M[   ***] (4 of 5) A start job is running for…udev Devices (3min 11s / no limit)
+M[  *** ] (4 of 5) A start job is running for…udev Devices (3min 11s / no limit)
+M[ ***  ] (4 of 5) A start job is running for…udev Devices (3min 12s / no limit)
+M[***   ] (5 of 5) A start job is running for…e Configured (3min 13s / no limit)
+M[**    ] (5 of 5) A start job is running for…e Configured (3min 13s / no limit)
+M[  OK  ] Finished Enable Persistent Storage in systemd-networkd.
+[*     ] (3 of 4) A start job is running for…udev Devices (3min 17s / no limit)
+M[**    ] (4 of 4) A start job is running for…e Configured (3min 17s / no limit)
+M[***   ] (4 of 4) A start job is running for…e Configured (3min 18s / no limit)
+M[ ***  ] (4 of 4) A start job is running for…e Configured (3min 18s / no limit)
+M[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 19s / 20min)
+M[   ***] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 19s / 20min)
+M[    **] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 20s / 20min)
+M[     *] (2 of 4) A start job is running for /dev/mmcblk0p4 (3min 20s / 20min)
+M[    **] (2 of 4) A start job is running for /dev/mmcblk0p4 (3min 21s / 20min)
+M[   ***] (2 of 4) A start job is running for /dev/mmcblk0p4 (3min 21s / 20min)
+M[  *** ] (3 of 4) A start job is running for…udev Devices (3min 22s / no limit)
+M[ ***  ] (3 of 4) A start job is running for…udev Devices (3min 22s / no limit)
+M[***   ] (3 of 4) A start job is running for…udev Devices (3min 23s / no limit)
+M[**    ] (4 of 4) A start job is running for…e Configured (3min 23s / no limit)
+M[*     ] (4 of 4) A start job is running for…e Configured (3min 24s / no limit)
+M[**    ] (4 of 4) A start job is running for…e Configured (3min 24s / no limit)
+M[***   ] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 24s / 20min)
+M[ ***  ] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 25s / 20min)
+M[  *** ] (1 of 4) A start job is running for /dev/ttyAMA0 (3min 25s / 20min)
+M[  OK  ] Finished Coldplug All udev Devices.
+[   ***] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 28s / 20min)
+M[    **] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 28s / 20min)
+M[     *] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 29s / 20min)
+M[    **] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 29s / 20min)
+M[   ***] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 30s / 20min)
+M[  *** ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 31s / 20min)
+M[ ***  ] (3 of 3) A start job is running for…e Configured (3min 31s / no limit)
+M[***   ] (3 of 3) A start job is running for…e Configured (3min 32s / no limit)
+M[**    ] (3 of 3) A start job is running for…e Configured (3min 32s / no limit)
+M[*     ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 33s / 20min)
+M[**    ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 33s / 20min)
+M[***   ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 34s / 20min)
+M[ ***  ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 34s / 20min)
+M[  *** ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 35s / 20min)
+M[   ***] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 35s / 20min)
+M[    **] (3 of 3) A start job is running for…e Configured (3min 36s / no limit)
+M[     *] (3 of 3) A start job is running for…e Configured (3min 36s / no limit)
+M[    **] (3 of 3) A start job is running for…e Configured (3min 37s / no limit)
+M[   ***] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 37s / 20min)
+M[  *** ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 38s / 20min)
+M[ ***  ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 38s / 20min)
+M[***   ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 39s / 20min)
+M[**    ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 40s / 20min)
+M[*     ] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 43s / 20min)
+M[**    ] (3 of 3) A start job is running for…e Configured (3min 47s / no limit)
+M[***   ] (3 of 3) A start job is running for…e Configured (3min 48s / no limit)
+M[ ***  ] (3 of 3) A start job is running for…e Configured (3min 49s / no limit)
+M[  *** ] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 50s / 20min)
+M[   ***] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 51s / 20min)
+M[    **] (1 of 3) A start job is running for /dev/ttyAMA0 (3min 52s / 20min)
+M[     *] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 53s / 20min)
+M[    **] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 54s / 20min)
+M[   ***] (2 of 3) A start job is running for /dev/mmcblk0p4 (3min 54s / 20min)
+M[  *** ] (3 of 3) A start job is running for…e Configured (3min 58s / no limit)
+M[ ***  ] (3 of 3) A start job is running for…e Configured (3min 59s / no limit)
+M[***   ] (3 of 3) A start job is running for…to be Configured (4min / no limit)
+M[**    ] (1 of 3) A start job is running for /dev/ttyAMA0 (4min / 20min)
+M[*     ] (1 of 3) A start job is running for /dev/ttyAMA0 (4min / 20min)
+M[**    ] (1 of 3) A start job is running for /dev/ttyAMA0 (4min 2s / 20min)
+M[***   ] (2 of 3) A start job is running for /dev/mmcblk0p4 (4min 2s / 20min)
+M[ ***  ] (2 of 3) A start job is running for /dev/mmcblk0p4 (4min 3s / 20min)
+M[  *** ] (2 of 3) A start job is running for /dev/mmcblk0p4 (4min 4s / 20min)
+M[   ***] (3 of 3) A start job is running for…be Configured (4min 4s / no limit)
+M[    **] (3 of 3) A start job is running for…be Configured (4min 5s / no limit)
+M[     *] (3 of 3) A start job is running for…be Configured (4min 5s / no limit)
+M[    **] (1 of 3) A start job is running for /dev/ttyAMA0 (4min 6s / 20min)
+M[   ***] (1 of 3) A start job is running for /dev/ttyAMA0 (4min 6s / 20min)
+M[  OK  ] Found device /dev/ttyAMA0.
+[  277.258841] virtio_net virtio0 enp0s2: renamed from eth0
+[  *** ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 11s / 20min)
+M[ ***  ] (2 of 2) A start job is running for…e Configured (4min 11s / no limit)
+M[***   ] (2 of 2) A start job is running for…e Configured (4min 12s / no limit)
+M[**    ] (2 of 2) A start job is running for…e Configured (4min 12s / no limit)
+M[*     ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 13s / 20min)
+M[**    ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 14s / 20min)
+M[***   ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 14s / 20min)
+M[ ***  ] (2 of 2) A start job is running for…e Configured (4min 14s / no limit)
+M[  *** ] (2 of 2) A start job is running for…e Configured (4min 15s / no limit)
+M[   ***] (2 of 2) A start job is running for…e Configured (4min 15s / no limit)
+M[    **] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 16s / 20min)
+M[     *] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 16s / 20min)
+M[    **] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 17s / 20min)
+M[   ***] (2 of 2) A start job is running for…e Configured (4min 17s / no limit)
+M[  *** ] (2 of 2) A start job is running for…e Configured (4min 18s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…e Configured (4min 19s / no limit)
+M[***   ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 19s / 20min)
+M[**    ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 20s / 20min)
+M[*     ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 20s / 20min)
+M[**    ] (2 of 2) A start job is running for…e Configured (4min 21s / no limit)
+M[***   ] (2 of 2) A start job is running for…e Configured (4min 21s / no limit)
+M[ ***  ] (2 of 2) A start job is running for…e Configured (4min 22s / no limit)
+M[  *** ] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 22s / 20min)
+M[   ***] (1 of 2) A start job is running for /dev/mmcblk0p4 (4min 33s / 20min)
+M[  OK  ] Found device /dev/mmcblk0p4.
+[    **] A start job is running for Wait for…e Configured (4min 48s / no limit)
+M         Starting File System Check on /dev/mmcblk0p4...
+[     *] (2 of 2) A start job is running for…e Configured (4min 49s / no limit)
+M[    **] (2 of 2) A start job is running for…e Configured (4min 49s / no limit)
+M[   ***] (2 of 2) A start job is running for…e Configured (4min 50s / no limit)
+M[  *** ] (1 of 2) A start job is running for…ev/mmcblk0p4 (4min 50s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…ev/mmcblk0p4 (4min 51s / no limit)
+M[***   ] (1 of 2) A start job is running for…ev/mmcblk0p4 (4min 51s / no limit)
+M[**    ] (2 of 2) A start job is running for…e Configured (4min 52s / no limit)
+M[*     ] (2 of 2) A start job is running for…e Configured (4min 52s / no limit)
+M[**    ] (2 of 2) A start job is running for…e Configured (4min 54s / no limit)
+M[***   ] (1 of 2) A start job is running for…ev/mmcblk0p4 (4min 55s / no limit)
+M[ ***  ] (1 of 2) A start job is running for…ev/mmcblk0p4 (4min 55s / no limit)
+M[FAILED] Failed to start Wait for Network to be Configured.
+See 'systemctl status systemd-networkd-wait-online.service' for details.
+[  OK  ] Reached target Network is Online.
+[  *** ] A start job is running for File Sys…n /dev/mmcblk0p4 (5min / no limit)
+M[   ***] A start job is running for File Sys…dev/mmcblk0p4 (5min 1s / no limit)
+M[    **] A start job is running for File Sys…dev/mmcblk0p4 (5min 2s / no limit)
+M[     *] A start job is running for File Sys…dev/mmcblk0p4 (5min 3s / no limit)
+M[    **] A start job is running for File Sys…dev/mmcblk0p4 (5min 3s / no limit)
+M[   ***] A start job is running for File Sys…dev/mmcblk0p4 (5min 4s / no limit)
+M[  *** ] A start job is running for File Sys…dev/mmcblk0p4 (5min 4s / no limit)
+M[ ***  ] A start job is running for File Sys…dev/mmcblk0p4 (5min 5s / no limit)
+M[***   ] A start job is running for File Sys…dev/mmcblk0p4 (5min 5s / no limit)
+M[**    ] A start job is running for File Sys…dev/mmcblk0p4 (5min 6s / no limit)
+M[*     ] A start job is running for File Sys…dev/mmcblk0p4 (5min 6s / no limit)
+M[**    ] A start job is running for File Sys…dev/mmcblk0p4 (5min 7s / no limit)
+M[***   ] A start job is running for File Sys…dev/mmcblk0p4 (5min 8s / no limit)
+M[ ***  ] A start job is running for File Sys…dev/mmcblk0p4 (5min 8s / no limit)
+M[  *** ] A start job is running for File Sys…dev/mmcblk0p4 (5min 9s / no limit)
+[  337.984872] CAN device driver interface
+M[   ***] A start job is running for File Sys…ev/mmcblk0p4 (5min 10s / no limit)
+[  338.568775] kvaser_pci 0000:00:03.0: initializing device 10e8:8406
+[  338.578013] kvaser_pci 0000:00:03.0: reg_base=237a4c71 conf_addr=99571a30 irq=37
+M[    **] A start job is running for File Sys…ev/mmcblk0p4 (5min 10s / no limit)
+M[     *] A start job is running for File Sys…ev/mmcblk0p4 (5min 11s / no limit)
+[  339.423073] kvaser_pci 0000:00:03.0: xilinx version=13 number of channels=0
+[  339.439146] kvaser_pci 0000:00:04.0: initializing device 10e8:8406
+[  339.506928] kvaser_pci 0000:00:04.0: reg_base=dd4a7488 conf_addr=204cab03 irq=38
+[  339.552049] kvaser_pci 0000:00:04.0: xilinx version=13 number of channels=0
+M[    **] A start job is running for File Sys…ev/mmcblk0p4 (5min 11s / no limit)
+M[   ***] A start job is running for File Sys…ev/mmcblk0p4 (5min 12s / no limit)
+M[  *** ] A start job is running for File Sys…ev/mmcblk0p4 (5min 13s / no limit)
+M[ ***  ] A start job is running for File Sys…ev/mmcblk0p4 (5min 13s / no limit)
+M[***   ] A start job is running for File Sys…ev/mmcblk0p4 (5min 14s / no limit)
+M[**    ] A start job is running for File Sys…ev/mmcblk0p4 (5min 14s / no limit)
+M[*     ] A start job is running for File Sys…ev/mmcblk0p4 (5min 15s / no limit)
+M[**    ] A start job is running for File Sys…ev/mmcblk0p4 (5min 15s / no limit)
+M[***   ] A start job is running for File Sys…ev/mmcblk0p4 (5min 16s / no limit)
+M[ ***  ] A start job is running for File Sys…ev/mmcblk0p4 (5min 16s / no limit)
+M[  *** ] A start job is running for File Sys…ev/mmcblk0p4 (5min 17s / no limit)
+M[   ***] A start job is running for File Sys…ev/mmcblk0p4 (5min 17s / no limit)
+M[    **] A start job is running for File Sys…ev/mmcblk0p4 (5min 18s / no limit)
+M[     *] A start job is running for File Sys…ev/mmcblk0p4 (5min 18s / no limit)
+M[    **] A start job is running for File Sys…ev/mmcblk0p4 (5min 19s / no limit)
+M[  OK  ] Finished File System Check on /dev/mmcblk0p4.
+         Mounting /data...
+[  349.472208] gw_status: loading out-of-tree module taints kernel.
+[  350.207285] gw-status gw-status: LED and button ready (debounce software 20 ms)
+[   ***] A start job is running for /data (5min 23s / 15min 20s)
+M[  *** ] A start job is running for /data (5min 24s / 15min 20s)
+M[ ***  ] A start job is running for /data (5min 25s / 15min 20s)
+M[***   ] A start job is running for /data (5min 26s / 15min 20s)
+M[**    ] A start job is running for /data (5min 26s / 15min 20s)
+M[*     ] A start job is running for /data (5min 27s / 15min 20s)
+M[**    ] A start job is running for /data (5min 27s / 15min 20s)
+M[***   ] A start job is running for /data (5min 28s / 15min 20s)
+M[ ***  ] A start job is running for /data (5min 29s / 15min 20s)
+M[  *** ] A start job is running for /data (5min 30s / 15min 20s)
+M[   ***] A start job is running for /data (5min 31s / 15min 20s)
+M[    **] A start job is running for /data (5min 31s / 15min 20s)
+M[     *] A start job is running for /data (5min 31s / 15min 20s)
+M[    **] A start job is running for /data (5min 32s / 15min 20s)
+M[   ***] A start job is running for /data (5min 33s / 15min 20s)
+M[  *** ] A start job is running for /data (5min 33s / 15min 20s)
+[  361.921796] EXT4-fs (mmcblk0p4): mounted filesystem ac5ff2db-41a7-43ec-8cb4-2cd05c904eda r/w with ordered data mode. Quota mode: none.
+M[  OK  ] Mounted /data.
+         Starting Grow File System on /data...
+         Starting Virtual Console Setup...
+[ ***  ] (2 of 2) A start job is running for…ual Console Setup (20s / no limit)
+M[***   ] (2 of 2) A start job is running for…ual Console Setup (20s / no limit)
+[  395.746063] EXT4-fs (mmcblk0p4): resizing filesystem from 487424 to 487424 blocks
+M[**    ] (2 of 2) A start job is running for…ual Console Setup (21s / no limit)
+M[*     ] (1 of 2) A start job is running for…stem on /data (6min 8s / no limit)
+M[  OK  ] Finished Grow File System on /data.
+[  OK  ] Reached target Local File Systems.
+         Starting Create System Files and Directories...
+         Starting Update is Completed...
+[**    ] (1 of 3) A start job is running for…is Completed (6min 12s / no limit)
+M[***   ] (1 of 3) A start job is running for…is Completed (6min 13s / no limit)
+M[ ***  ] (2 of 3) A start job is running for…ual Console Setup (27s / no limit)
+M[  *** ] (2 of 3) A start job is running for…ual Console Setup (28s / no limit)
+M[   ***] (2 of 3) A start job is running for…ual Console Setup (28s / no limit)
+M[    **] (3 of 3) A start job is running for… Directories (6min 15s / no limit)
+M[     *] (3 of 3) A start job is running for… Directories (6min 16s / no limit)
+M[    **] (3 of 3) A start job is running for… Directories (6min 16s / no limit)
+M[   ***] (1 of 3) A start job is running for…is Completed (6min 17s / no limit)
+M[  *** ] (1 of 3) A start job is running for…is Completed (6min 18s / no limit)
+M[ ***  ] (1 of 3) A start job is running for…is Completed (6min 18s / no limit)
+M[***   ] (2 of 3) A start job is running for…ual Console Setup (32s / no limit)
+M[**    ] (2 of 3) A start job is running for…ual Console Setup (33s / no limit)
+M[*     ] (2 of 3) A start job is running for…ual Console Setup (33s / no limit)
+M[**    ] (3 of 3) A start job is running for… Directories (6min 20s / no limit)
+M[***   ] (3 of 3) A start job is running for… Directories (6min 22s / no limit)
+M[  OK  ] Finished Virtual Console Setup.
+[  OK  ] Finished Update is Completed.
+[ ***  ] A start job is running for Create S… Directories (6min 30s / no limit)
+M[  *** ] A start job is running for Create S… Directories (6min 30s / no limit)
+M[   ***] A start job is running for Create S… Directories (6min 31s / no limit)
+M[    **] A start job is running for Create S… Directories (6min 31s / no limit)
+M[  OK  ] Finished Create System Files and Directories.
+[  OK  ] Reached target System Initialization.
+[  OK  ] Started Discard unused filesystem blocks once a week.
+[  OK  ] Started Daily Cleanup of Temporary Directories.
+[  OK  ] Reached target Timer Units.
+[  OK  ] Listening on D-Bus System Message Bus Socket.
+[  OK  ] Listening on Hostname Service Socket.
+[  OK  ] Reached target Socket Units.
+[  OK  ] Reached target Basic System.
+         Starting D-Bus System Message Bus...
+         Starting Bring up CAN interface can0 at 500 kbit/s...
+         Starting Bring up CAN interface can1 at 500 kbit/s...
+         Starting Configure the AS7341 IIO buffer for gatewayd...
+[  OK  ] Started Serial Getty on ttyAMA0.
+[  OK  ] Reached target Login Prompts.
+[!p[!pP+q6E616D65\
+Trusted sensor network gateway
+gateway login: root
+[  442.716060] kvaser_pci 0000:00:03.0 can0: setting BTR0=0x00 BTR1=0x1c
+[  443.002116] kvaser_pci 0000:00:04.0 can1: setting BTR0=0x00 BTR1=0x1c
+
+# 
+# dmesg -n 1
+# echo 'AXAC''VKXXYK'
+AXACVKXXYK
+# run() { echo -n "$MARKER"; sh -c "$@"; echo "$MARKER $?"; }
+# echo 'JJHP''VWVEHV'
+JJHPVWVEHV
+# MARKER='CFVG''JHLVSV' run 'systemctl is-system-running --wait'
+CFVGJHLVSVdegraded
+CFVGJHLVSV 1
+# echo 'MMCG''LJTBNW'
+MMCGLJTBNW
+# MARKER='SAPL''EGHEWZ' run 'cat /data/lg-marker; fw_printenv slot'
+SAPLEGHEWZbefore
+slot=A
+SAPLEGHEWZ 0
+# 
