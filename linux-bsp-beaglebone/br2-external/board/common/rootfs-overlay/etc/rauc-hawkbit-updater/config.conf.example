@@ -17,10 +17,10 @@
 # hawkBit DDI endpoint. host:port, no scheme; ssl selects https.
 hawkbit_server = hawkbit.example.net:8443
 ssl = true
-# Verify the server certificate against the trust store. The trusted CA bundle
-# is set with ssl_engine/the system store; for a private CA, add the CA to
-# /etc/ssl/certs or pin it per deployment. The emulation demo documents the
-# trade-off it makes here.
+# Verify the server certificate. rauc-hawkbit-updater 1.4 has no key for its
+# own CA file: it trusts the system store (/etc/ssl/certs/ca-certificates.crt),
+# so a private server CA goes into that bundle. T-QEMU-OTA does exactly that
+# with the test CA and keeps verification on.
 ssl_verify = true
 # DDI tenant and this device's controller id (its target name in hawkBit).
 tenant_id = DEFAULT
