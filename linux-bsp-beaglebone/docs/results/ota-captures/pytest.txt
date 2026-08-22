@@ -1,0 +1,29 @@
+T-QEMU-OTA, test/qemu/test_ota_hawkbit.py, under flock /tmp/gw-qemu.lock
+image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built  18:49 UTC
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/sameera/embedded/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/sameera/embedded/linux-bsp-beaglebone
+configfile: pytest.ini
+plugins: timeout-2.4.0
+collecting ... collected 2 items
+
+test/qemu/test_ota_hawkbit.py::test_ota_install_and_confirm PASSED       [ 50%]
+test/qemu/test_ota_hawkbit.py::test_ota_untrusted_bundle_rejected PASSED [100%]
+
+==================================== PASSES ====================================
+_________________________ test_ota_install_and_confirm _________________________
+----------------------------- Captured stdout call -----------------------------
+issued /tmp/pytest-of-sameera/pytest-21/test_ota_install_and_confirm0/ota-certs/client.crt for gw-0a7b1c2d, 90 days
+ota certs in /tmp/pytest-of-sameera/pytest-21/test_ota_install_and_confirm0/ota-certs (client CN gw-0a7b1c2d, server reuses broker identity)
+______________________ test_ota_untrusted_bundle_rejected ______________________
+----------------------------- Captured stdout call -----------------------------
+issued /tmp/pytest-of-sameera/pytest-21/test_ota_untrusted_bundle_reje0/ota-certs/client.crt for gw-0a7b1c2d, 90 days
+ota certs in /tmp/pytest-of-sameera/pytest-21/test_ota_untrusted_bundle_reje0/ota-certs (client CN gw-0a7b1c2d, server reuses broker identity)
+=========================== short test summary info ============================
+PASSED test/qemu/test_ota_hawkbit.py::test_ota_install_and_confirm
+PASSED test/qemu/test_ota_hawkbit.py::test_ota_untrusted_bundle_rejected
+======================== 2 passed in 804.20s (0:13:24) =========================
+pytest exit 0
+T20:04:29Z
