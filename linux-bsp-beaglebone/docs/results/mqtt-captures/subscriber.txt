@@ -1,0 +1,6 @@
+tsn/gw-qemu11/status retain=0 {"state":"online","version":"0.1.0"}
+tsn/gw-qemu11/events retain=0 {"ts":1795550869,"node":1,"type":"liveness","detail":"unseen -> online"}
+tsn/gw-qemu11/node/1/telemetry retain=0 {"node":1,"ts":1795550877,"v":{"ax":12,"ay":-8,"az":1003,"acc_degraded":0,"acc_overrun":0}}
+tsn/gw-qemu11/node/1/telemetry retain=0 {"node":1,"ts":1795550877,"v":{"temperature":23.45,"humidity":null,"pressure":101300,"env_degraded":0,"env_stale":0}}
+tsn/gw-qemu11/node/1/telemetry retain=0 {"node":1,"ts":1795550877,"v":{"node_state":1,"active_slot":0,"trial_boot":0,"confirmed":1,"reset_cause":0,"uptime_min":1,"busoff_count":0,"degraded_acc":0,"degraded_env":0,"degraded_log":0,"degraded_time":0}}
+tsn/gw-qemu11/status retain=0 {"state":"offline","version":"0.1.0"}

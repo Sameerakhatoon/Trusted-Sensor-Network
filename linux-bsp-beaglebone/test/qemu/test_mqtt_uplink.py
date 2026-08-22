@@ -14,10 +14,13 @@ and payloads, including null for the not-available value.
 
 Time: gatewayd starts the uplink only once systemd-timesyncd has
 synchronised (/run/systemd/timesync/synchronized), because the BBB has no
-RTC battery and a wrong clock fails certificate validation. QEMU user
-networking reaches no NTP server, so in emulation that never happens. The
-emulated board does have a correct clock (QEMU's pl031 RTC is the host
-clock), so the SD copy gets a test-only drop-in setting
+RTC battery and a wrong clock fails certificate validation. In emulation
+that depends on QEMU user networking reaching a public NTP server, which an
+offline or firewalled build host does not (with network access it does
+sync: the  run captured NTPSynchronized=yes). The emulated board
+does have a correct clock (QEMU's pl031 RTC is the host clock), so to keep
+the test independent of the host's internet access the SD copy gets a
+test-only drop-in setting
 GATEWAYD_SKIP_TIMESYNC=1 for gatewayd, the skip gatewayd itself provides
 (gatewayd/src/main.c, uplink_try), and the test asserts the guest clock
 agrees with the host instead. The image and its gatewayd.service are not
@@ -31,6 +34,7 @@ otherwise.
 import json
 import os
 import pathlib
+import re
 import shutil
 import socket
 import subprocess
@@ -48,8 +52,8 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 CAPTURE_DIR = pathlib.Path(os.environ.get("GW_MQTT_CAPTURE_DIR",
                                           str(REPO / "docs/results/mqtt-captures")))
 # test-only, written into the SD copy's root partitions (both slots)
-TIMESYNC_DROPIN = ("# T-QEMU-11 only (test/qemu/test_mqtt_uplink.py): QEMU user networking\n"
-                   "# reaches no NTP server; the emulated RTC is the host clock.\n"
+TIMESYNC_DROPIN = ("# T-QEMU-11 only (test/qemu/test_mqtt_uplink.py): NTP may be unreachable\n"
+                   "# from QEMU user networking; the emulated RTC is the host clock.\n"
                    "[Service]\nEnvironment=GATEWAYD_SKIP_TIMESYNC=1\n")
 # GW_QEMU_JOURNAL_CONSOLE=1 forwards the guest journal (notice and above) to
 # the console log, to see why a unit failed or who asked for a reboot
@@ -166,18 +170,22 @@ def test_qemu11_mqtt_uplink_end_to_end(images, tmp_path, logdir, broker):
             guest_now = int(gw.ok("date +%s").splitlines()[-1])
             assert abs(guest_now - time.time()) < 300, (guest_now, time.time())
             cap["clock"] = f"guest {guest_now} host {int(time.time())}"
+            cap["network"] = gw.run("ip -4 -o addr show; networkctl --no-pager list")[0]
             cap["timesync"] = gw.run("timedatectl show -p NTPSynchronized; "
                                      "ls /run/systemd/timesync/ 2>&1")[0]
+            # "& sleep 1", not a trailing "&": Gateway.run appends "; echo",
+            # and "&;" is a shell syntax error
             gw.ok("python3 /usr/libexec/gw-test/node_sim.py --iface can1 --nodes 1 --env-na "
-                  ">/tmp/node_sim.log 2>&1 &")
+                  ">/tmp/node_sim.log 2>&1 & sleep 1")
             end = time.time() + 600
             while time.time() < end:
                 if any(t.endswith("/node/1/telemetry") and '"humidity":null' in p for t, p, _ in got):
                     break
                 time.sleep(5)
+            cap["node_sim"] = gw.run("tail -n 10 /tmp/node_sim.log")[0]
             cap["gwctl_status"] = gw.run("gwctl status")[0]
             cap["journal"] = gw.run("journalctl -b -o short-monotonic -u gatewayd --no-pager "
-                                    "| grep -i 'uplink\\|mqtt' | tail -n 20", timeout=120)[0]
+                                    "| grep -i 'uplink\\|mqtt\\|connected to' | tail -n 20", timeout=120)[0]
             status = [json.loads(p) for t, p, _ in got if t == f"tsn/{CN}/status"]
             tele = [json.loads(p) for t, p, _ in got if t == f"tsn/{CN}/node/1/telemetry"]
             assert status and status[-1]["state"] == "online", got[:5]
@@ -195,6 +203,9 @@ def test_qemu11_mqtt_uplink_end_to_end(images, tmp_path, logdir, broker):
         _save_captures(cap, got, broker.parent / "mosquitto.log")
 
 
+ANSI = re.compile(r"\x1b\[[0-9;:]*m")      # colour codes in guest output
+
+
 def _save_captures(cap, got, mosquitto_log):
     """What the host subscriber received and what the gateway reported, kept
     under docs/results/mqtt-captures/ (overwritten by each run)."""
@@ -204,7 +215,7 @@ def _save_captures(cap, got, mosquitto_log):
             f.write(f"{t} retain={int(r)} {p}\n")
     with open(CAPTURE_DIR / "gateway.txt", "w") as f:
         for k, v in cap.items():
-            f.write(f"== {k}\n{v}\n\n")
+            f.write(f"== {k}\n{ANSI.sub('', v)}\n\n")
     if mosquitto_log.exists():
         # connection and subscription lines only; the per-message lines are
         # in subscriber.txt already

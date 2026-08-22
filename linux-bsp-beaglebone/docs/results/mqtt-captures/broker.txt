@@ -1,0 +1,21 @@
+1795550669: mosquitto version 2.0.18 starting
+1795550669: Config loaded from /tmp/pytest-of-sameera/pytest-22/test_qemu11_mqtt_uplink_end_to0/mosquitto.conf.
+1795550669: Opening ipv4 listen socket on port 8883.
+1795550669: mosquitto version 2.0.18 running
+1795550670: New connection from 127.0.0.1:44197 on port 8883.
+1795550670: New client connected from 127.0.0.1:44197 as t-qemu-11 (p2, c1, k60, u'subscriber').
+1795550670: No will message specified.
+1795550670: Sending CONNACK to t-qemu-11 (0, 0)
+1795550670: Received SUBSCRIBE from t-qemu-11
+1795550670: 	tsn/gw-qemu11/# (QoS 1)
+1795550670: t-qemu-11 1 tsn/gw-qemu11/#
+1795550670: Sending SUBACK to t-qemu-11
+1795550857: New connection from 127.0.0.1:38270 on port 8883.
+1795550859: New client connected from 127.0.0.1:38270 as gw-qemu11 (p2, c1, k30, u'gw-qemu11').
+1795550859: Will message specified (37 bytes) (r1, q1).
+1795550859: 	tsn/gw-qemu11/status
+1795550859: Sending CONNACK to gw-qemu11 (0, 0)
+1795550880: OpenSSL Error[0]: error:0A000126:SSL routines::unexpected eof while reading
+1795550880: Client gw-qemu11 closed its connection.
+1795550881: Received DISCONNECT from t-qemu-11
+1795550881: Client t-qemu-11 disconnected.
