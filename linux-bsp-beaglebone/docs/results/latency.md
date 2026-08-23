@@ -1,9 +1,57 @@
 # Latency results
 
 Results of the real-time study of spec section 6.11 (RT-LAT-01 to
-RT-LAT-07). **Status: pending hardware.** Nothing has been measured. Every
-table below is a template; real-time numbers come from the BeagleBone Black
-only, never from QEMU (`docs/emulator-vs-hardware.md`, row 12).
+RT-LAT-07). **Status: pending hardware.** Nothing has been measured on the
+board. Every table below is a template; real-time numbers come from the
+BeagleBone Black only, never from QEMU (`docs/emulator-vs-hardware.md`,
+row 12). The one QEMU result, the RT smoke test in the next section, shows
+that the RT kernel and the bench work; it is not a latency result.
+
+## QEMU smoke test of the RT kernel (spec 8a, M10 Me)
+
+`test/qemu/test_rt_smoke.py` boots `qemu_arm_gateway_rt_defconfig` in QEMU
+(`virt`, `-cpu cortex-a15 -smp 1`, TCG) and checks three things:
+
+1. The RT kernel booted. `uname -v` carries `PREEMPT_RT`, and the running
+   config (`/proc/config.gz`) has `CONFIG_PREEMPT_RT=y`.
+2. IRQ handlers run as threads. `/proc/*/comm` lists `irq/NN-...` threads
+   for every device, for example `irq/37-can0` and `irq/39-gw-status`.
+3. The bench runs end to end. `run-latency.sh idle 60` classifies the
+   kernel as `rt`, runs `cyclictest -m -p 95 -i 1000 -h 1000 -q -D 60`, and
+   writes the histogram, the summary, the config and the system lines under
+   `/data/rt/`.
+
+Result of the run: **PASS** (218 s including the boot). The
+boot ended `running` with no failed unit. The cyclictest summary of that
+run:
+
+| Run | Min (us) | Avg (us) | Max (us) | Overflows (> 1000 us) |
+|---|---|---|---|---|
+| QEMU TCG, idle, 60 s (smoke only) | 22 | 425 | 190822 | 593 |
+
+**These numbers are not a latency measurement.** QEMU emulates the CPU in
+software (TCG) on a shared, loaded build host. The figures show the host's
+scheduling of the emulator thread, not the kernel's latency: a maximum of
+190 ms and 593 overflows mean only that the emulator thread was descheduled.
+They must not be compared with board results or published as RT latency.
+The board numbers come from T-HIL-33 to T-HIL-35 and are pending hardware.
+
+What the smoke run did find, and what was fixed for it:
+
+- `run-latency.sh` stopped under `set -e` on a machine without cpufreq,
+  because the governor line ended in a failing `cat`. QEMU `virt` has no
+  cpufreq, so the bench never started. Fixed; `system.txt` now
+  says `governor: none (no cpufreq)`.
+- Earlier RT images rebooted the guest right after login: `gw-health` was
+  installed without its execute bit, failed, and `FailureAction=reboot`
+  restarted the system. Fixed in the image (mode 0755) before this run.
+- Under heavy host load, udev coldplug of the RT image in TCG took more than
+  the 20 min device timeout and the boot ended in emergency mode. The test
+  fails at once with that reason rather than waiting for its login timeout.
+
+Captures of the passing run, in `rt-smoke-captures/`: `uname.txt`,
+`irq-threads.txt`, `histogram.txt`, `summary.txt`, `config.txt`,
+`system.txt`, `boot-state.txt`, `boot-warnings.txt`.
 
 ## Setup to record with every run
 
