@@ -52,14 +52,11 @@ wait_for as7341_dev || fail "no IIO device after probe"
 echo "ok 2: probe, channels, labels, defaults"
 
 # Play the device: clear SMUXEN once the driver sets it and, with the
-# argument "avalid", keep AVALID set.
+# argument "avalid", keep AVALID set. as7341_emu.py polls every 1 ms through
+# the SMBus ioctl; a shell loop of i2cget and i2cset was slower under TCG
+# than the driver's 100 ms SMUX timeout.
 emulate() {
-	while :; do
-		v=$(get_reg 0x80)
-		case $(( v & 0x10 )) in 16) set_reg 0x80 $(( v & ~0x10 )) ;; esac
-		[ "$1" = avalid ] && set_reg 0xa3 0x40
-		sleep 0.01
-	done
+	exec python3 "$(dirname "$0")/as7341_emu.py" "$bus" "$1"
 }
 stop_emulate() { kill "$EMU"; wait "$EMU" 2>/dev/null; EMU=""; }
 
