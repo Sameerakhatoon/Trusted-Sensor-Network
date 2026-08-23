@@ -275,7 +275,9 @@ def test_fi04_power_cut_around_mark_good(images, fresh_sd, logdir):
         assert booted_slot(gw) == "B"
         lines = journal_times(gw, "gw-health")
         healthy = [t for t, s in lines if "gw-health: healthy" in s]
-        finished = [t for t, s in lines if "Finished gw-health" in s]
+        # systemd names the unit by its Description ("Finished Gateway health
+        # check ..."), so time the end of mark-good from RAUC's own line
+        finished = [t for t, s in lines if "marked slot(s)" in s and "as good" in s]
         assert healthy and finished, lines
         mark_good_s = finished[-1] - healthy[-1]
         assert "upgrade_available=0" in gw.ok("fw_printenv upgrade_available")
@@ -318,10 +320,10 @@ def test_fi05_power_cut_during_telemetry(images, fresh_sd, logdir):
     the console delay). The newest stored sample must be within LOSS_S of
     it: one flush period plus that slack."""
     LOSS_S = 2.0
-    query = ("python3 -c \"import sqlite3; c=sqlite3.connect('/data/gatewayd/telemetry.db'); "
-             "print('IC', c.execute('pragma integrity_check').fetchone()[0]); "
-             "print('MAXTS', c.execute('select coalesce(max(ts_ns), 0) from samples')"
-             ".fetchone()[0])\"")
+    # the sqlite3 shell, not python3: the image's python3 has no sqlite3 module
+    query = ("sqlite3 /data/gatewayd/telemetry.db "
+             "\"select 'IC ' || group_concat(integrity_check, ' ') from pragma_integrity_check; "
+             "select 'MAXTS ' || coalesce(max(ts_ns), 0) from samples;\"")
     for i in range(RUNS):
         gw = gw_for(images, fresh_sd, logdir, "T-FI-05")
         gw.start()
