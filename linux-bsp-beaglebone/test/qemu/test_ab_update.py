@@ -353,7 +353,8 @@ def test_fi05_power_cut_during_telemetry(images, fresh_sd, logdir):
         gw.wait_login()
         gw.ok("systemctl stop gatewayd")
         out = gw.ok(query)
-        assert re.search(r"^IC ok$", out, re.M), f"run {i}: {out}"
+        # the console ends lines in \r\r\n
+        assert re.search(r"^IC ok\s*$", out, re.M), f"run {i}: {out}"
         newest = int(re.search(r"MAXTS (\d+)", out).group(1)) / 1e9
         assert cut_guest - newest <= LOSS_S, \
             f"run {i}: newest sample {cut_guest - newest:.2f} s before the cut"
