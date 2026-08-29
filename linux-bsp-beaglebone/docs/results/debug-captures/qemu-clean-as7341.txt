@@ -1,0 +1,15 @@
+[ 5091.601863] i2c-stub: Virtual chip at 0x39
+[ 5106.038999] gw-status gw-status: LED and button ready (debounce software 20 ms)
+[ 5170.262850] as7341 0-0039: supply vdd not found, using dummy regulator
+[ 5174.877731] as7341 0-0039: error -ENODEV: unexpected ID 0x00
+[ 5178.484307] i2c i2c-0: new_device: Instantiated device as7341 at 0x39
+[ 5235.564395] i2c i2c-0: delete_device: Deleting device as7341 at 0x39
+ok 1: wrong ID rejected
+[ 5241.715594] as7341 0-0039: supply vdd not found, using dummy regulator
+[ 5252.974053] i2c i2c-0: new_device: Instantiated device as7341 at 0x39
+ok 2: probe, channels, labels, defaults
+[ 5388.283319] as7341 0-0039: SMUX command timed out
+[ 5388.446041] as7341 0-0039: SMUX command timed out
+cat: read error: Connection timed out
+T-QEMU-06 FAIL: read F1
+(as7341-stub.sh exit status 1)

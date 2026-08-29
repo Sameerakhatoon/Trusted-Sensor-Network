@@ -1,0 +1,68 @@
+[ 5548.310782] bugdemo: reading freed memory
+[ 5548.311026] ==================================================================
+[ 5548.311203] BUG: KASAN: slab-use-after-free in bugdemo_uaf+0x44/0x64 [bugdemo]
+[ 5548.311441] Read of size 1 at addr c5e75f04 by task sh/692
+
+[ 5548.311629] CPU: 0 UID: 0 PID: 692 Comm: sh Tainted: G    B      O        7.3.4 #1 VOLUNTARY 
+[ 5548.311791] Tainted: [B]=BAD_PAGE, [O]=OOT_MODULE
+[ 5548.311834] Hardware name: Generic DT based system
+[ 5548.311883] Call trace: 
+[ 5548.311921]  unwind_backtrace from show_stack+0x18/0x1c
+[ 5548.312134]  show_stack from dump_stack_lvl+0x6c/0x8c
+[ 5548.312266]  dump_stack_lvl from print_report+0x120/0x4d4
+[ 5548.312383]  print_report from kasan_report+0x98/0xd0
+[ 5548.312494]  kasan_report from bugdemo_uaf+0x44/0x64 [bugdemo]
+[ 5548.312647]  bugdemo_uaf [bugdemo] from trigger+0x30/0x38 [bugdemo]
+[ 5548.312792]  trigger [bugdemo] from full_proxy_write+0x88/0xa4
+[ 5548.312930]  full_proxy_write from vfs_write+0x190/0x758
+[ 5548.313083]  vfs_write from ksys_write+0xbc/0x164
+[ 5548.313248]  ksys_write from __sys_trace_return+0x0/0x10
+[ 5548.313352] Exception stack(0xf8dbbfa8 to 0xf8dbbff0)
+[ 5548.313466] bfa0:                   00000000 00000000 00000001 00515ee0 00000002 00000000
+[ 5548.313554] bfc0: 00000000 00000000 00000002 00000004 00514548 b6760488 00000020 00000000
+[ 5548.313617] bfe0: 00000002 b6760408 00000001 aec1b458
+
+[ 5548.313696] Allocated by task 692:
+[ 5548.313742]  kasan_save_track+0x30/0x5c
+[ 5548.313827]  __kasan_kmalloc+0xac/0xb8
+[ 5548.313894]  bugdemo_uaf+0x28/0x64 [bugdemo]
+[ 5548.313990]  trigger+0x30/0x38 [bugdemo]
+[ 5548.314073]  full_proxy_write+0x88/0xa4
+[ 5548.314139]  vfs_write+0x190/0x758
+[ 5548.314205]  ksys_write+0xbc/0x164
+[ 5548.314270]  __sys_trace_return+0x0/0x10
+
+[ 5548.314384] Freed by task 692:
+[ 5548.314457]  kasan_save_track+0x30/0x5c
+[ 5548.314542]  kasan_save_free_info+0x3c/0x48
+[ 5548.314617]  __kasan_slab_free+0x64/0x80
+[ 5548.314684]  kfree+0x180/0x680
+[ 5548.314823]  bugdemo_uaf+0x34/0x64 [bugdemo]
+[ 5548.314922]  trigger+0x30/0x38 [bugdemo]
+[ 5548.315081]  full_proxy_write+0x88/0xa4
+[ 5548.315160]  vfs_write+0x190/0x758
+[ 5548.315231]  ksys_write+0xbc/0x164
+[ 5548.315298]  __sys_trace_return+0x0/0x10
+
+[ 5548.315405] The buggy address belongs to the object at c5e75f00
+                which belongs to the cache kmalloc-64 of size 64
+[ 5548.315574] The buggy address is located 4 bytes inside of
+                freed 64-byte region [c5e75f00, c5e75f40)
+
+[ 5548.315706] The buggy address belongs to the physical page:
+[ 5548.316366] page: refcount:0 mapcount:0 mapping:00000000 index:0x0 pfn:0x45e75
+[ 5548.316496] flags: 0x0(zone=0)
+[ 5548.316572] page_type: f5(slab)
+[ 5548.316669] raw: 00000000 c3801300 00000100 00000122 00000000 00200020 f5000000 00000000
+[ 5548.316719] raw: 00000000
+[ 5548.316755] page dumped because: kasan: bad access detected
+
+[ 5548.316810] Memory state around the buggy address:
+[ 5548.316853]  c5e75e00: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5548.316902]  c5e75e80: 00 04 fc fc fc fc fc fc fc fc fc fc fc fc fc fc
+[ 5548.316947] >c5e75f00: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5548.316982]            ^
+[ 5548.317024]  c5e75f80: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5548.317069]  c5e76000: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5548.317144] ==================================================================
+[ 5548.318780] bugdemo: read 180

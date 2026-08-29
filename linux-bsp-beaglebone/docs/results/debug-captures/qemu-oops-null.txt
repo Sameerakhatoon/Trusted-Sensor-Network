@@ -1,0 +1,88 @@
+[ 5577.557730] bugdemo: dereferencing NULL
+[ 5577.557931] ==================================================================
+[ 5577.558100] BUG: KASAN: null-ptr-deref in bugdemo_oops+0x20/0x30 [bugdemo]
+[ 5577.558350] Write of size 4 at addr 00000000 by task sh/696
+
+[ 5577.558542] CPU: 0 UID: 0 PID: 696 Comm: sh Tainted: G    B      O        7.3.4 #1 VOLUNTARY 
+[ 5577.558674] Tainted: [B]=BAD_PAGE, [O]=OOT_MODULE
+[ 5577.558713] Hardware name: Generic DT based system
+[ 5577.558759] Call trace: 
+[ 5577.558807]  unwind_backtrace from show_stack+0x18/0x1c
+[ 5577.559110]  show_stack from dump_stack_lvl+0x6c/0x8c
+[ 5577.559247]  dump_stack_lvl from kasan_report+0x98/0xd0
+[ 5577.559367]  kasan_report from bugdemo_oops+0x20/0x30 [bugdemo]
+[ 5577.559526]  bugdemo_oops [bugdemo] from trigger+0x30/0x38 [bugdemo]
+[ 5577.559676]  trigger [bugdemo] from full_proxy_write+0x88/0xa4
+[ 5577.559813]  full_proxy_write from vfs_write+0x190/0x758
+[ 5577.559923]  vfs_write from ksys_write+0xbc/0x164
+[ 5577.560027]  ksys_write from __sys_trace_return+0x0/0x10
+[ 5577.560122] Exception stack(0xf8dc3fa8 to 0xf8dc3ff0)
+[ 5577.560206] 3fa0:                   00000000 00000000 00000001 00564ee0 00000002 00000000
+[ 5577.560282] 3fc0: 00000000 00000000 00000002 00000004 00563548 b6bd1488 00000020 00000000
+[ 5577.560341] 3fe0: 00000002 b6bd1408 00000001 aecc7458
+[ 5577.560393] ==================================================================
+[ 5577.563746] 8<--- cut here ---
+[ 5577.563996] Unable to handle kernel NULL pointer dereference at virtual address 00000000 when write
+[ 5577.564200] [00000000] *pgd=00000000
+[ 5577.567298] Internal error: Oops: 805 [#1] SMP ARM
+[ 5577.585431] Modules linked in: gpio_sim gw_status(O) i2c_stub as7341 industrialio_gts_helper industrialio_triggered_buffer kfifo_buf bugdemo(O) kvaser_pci sja1000 can_dev iio_trig_hrtimer industrialio_sw_trigger industrialio_configfs evdev cfg80211 rfkill autofs4
+[ 5577.590413] CPU: 0 UID: 0 PID: 696 Comm: sh Tainted: G    B      O        7.3.4 #1 VOLUNTARY 
+[ 5577.591491] Tainted: [B]=BAD_PAGE, [O]=OOT_MODULE
+[ 5577.592167] Hardware name: Generic DT based system
+[ 5577.592729] PC is at bugdemo_oops+0x24/0x30 [bugdemo]
+[ 5577.593383] LR is at kasan_report+0xa8/0xd0
+[ 5577.593963] pc : [<bf1c6198>]    lr : [<c05005e8>]    psr: 60010013
+[ 5577.594671] sp : f8dc3d70  ip : 00000000  fp : c7932a24
+[ 5577.595217] r10: f8dc3f40  r9 : 00000002  r8 : 00564ee0
+[ 5577.595959] r7 : c70e2a00  r6 : c4568300  r5 : 00000002  r4 : 00000000
+[ 5577.596543] r3 : 00000001  r2 : 00000000  r1 : c232b940  r0 : 00000001
+[ 5577.597245] Flags: nZCv  IRQs on  FIQs on  Mode SVC_32  ISA ARM  Segment none
+[ 5577.597837] Control: 10c5387d  Table: 482e006a  DAC: 00000051
+[ 5577.598428] Register r0 information: non-paged memory
+[ 5577.599960] Register r1 information: non-slab/vmalloc memory
+[ 5577.601498] Register r2 information: NULL pointer
+[ 5577.602103] Register r3 information: non-paged memory
+[ 5577.602785] Register r4 information: NULL pointer
+[ 5577.603739] Register r5 information: non-paged memory
+[ 5577.604668] Register r6 information: slab dentry start c4568300 pointer offset 0 size 192
+[ 5577.606580] Register r7 information: slab kmalloc-192 start c70e2a00 pointer offset 0 size 192
+[ 5577.608475] Register r8 information: non-paged memory
+[ 5577.609721] Register r9 information: non-paged memory
+[ 5577.610644] Register r10 information: 4-page vmalloc region starting at 0xf8dc0000 allocated at kernel_clone+0xe4/0x5b4
+[ 5577.612772] Register r11 information: slab filp start c7932a00 pointer offset 36 size 216
+[ 5577.613826] Register r12 information: NULL pointer
+[ 5577.614637] Process sh (pid: 696, stack limit = 0x960ea05d)
+[ 5577.616271] Stack: (0xf8dc3d70 to 0xf8dc4000)
+[ 5577.616835] 3d60:                                     c40e52c0 bf1c6030 bf1c6000 c7932a00
+[ 5577.617774] 3d80: c4568300 c08f4ef4 be1b87bc c7932a00 00564ee0 c08f4e6c f8dc3ec0 c1699240
+[ 5577.618886] 3da0: c8d2cf00 c05305b8 00000001 00000000 c0530dac c1f0a154 00507d74 f8dc3f40
+[ 5577.620336] 3dc0: c0530dac c7932a34 00000002 2778a000 60010013 c023733c c8d2df00 00000000
+[ 5577.621372] 3de0: 41b58ab3 c1bfb7e8 c0530428 b0501cba be1b87c8 c8d2cf00 c8d2dfc0 f8dc3e80
+[ 5577.622387] 3e00: f8dc3e60 c8d2df00 00000000 c0405f88 f8dc3fb0 00000000 aedca540 f8dc3fb0
+[ 5577.623365] 3e20: 00000000 c1c2b978 c09afecc c0278a7c c8d2cf00 00000000 00000002 c2f90584
+[ 5577.624281] 3e40: 00000000 c0236ad4 c0405ca8 c1454b50 00000000 00000000 00000000 b0501cba
+[ 5577.625088] 3e60: 00000000 00000000 00000000 c0278a7c c8d2cf00 c2f90584 c012b078 c1f0a154
+[ 5577.625993] 3e80: c2f90580 c023733c 0000007a c038e994 c8d2cf00 b0501cba c8d2df00 c038ed14
+[ 5577.627236] 3ea0: f8dc3ed8 f8dc3f40 f8dc3f20 00000000 c2f90580 c012b078 009b6238 c02bb238
+[ 5577.628709] 3ec0: 00000001 00000000 c012b078 ffffffff c7932a00 b0501cba c7932ad0 be1b87e4
+[ 5577.629621] 3ee0: c7932a00 c7932a00 f8dc3f80 c7932a98 00564ee0 00000000 00000000 c0530dac
+[ 5577.630297] 3f00: 41b58ab3 c1be3a90 c02bb15c b0501cba c3a52e00 b0501cba f8dc3fb0 c8d2cf00
+[ 5577.631294] 3f20: 41b58ab3 c1bfb824 c0530cf0 00000000 f8dc3ff0 c1454d54 c1eebc40 c033cab4
+[ 5577.632339] 3f40: 00000000 00000000 00000100 00000001 f8dc3fb0 00000004 00564ee0 00000002
+[ 5577.633917] 3f60: c8d2cf00 00200000 00000000 c012b078 00000000 005645a0 00000000 b0501cba
+[ 5577.634831] 3f80: f8dc3fb0 00000000 00000000 00000002 00000004 c01002b4 c8d2cf00 00000004
+[ 5577.636582] 3fa0: 00000000 c01002a4 00000000 00000000 00000001 00564ee0 00000002 00000000
+[ 5577.638454] 3fc0: 00000000 00000000 00000002 00000004 00563548 b6bd1488 00000020 00000000
+[ 5577.640235] 3fe0: 00000002 b6bd1408 00000001 aecc7458 20010010 00000001 00000000 00000000
+[ 5577.640943] Call trace: 
+[ 5577.641423]  bugdemo_oops [bugdemo] from trigger+0x30/0x38 [bugdemo]
+[ 5577.642730]  trigger [bugdemo] from full_proxy_write+0x88/0xa4
+[ 5577.643666]  full_proxy_write from vfs_write+0x190/0x758
+[ 5577.644410]  vfs_write from ksys_write+0xbc/0x164
+[ 5577.645289]  ksys_write from __sys_trace_return+0x0/0x10
+[ 5577.646189] Exception stack(0xf8dc3fa8 to 0xf8dc3ff0)
+[ 5577.646812] 3fa0:                   00000000 00000000 00000001 00564ee0 00000002 00000000
+[ 5577.647873] 3fc0: 00000000 00000000 00000002 00000004 00563548 b6bd1488 00000020 00000000
+[ 5577.649122] 3fe0: 00000002 b6bd1408 00000001 aecc7458
+[ 5577.650669] Code: e3a04000 e1a00004 eb4ceada e3a03001 (e5843000) 
+[ 5577.656999] ---[ end trace 0000000000000000 ]---

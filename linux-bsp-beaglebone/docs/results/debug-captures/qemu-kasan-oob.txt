@@ -1,0 +1,55 @@
+[ 5500.835185] bugdemo: writing one byte past a 16-byte allocation
+[ 5500.839200] ==================================================================
+[ 5500.844511] BUG: KASAN: slab-out-of-bounds in bugdemo_oob+0x40/0x60 [bugdemo]
+[ 5500.845228] Write of size 1 at addr c889bd90 by task sh/688
+
+[ 5500.845804] CPU: 0 UID: 0 PID: 688 Comm: sh Tainted: G           O        7.3.4 #1 VOLUNTARY 
+[ 5500.846136] Tainted: [O]=OOT_MODULE
+[ 5500.846233] Hardware name: Generic DT based system
+[ 5500.846339] Call trace: 
+[ 5500.846490]  unwind_backtrace from show_stack+0x18/0x1c
+[ 5500.847107]  show_stack from dump_stack_lvl+0x6c/0x8c
+[ 5500.847382]  dump_stack_lvl from print_report+0x120/0x4d4
+[ 5500.847629]  print_report from kasan_report+0x98/0xd0
+[ 5500.848019]  kasan_report from bugdemo_oob+0x40/0x60 [bugdemo]
+[ 5500.848431]  bugdemo_oob [bugdemo] from trigger+0x30/0x38 [bugdemo]
+[ 5500.848736]  trigger [bugdemo] from full_proxy_write+0x88/0xa4
+[ 5500.849096]  full_proxy_write from vfs_write+0x190/0x758
+[ 5500.849326]  vfs_write from ksys_write+0xbc/0x164
+[ 5500.849543]  ksys_write from __sys_trace_return+0x0/0x10
+[ 5500.849729] Exception stack(0xf8dbbfa8 to 0xf8dbbff0)
+[ 5500.849895] bfa0:                   00000000 00000000 00000001 005bcee0 00000002 00000000
+[ 5500.850033] bfc0: 00000000 00000000 00000002 00000004 005bb548 b69b1488 00000020 00000000
+[ 5500.850206] bfe0: 00000002 b69b1408 00000001 aecae458
+
+[ 5500.850768] Allocated by task 688:
+[ 5500.852408]  kasan_save_track+0x30/0x5c
+[ 5500.852750]  __kasan_kmalloc+0xac/0xb8
+[ 5500.852895]  bugdemo_oob+0x28/0x60 [bugdemo]
+[ 5500.853109]  trigger+0x30/0x38 [bugdemo]
+[ 5500.853326]  full_proxy_write+0x88/0xa4
+[ 5500.853506]  vfs_write+0x190/0x758
+[ 5500.853649]  ksys_write+0xbc/0x164
+[ 5500.853784]  __sys_trace_return+0x0/0x10
+
+[ 5500.854197] The buggy address belongs to the object at c889bd80
+                which belongs to the cache kmalloc-64 of size 64
+[ 5500.854551] The buggy address is located 0 bytes to the right of
+                allocated 16-byte region [c889bd80, c889bd90)
+
+[ 5500.855055] The buggy address belongs to the physical page:
+[ 5500.856447] page: refcount:0 mapcount:0 mapping:00000000 index:0x0 pfn:0x4889b
+[ 5500.857507] flags: 0x0(zone=0)
+[ 5500.858767] page_type: f5(slab)
+[ 5500.861527] raw: 00000000 c3801300 00000100 00000122 00000000 00200020 f5000000 00000000
+[ 5500.861913] raw: 00000000
+[ 5500.862355] page dumped because: kasan: bad access detected
+
+[ 5500.862649] Memory state around the buggy address:
+[ 5500.864088]  c889bc80: fc fc fc fc fc fc fc fc fc fc fc fc fc fc fc fc
+[ 5500.864487]  c889bd00: fc fc fc fc fc fc fc fc fc fc fc fc fc fc fc fc
+[ 5500.864631] >c889bd80: 00 00 fc fc fc fc fc fc fc fc fc fc fc fc fc fc
+[ 5500.864808]                  ^
+[ 5500.864964]  c889be00: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5500.865079]  c889be80: fa fb fb fb fb fb fb fb fc fc fc fc fc fc fc fc
+[ 5500.865485] ==================================================================
