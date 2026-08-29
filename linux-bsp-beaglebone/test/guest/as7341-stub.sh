@@ -10,7 +10,12 @@
 # exercised. These tests prove register sequences and the ABI, not sensor
 # behaviour (spec 6.7 gotchas).
 set -u
-fail() { echo "T-QEMU-06 FAIL: $*"; kill "${EMU:-}" 2>/dev/null; exit 1; }
+fail() {
+	echo "T-QEMU-06 FAIL: $*"
+	[ -s "${EMU_LOG:-}" ] && sed 's/^/emulator: /' "$EMU_LOG"
+	kill "${EMU:-}" 2>/dev/null
+	exit 1
+}
 
 modprobe -r i2c-stub 2>/dev/null
 modprobe i2c-stub chip_addr=0x39 || fail "i2c-stub"
@@ -55,14 +60,19 @@ echo "ok 2: probe, channels, labels, defaults"
 # argument "avalid", keep AVALID set. as7341_emu.py polls every 1 ms through
 # the SMBus ioctl; a shell loop of i2cget and i2cset was slower under TCG
 # than the driver's 100 ms SMUX timeout.
+EMU_READY=/run/as7341-emu.ready
+EMU_LOG=/run/as7341-emu.log
 emulate() {
-	exec python3 "$(dirname "$0")/as7341_emu.py" "$bus" "$1"
+	rm -f "$EMU_READY"
+	python3 "$(dirname "$0")/as7341_emu.py" "$bus" "$1" "$EMU_READY" 2>"$EMU_LOG" &
+	EMU=$!
+	# python3 starts in seconds under TCG: read only once the loop runs
+	wait_for '[ -e "$EMU_READY" ]' || fail "emulator not running: $(cat "$EMU_LOG")"
 }
 stop_emulate() { kill "$EMU"; wait "$EMU" 2>/dev/null; EMU=""; }
 
 # 3. a direct read with the device loop running
-emulate avalid &
-EMU=$!
+emulate avalid
 set_reg 0x94 0x00
 set_reg 0x95 0x34
 set_reg 0x96 0x12
@@ -93,8 +103,7 @@ echo "ok 4: integration time and scale"
 # read gets past the SMUX load (F2 needs phase LO, and F5 was read last)
 # and fails in the AVALID poll, not in the SMUX timeout.
 stop_emulate
-emulate noavalid &
-EMU=$!
+emulate noavalid
 set_reg 0xa3 0x00
 set_reg 0x80 0x01
 dmesg -C

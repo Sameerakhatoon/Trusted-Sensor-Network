@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """Play the two AS7341 behaviours the driver waits for, on i2c-stub (T-QEMU-06).
 
-    as7341_emu.py BUS avalid|noavalid
+    as7341_emu.py BUS avalid|noavalid [READY_FILE]
+
+READY_FILE is created once the loop runs: python3 takes seconds to start
+under TCG, and a read issued before that meets the 100 ms SMUX timeout.
 
 Clears SMUXEN (ENABLE 0x80 bit 4) once the driver sets it, as the device
 does when the SMUX RAM is loaded, and with "avalid" keeps AVALID (STATUS2
@@ -60,12 +63,16 @@ def main():
     if mode not in ("avalid", "noavalid"):
         sys.exit("usage: as7341_emu.py BUS avalid|noavalid")
     dev = Bus(bus)
+    ready = sys.argv[3] if len(sys.argv) > 3 else None
     while True:
         v = dev.read(ENABLE)
         if v & SMUXEN:
             dev.write(ENABLE, v & ~SMUXEN)
         if mode == "avalid" and not dev.read(STATUS2) & AVALID:
             dev.write(STATUS2, AVALID)
+        if ready:
+            open(ready, "w").close()
+            ready = None
         time.sleep(0.001)
 
 
