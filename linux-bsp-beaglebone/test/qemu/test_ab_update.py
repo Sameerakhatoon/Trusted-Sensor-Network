@@ -338,7 +338,12 @@ def test_fi05_power_cut_during_telemetry(images, fresh_sd, logdir):
             time.sleep(1)
         else:
             pytest.fail(f"run {i}: no samples stored")
-        gw.child.sendline("while :; do echo FI05T=$(date +%s.%N); sleep 0.2; done")
+        # busybox date has no %N, so python3 prints the wall clock; the
+        # random delay starts at its first tick (python3 starts slowly in TCG)
+        gw.child.sendline("python3 -u -c \"import time,itertools; "
+                          "[(print('FI05T=%.3f' % time.time()), time.sleep(0.2)) "
+                          "for _ in itertools.count()]\"")
+        gw.expect(r"FI05T=\d+\.\d+", timeout=120)
         time.sleep(random.uniform(5.0, 20.0))
         ticks = re.findall(r"FI05T=(\d+\.\d+)", drain(gw))
         gw.power_cut()
