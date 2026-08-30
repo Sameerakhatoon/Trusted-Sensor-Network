@@ -81,6 +81,11 @@ static void set_live(struct nodes *ns, uint8_t node, enum node_liveness to)
 
 void nodes_rx(struct nodes *ns, const struct gw_frame *f, uint64_t ts_ns)
 {
+	nodes_rx_at(ns, f, ts_ns, ts_ns);
+}
+
+void nodes_rx_at(struct nodes *ns, const struct gw_frame *f, uint64_t mono_ns, uint64_t wall_ns)
+{
 	uint8_t node = 0;
 	const struct can_msg_def *def = can_table_lookup(f->can_id, &node);
 	double v[MAX_SIGNALS];
@@ -108,7 +113,7 @@ void nodes_rx(struct nodes *ns, const struct gw_frame *f, uint64_t ts_ns)
 		}
 	}
 	ni->frames++;
-	ni->last_frame_ns = ts_ns;
+	ni->last_frame_ns = mono_ns;
 	if (strcmp(def->name, NODES_HEARTBEAT_MSG) == 0) {
 		for (size_t i = 0; i < def->n_signals; i++) {
 			const char *s = def->signals[i].name;
@@ -123,11 +128,11 @@ void nodes_rx(struct nodes *ns, const struct gw_frame *f, uint64_t ts_ns)
 				ni->confirmed = v[i] != 0.0;
 		}
 		ni->status_count++;
-		ni->last_seen_ns = ts_ns;
+		ni->last_seen_ns = mono_ns;
 		set_live(ns, node, NODE_ONLINE);
 	}
 	if (ns->on_sample)
-		ns->on_sample(ns->ctx, node, def, v, ts_ns);
+		ns->on_sample(ns->ctx, node, def, v, wall_ns);
 }
 
 void nodes_tick(struct nodes *ns, uint64_t now_ns)

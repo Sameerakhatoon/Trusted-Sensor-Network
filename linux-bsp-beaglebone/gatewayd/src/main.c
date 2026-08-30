@@ -93,6 +93,14 @@ static uint64_t wall_s(void)
 	return (uint64_t)time(NULL);
 }
 
+static uint64_t wall_ns(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_REALTIME, &t);
+	return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+}
+
 static void publish_event(int node, const char *type, const char *detail)
 {
 	char p[UPLINK_MSG_MAX];
@@ -150,8 +158,13 @@ static void can_cb(void *ctx, uint32_t events)
 	(void)events;
 	/* bounded per wake-up so a flood cannot starve the other sources */
 	for (int i = 0; i < 256 && (rc = G.can.ops->recv(&G.can, &f, &ts)) > 0; i++) {
+		/* ts is the kernel's SO_TIMESTAMP, wall clock. Liveness runs on
+		 * monotonic time (nodes_tick) and samples are stored in wall time,
+		 * so both clocks go to nodes_rx_at(). Without a kernel timestamp
+		 * the sample takes the wall clock now: falling back to monotonic
+		 * time stored uptimes as sample times (found by QEMU T-FI-05). */
 		if (ts == 0)
-			ts = loop_clock_monotonic();
+			ts = wall_ns();
 		if (f.can_id & GW_CAN_ERR_FLAG) {
 			enum can_ctrl_state before = G.canh.state;
 
@@ -164,7 +177,7 @@ static void can_cb(void *ctx, uint32_t events)
 			}
 			continue;
 		}
-		nodes_rx(&G.nodes, &f, ts);
+		nodes_rx_at(&G.nodes, &f, loop_clock_monotonic(), ts);
 	}
 }
 

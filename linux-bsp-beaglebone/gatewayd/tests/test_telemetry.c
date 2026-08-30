@@ -26,10 +26,13 @@ static void on_ev(void *c, uint8_t n, enum node_liveness from, enum node_livenes
 	last_to = to;
 }
 
+static uint64_t last_sample_ts;
+
 static void on_sample(void *c, uint8_t n, const struct can_msg_def *d, const double *v,
 		      uint64_t ts)
 {
-	(void)c; (void)n; (void)d; (void)v; (void)ts;
+	(void)c; (void)n; (void)d; (void)v;
+	last_sample_ts = ts;
 	samples++;
 }
 
@@ -138,6 +141,30 @@ static void test_liveness(void)
 	TEST_ASSERT_EQUAL_INT(NODE_ONLINE, NS.n[1].live);
 	TEST_ASSERT_EQUAL_INT(4, ev_count);   /* unseen->online->stale->offline->online */
 	TEST_ASSERT_EQUAL_INT(NODE_UNSEEN, NS.n[4].live);
+}
+
+/* T-HOST-05: liveness runs on monotonic time and samples carry wall time.
+ * With one timestamp for both, a kernel SO_TIMESTAMP (wall clock, far ahead
+ * of monotonic) made "now < last_seen" true for ever, so a node never went
+ * stale or offline; the fallback stored uptimes as sample times. */
+static void test_liveness_and_sample_clocks(void)
+{
+	const uint64_t s = 1000000000ull;
+	const uint64_t wall = 1795550877ull * s;
+	struct gw_frame f = status_frame(1, 0);
+
+	nodes_rx_at(&NS, &f, 10 * s, wall);
+	TEST_ASSERT_EQUAL_INT(NODE_ONLINE, NS.n[1].live);
+	TEST_ASSERT_EQUAL_UINT64(wall, last_sample_ts);
+	TEST_ASSERT_EQUAL_UINT64(10 * s, NS.n[1].last_seen_ns);
+	nodes_tick(&NS, 13 * s);
+	TEST_ASSERT_EQUAL_INT(NODE_STALE, NS.n[1].live);
+	nodes_tick(&NS, 20 * s);
+	TEST_ASSERT_EQUAL_INT(NODE_OFFLINE, NS.n[1].live);
+	f = status_frame(1, 1);
+	nodes_rx_at(&NS, &f, 21 * s, wall + 11 * s);
+	TEST_ASSERT_EQUAL_INT(NODE_ONLINE, NS.n[1].live);
+	TEST_ASSERT_EQUAL_UINT64(wall + 11 * s, last_sample_ts);
 }
 
 /* T-HOST-05: replay a recorded log */
@@ -278,6 +305,7 @@ int main(void)
 	RUN_TEST(test_unknown_and_bad_dlc);
 	RUN_TEST(test_e2e_counted_per_node);
 	RUN_TEST(test_liveness);
+	RUN_TEST(test_liveness_and_sample_clocks);
 	RUN_TEST(test_replay_candump_log);
 	RUN_TEST(test_can_error_frames);
 	RUN_TEST(test_store_batching_and_retention);
