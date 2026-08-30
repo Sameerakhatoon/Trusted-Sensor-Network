@@ -158,13 +158,14 @@ static void can_cb(void *ctx, uint32_t events)
 	(void)events;
 	/* bounded per wake-up so a flood cannot starve the other sources */
 	for (int i = 0; i < 256 && (rc = G.can.ops->recv(&G.can, &f, &ts)) > 0; i++) {
-		/* ts is the kernel's SO_TIMESTAMP, wall clock. Liveness runs on
-		 * monotonic time (nodes_tick) and samples are stored in wall time,
-		 * so both clocks go to nodes_rx_at(). Without a kernel timestamp
-		 * the sample takes the wall clock now: falling back to monotonic
-		 * time stored uptimes as sample times (found by QEMU T-FI-05). */
-		if (ts == 0)
-			ts = wall_ns();
+		/* Liveness runs on monotonic time (nodes_tick) and samples are
+		 * stored in wall time, so both clocks go to nodes_rx_at(). The
+		 * sample time is CLOCK_REALTIME read here, not the socket's
+		 * SO_TIMESTAMP: on the QEMU gateway that timestamp is not wall
+		 * time (stored samples read 288 s and 1035 s, the uptime, while
+		 * the RTC had set the wall clock; found by T-FI-05), and the
+		 * store commits once a second, so a receive time read in user
+		 * space is precise enough. */
 		if (f.can_id & GW_CAN_ERR_FLAG) {
 			enum can_ctrl_state before = G.canh.state;
 
@@ -177,7 +178,7 @@ static void can_cb(void *ctx, uint32_t events)
 			}
 			continue;
 		}
-		nodes_rx_at(&G.nodes, &f, loop_clock_monotonic(), ts);
+		nodes_rx_at(&G.nodes, &f, loop_clock_monotonic(), wall_ns());
 	}
 }
 

@@ -66,8 +66,8 @@ void nodes_free(struct nodes *ns);
 
 /* Feed one received data frame (not an error frame), with two clocks:
  * mono_ns (CLOCK_MONOTONIC) times liveness, which nodes_tick() compares with
- * monotonic time; wall_ns (CLOCK_REALTIME, the kernel's SO_TIMESTAMP when
- * there is one) is the sample time handed to on_sample and stored. */
+ * monotonic time; wall_ns (CLOCK_REALTIME at receive) is the sample time
+ * handed to on_sample and stored. */
 void nodes_rx_at(struct nodes *ns, const struct gw_frame *f, uint64_t mono_ns, uint64_t wall_ns);
 
 /* nodes_rx_at() with one clock for both, for replays and tests. */
