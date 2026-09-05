@@ -31,7 +31,7 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 | M5 telemetry | gatewayd host suite passes under ASan and UBSan (decoder against cantools and repo 3's DBC, store, liveness) | pending hardware |
 | M6 node updates | UDS tester and image verification: 47 updater host tests against a fake node modelled on repo 2 v0.2.1, 11 vcan tests against `tools/node_sim.py` (updates, faults, quiet mode, the crash record, lost flow control), and the real node in the whole-system run below | pending hardware |
 | M7 verified boot | U-Boot 2026.10 sandbox T-UB-01 to T-UB-04 pass (good FIT, flipped byte, unsigned, image-only and rogue-key signatures, legacy and raw boots); QEMU boots the signed FIT (`sha256,rsa3072:gw-fit-2026+ OK`) to gatewayd ready (T-QEMU-01) | pending hardware |
-| M8 A/B | RAUC backend and version hook host tests pass; QEMU power cuts: STATUS-FI | pending hardware |
+| M8 A/B | RAUC backend and version hook host tests pass; QEMU power cuts: T-FI-01 (10 cuts during an install) and T-FI-04 (10 cuts around mark-good) pass; T-FI-05 (cut during telemetry) is open, see below | pending hardware |
 | M9 gw-status | driver passes T-QEMU-07 (gpio-sim), including the long-press uevent and GET_STATE | pending hardware |
 | M10 RT | QEMU RT image boots PREEMPT_RT to `running` and a 60 s cyclictest smoke run completes (T-RT-SMOKE, `docs/results/latency.md`; emulator numbers are host noise); BBB RT and PREEMPT defconfigs | real latency pending hardware |
 | M11 debug | QEMU debug image (outline KASAN, lockdep, kmemleak, ftrace): `bugdemo.ko` gives the lockdep AB-BA report, KASAN slab-out-of-bounds and use-after-free, and the oops, on a boot whose own dmesg is clean ( `docs/results/debug-builds.md`; about 94 min per boot under TCG) | KASAN and lockdep on the board pending hardware |
@@ -45,7 +45,8 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 
 Stage 2 ran every remaining emulator test and fixed every review finding
 (`docs/stage2-open.md`, each with its commit and test). The runs found
-seven product bugs the host tests could not see, all fixed with a test:
+seven product bugs the host tests could not see, all fixed with a test
+(the last one verified on the host only, see T-FI-05 below):
 scripts stored without their exec bit (gw-health failed and rebooted every
 image), the network never configured (udev renamed eth0), the
 OTA client's certificate keys, the debug images' missing `bootcmd`,
@@ -55,6 +56,19 @@ clock).
 
 Still open:
 
+- QEMU T-FI-05 (power cut during telemetry). Its runs found that stored
+  sample times did not share one clock: the gateway's own samples (node 0,
+  every second) were stamped with monotonic time and the nodes' with wall
+  time, and the same frame time also fed node liveness. Fixed,
+  with host tests (`test_liveness_and_sample_clocks`;
+  ctest 6 of 6), but no QEMU run of T-FI-05 has passed on the final image:
+  the last run was,, and the work stopped while
+  an outside process held the Windows host at 100 % CPU, slowing every
+  emulated boot 2 to 5 times. The same load made the stage 2 reruns of the
+  system suite and M13e on the clock-fix images time out (T-QEMU-09/10
+  UDS replies, M13e boot); both passed on a quiet host before (M13e 5 of 5
+ , `test_qemu_system.py` 9 of 9 across its runs), and the
+  clock fix does not touch the update path;
 - every board (Mh) test in `test/hil/`, pending hardware; the eMMC variant
   needs a board;
 - the 24 h emulated soak (`tools/soak-qemu.py`), not run: not needed for

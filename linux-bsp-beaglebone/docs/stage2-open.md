@@ -23,7 +23,15 @@ v0.9.1; the README has the run results and what is still open.
 - Fixed (): QEMU and HIL T-FI-05 compare the newest sample
   with the clock at the cut; T-HIL-13 installs with the /run flag; HIL
   T-FI-02 to T-FI-04 assert slot, environment and bootcount (pending
-  hardware). QEMU T-FI-05: STATUS-FI05.
+  hardware). QEMU T-FI-05: open. Five runs failed, first on the test itself (no sqlite3
+  module in the image's python3, busybox `date` without `%N`, a `\r` before
+  the line end;), then on the product: the newest
+  stored sample read 288, 1035 and 1842 s after boot against a wall-clock
+  cut, because the samples did not share one clock (the timestamp entry
+  under "Found by the stage 2 runs"). The integrity check after each cut
+  was "ok" in every run that reached it., the last of the clock
+  fixes, has passed its host tests but has not run in QEMU: the work was
+  stopped while an outside process held the Windows host at 100 % CPU.
 - Fixed: `setvars` keeps the `fw_setenv` status and always
   removes its temp file; T-HOST-30 tests a failing `fw_setenv`.
 - Fixed ( mode restored): `mkca.sh` reissues a
@@ -136,13 +144,18 @@ network, or never reached its test step; none of this showed in host tests.
 - Fixed: inline KASAN made the debug kernel text 45 MB, past the
   reach of an ARM BL, so dynamic ftrace refused its mcount sites; outline
   KASAN brings it to 21.5 MB.
-- Fixed: one frame timestamp served both node liveness and the
-  stored sample time. The kernel's `SO_TIMESTAMP` is wall clock while
-  `nodes_tick()` compares with monotonic time, so where the timestamp
-  arrives no node would ever go stale or offline; where it does not (QEMU)
-  the fallback stored uptimes as sample times, which T-FI-05 caught.
-  `nodes_rx_at()` takes both clocks; host test
-  `test_liveness_and_sample_clocks`.
+- Fixed (): the stored sample times did not
+  share one clock. The gateway's own samples (node 0: CAN state and IIO,
+  queued every second) were stamped with monotonic time, which T-FI-05 read
+  as the newest sample (288 s, 1035 s, 1842 s after boot, against a
+  wall-clock cut), while the nodes' samples carried the kernel's wall-clock
+  `SO_TIMESTAMP`. The same frame timestamp also fed liveness, which
+  `nodes_tick()` compares with monotonic time, so where `SO_TIMESTAMP`
+  arrives no node would have gone stale or offline. Now liveness takes the
+  monotonic receive time (`nodes_rx_at()`, host test
+  `test_liveness_and_sample_clocks`) and every stored sample takes
+  `CLOCK_REALTIME`. ('s message says the kernel timestamp is not
+  wall time on QEMU; that was a misreading of the node 0 rows.)
 - Fixed (): files written from the Windows side lose their
   exec bit; the host test above catches it.
 - Fixed (): T-QEMU-06 failed at random with "SMUX command
