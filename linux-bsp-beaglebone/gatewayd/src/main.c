@@ -160,12 +160,10 @@ static void can_cb(void *ctx, uint32_t events)
 	for (int i = 0; i < 256 && (rc = G.can.ops->recv(&G.can, &f, &ts)) > 0; i++) {
 		/* Liveness runs on monotonic time (nodes_tick) and samples are
 		 * stored in wall time, so both clocks go to nodes_rx_at(). The
-		 * sample time is CLOCK_REALTIME read here, not the socket's
-		 * SO_TIMESTAMP: on the QEMU gateway that timestamp is not wall
-		 * time (stored samples read 288 s and 1035 s, the uptime, while
-		 * the RTC had set the wall clock; found by T-FI-05), and the
-		 * store commits once a second, so a receive time read in user
-		 * space is precise enough. */
+		 * sample time is CLOCK_REALTIME read here, the same clock as the
+		 * gateway's own samples in tick_1s(); the store commits once a
+		 * second, so a receive time read in user space is precise
+		 * enough, and it does not depend on SO_TIMESTAMP arriving. */
 		if (f.can_id & GW_CAN_ERR_FLAG) {
 			enum can_ctrl_state before = G.canh.state;
 
@@ -924,17 +922,23 @@ static void tick_1s(void *ctx)
 	if (G.cfg.send_heartbeat && bq_may_transmit(&G.bq))
 		send_heartbeat(); /* paused while the bus is quiet */
 	if (G.store_ok) {
+		/* samples.ts_ns is wall time for every row, the gateway's own
+		 * (node 0) as well as the nodes' (can_cb): with monotonic time
+		 * here the column mixed two clocks, and retention, which deletes
+		 * by ts_ns, would have kept the wrong rows */
+		uint64_t wall = wall_ns();
+
 		if (G.iio_ok && G.iio.have_scan) {
 			/* node 0 is the gateway; signal ids 1..n are the scan
 			 * elements in index order */
 			for (unsigned int i = 0; i < G.iio.n_ch; i++)
 				if (strcmp(G.iio.ch[i].name, "in_timestamp") != 0)
-					store_queue_sample(&G.store, now, 0, (uint16_t)(i + 1),
+					store_queue_sample(&G.store, wall, 0, (uint16_t)(i + 1),
 							   G.iio.latest[i]);
 			G.iio.have_scan = false;
 		}
-		store_queue_sample(&G.store, now, 0, 100, (double)G.canh.state);
-		store_queue_sample(&G.store, now, 0, 101, (double)G.canh.rx_overflows);
+		store_queue_sample(&G.store, wall, 0, 100, (double)G.canh.state);
+		store_queue_sample(&G.store, wall, 0, 101, (double)G.canh.rx_overflows);
 		(void)store_flush(&G.store, now); /* one transaction per second */
 		if (G.ticks % 60 == 0)
 			(void)store_retention(&G.store);
