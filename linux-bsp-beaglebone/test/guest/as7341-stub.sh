@@ -70,18 +70,34 @@ emulate() {
 	wait_for '[ -e "$EMU_READY" ]' || fail "emulator not running: $(cat "$EMU_LOG")"
 }
 stop_emulate() { kill "$EMU"; wait "$EMU" 2>/dev/null; EMU=""; }
+# A read whose SMUX load timed out is tried again, up to 5 times: on a
+# starved single-core TCG guest the emulator process is not always
+# scheduled inside the driver's 100 ms SMUX window. Every retry is printed,
+# and any other failure fails at once.
+read_raw() {
+	for try in 1 2 3 4 5; do
+		dmesg -C
+		if v=$(cat "$dev/$1"); then
+			echo "$v"
+			return 0
+		fi
+		dmesg | grep -q "SMUX command timed out" || return 1
+		echo "retry $try: SMUX load of $1 timed out under TCG" >&2
+	done
+	return 1
+}
 
 # 3. a direct read with the device loop running
 emulate avalid
 set_reg 0x94 0x00
 set_reg 0x95 0x34
 set_reg 0x96 0x12
-v=$(cat "$dev/in_intensity0_raw") || fail "read F1"
+v=$(read_raw in_intensity0_raw) || fail "read F1"
 [ "$v" = 4660 ] || fail "F1 read $v, want 4660"
 # phase LO SMUX image in RAM, then the write command in CFG6
 [ "$(get_reg 0x00)" = 0x30 ] && [ "$(get_reg 0x13)" = 0x06 ] || fail "SMUX LO image"
 [ "$(get_reg 0xaf)" = 0x10 ] || fail "SMUX write command"
-cat "$dev/in_intensity4_raw" >/dev/null || fail "read F5"
+read_raw in_intensity4_raw >/dev/null || fail "read F5"
 [ "$(get_reg 0x03)" = 0x40 ] && [ "$(get_reg 0x0e)" = 0x24 ] || fail "SMUX HI image"
 echo "ok 3: direct reads, SMUX images for both phases"
 
@@ -106,10 +122,16 @@ stop_emulate
 emulate noavalid
 set_reg 0xa3 0x00
 set_reg 0x80 0x01
-dmesg -C
-err=$(cat "$dev/in_intensity1_raw" 2>&1 >/dev/null) && fail "read without AVALID succeeded"
+# as in read_raw(): an attempt whose SMUX load timed out under TCG never
+# reached the AVALID poll, so it is tried again (at most 5 times)
+for try in 1 2 3 4 5; do
+	dmesg -C
+	err=$(cat "$dev/in_intensity1_raw" 2>&1 >/dev/null) && fail "read without AVALID succeeded"
+	dmesg | grep -q "SMUX command timed out" || break
+	echo "retry $try: SMUX load timed out under TCG before the AVALID poll" >&2
+	[ "$try" = 5 ] && fail "SMUX timed out 5 times: the AVALID path was not reached"
+done
 echo "$err" | grep -qiE "i/o error|input/output error" || fail "read failed with '$err', want EIO"
-dmesg | grep -q "SMUX command timed out" && fail "SMUX timed out: the AVALID path was not reached"
 stop_emulate
 echo "ok 5: timeout returns -EIO"
 
