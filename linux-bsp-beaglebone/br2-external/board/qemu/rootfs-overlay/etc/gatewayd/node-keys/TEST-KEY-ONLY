@@ -1,0 +1,3 @@
+root0.pub here is the gateway test vector root (tools/mk-test-image.py,
+seed 1), installed only in the QEMU image so the simulator's updates can be
+signed. Production images get repo 2's real roots from $GW_NODE_KEYS.

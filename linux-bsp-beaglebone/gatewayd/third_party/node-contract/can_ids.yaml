@@ -1,0 +1,225 @@
+# can_ids.yaml - the single source of truth for the node's CAN contract
+# (spec 6.17, FW-CAN-02). Repo 3 owns it; repo 4 consumes the generated DBC
+# (docs/can/node.dbc) and Python module (tools/candefs/node_defs.py).
+#
+# Regenerate with:  python3 tools/candefs/gen.py
+# CI fails if any generated file differs from what this file produces.
+#
+# Conventions:
+#  - 11-bit standard identifiers, classic CAN 2.0, 500 kbit/s, DLC 8.
+#  - Per-node frames use base + n, where n is the node number 1 to 8 read
+#    from repo 2's CONFIG record (default 1). UDS IDs use the index n - 1.
+#  - Multi-byte signals are little-endian (Intel byte order).
+#  - A signal whose field is all ones ("na") means "not available".
+#  - Every E2E-protected frame ends with byte 6 = (status nibble << 4) |
+#    4-bit rolling counter and byte 7 = CRC-8 (SAE J1850 polynomial 0x1D,
+#    init 0xFF, final XOR 0xFF, not reflected) over the identifier as two
+#    bytes, high byte first, followed by bytes 0 to 6 (ADR-008).
+
+contract_version: 1
+
+bus:
+  bitrate: 500000
+  id_bits: 11
+  dlc: 8
+  node_min: 1
+  node_max: 8
+  default_node: 1
+
+e2e:
+  counter_bits: 4
+  crc_poly: 0x1D
+  crc_init: 0xFF
+  crc_xorout: 0xFF
+  status_byte: 6
+  crc_byte: 7
+
+enums:
+  node_state:
+    0: BOOT
+    1: RUNNING
+    2: TRIAL
+    3: DEGRADED
+    4: UPDATE_RX
+    5: UPDATE_ERASE
+    6: UPDATE_READY
+    7: FAULT
+  reset_cause:
+    0: POWER_ON
+    1: PIN
+    2: IWDG
+    3: WWDG
+    4: SOFTWARE
+    5: BROWN_OUT
+    6: LOW_POWER
+    7: LOCKUP_VIA_FAULT
+    31: UNKNOWN
+  fault_class:
+    1: HARDFAULT
+    2: MEMMANAGE
+    3: BUSFAULT
+    4: USAGEFAULT
+    5: ASSERT
+    6: STACK_OVERFLOW
+    7: WDG_STARVATION
+    8: DEADLINE_ESCALATION
+  gw_state:
+    0: STARTING
+    1: RUNNING
+    2: UPDATING
+    3: DEGRADED
+
+frames:
+  - name: GW_HEARTBEAT
+    id: 0x010
+    per_node: false
+    sender: GATEWAY
+    period_ms: 1000
+    comment: Gateway time and state; the node's health check needs at least one.
+    signals:
+      - {name: gw_time_s, byte: 0, type: uint32, unit: s, comment: gateway UTC seconds}
+      - {name: gw_state, byte: 4, type: uint8, enum: gw_state}
+
+  - name: NODE_FAULT
+    id: 0x080
+    per_node: true
+    sender: NODE
+    period_ms: 0
+    inhibit_ms: 100
+    comment: One frame per crash record, at boot and on new faults.
+    signals:
+      - {name: fault_class, byte: 0, type: uint8, enum: fault_class}
+      - {name: task_id, byte: 1, type: uint8}
+      - {name: pc, byte: 2, type: uint32, comment: faulting PC or assert line}
+
+  - name: ACC_SUMMARY
+    id: 0x100
+    per_node: true
+    sender: NODE
+    period_ms: 100
+    comment: Decimated, filtered acceleration.
+    status_bits:
+      4: acc_degraded
+      5: acc_overrun
+    signals:
+      - {name: ax, byte: 0, type: int16, scale: 1, unit: mg}
+      - {name: ay, byte: 2, type: int16, scale: 1, unit: mg}
+      - {name: az, byte: 4, type: int16, scale: 1, unit: mg}
+
+  - name: ACC_VIB
+    id: 0x140
+    per_node: true
+    sender: NODE
+    period_ms: 1000
+    comment: Vibration RMS of the high-passed magnitude over 1 s, and the peak.
+    status_bits:
+      4: acc_degraded
+    signals:
+      - {name: vib_rms, byte: 0, type: uint16, scale: 0.1, unit: mg}
+      - {name: vib_peak, byte: 2, type: uint16, scale: 1, unit: mg}
+      - {name: vib_samples, byte: 4, type: uint16}
+
+  - name: ENV
+    id: 0x180
+    per_node: true
+    sender: NODE
+    period_ms: 1000
+    comment: BME280 temperature, humidity and pressure after filtering.
+    status_bits:
+      4: env_degraded
+      5: env_stale
+    signals:
+      - {name: temperature, byte: 0, type: int16, scale: 0.01, unit: degC}
+      - {name: humidity, byte: 2, type: uint16, scale: 0.01, unit: '%RH'}
+      - {name: pressure, byte: 4, type: uint16, scale: 2, unit: Pa}
+
+  - name: NODE_STATUS
+    id: 0x200
+    per_node: true
+    sender: NODE
+    period_ms: 1000
+    comment: State machine, slot, health counters; the node's heartbeat.
+    signals:
+      - {name: node_state, byte: 0, type: uint8, enum: node_state}
+      - {name: active_slot, byte: 1, bit: 0, bits: 1, comment: 0 slot A, 1 slot B}
+      - {name: trial_boot, byte: 1, bit: 1, bits: 1}
+      - {name: confirmed, byte: 1, bit: 2, bits: 1}
+      - {name: reset_cause, byte: 1, bit: 3, bits: 5, enum: reset_cause}
+      - {name: uptime_min, byte: 2, type: uint16, unit: min, comment: saturating}
+      - {name: busoff_count, byte: 4, type: uint8, comment: saturating}
+      - {name: degraded_acc, byte: 5, bit: 0, bits: 1}
+      - {name: degraded_env, byte: 5, bit: 1, bits: 1}
+      - {name: degraded_log, byte: 5, bit: 2, bits: 1}
+      - {name: degraded_time, byte: 5, bit: 3, bits: 1}
+
+  - name: TIMING_STATS
+    id: 0x280
+    per_node: true
+    sender: NODE
+    period_ms: 5000
+    comment: CPU load, stack margin and deadline health.
+    signals:
+      - {name: cpu_load, byte: 0, type: uint8, scale: 0.5, unit: '%'}
+      - {name: min_stack_margin, byte: 1, type: uint8, unit: '%'}
+      - {name: min_margin_task, byte: 2, type: uint8}
+      - {name: deadline_misses, byte: 3, type: uint8, comment: saturating}
+      - {name: overruns, byte: 4, type: uint8, comment: saturating}
+      - {name: acc_worst_pct_d, byte: 5, type: uint8, unit: '%', comment: worst acc_task response as percent of D}
+
+uds:
+  functional_id: 0x7DF
+  phys_req_base: 0x7E0
+  phys_resp_base: 0x7E8
+  isotp:
+    addressing: normal
+    padding: 0xCC
+    block_size: 8
+    stmin_ms: 1
+    n_cr_ms: 1000
+    n_bs_ms: 1000
+    max_len: 4095
+  timing:
+    p2_server_ms: 50
+    p2star_server_ms: 5000
+    s3_server_ms: 5000
+  sessions: {default: 0x01, programming: 0x02, extended: 0x03}
+  services: [0x10, 0x11, 0x22, 0x27, 0x31, 0x34, 0x36, 0x37, 0x3E]
+  ecu_reset: {hard: 0x01, bootloader_recovery: 0x60}
+  download:
+    address_and_length_format: 0x44
+    max_block_length: 0x0802
+  routines:
+    - {rid: 0xFF00, name: erase_inactive_slot, sessions: [programming]}
+    - {rid: 0xFF01, name: check_programming_dependencies, sessions: [programming]}
+    - {rid: 0xF0F0, name: fault_injection, sessions: [extended], comment: debug builds only}
+  dids:
+    - {did: 0xF180, name: boot_software_id, length: 16, owner: repo 2 via API}
+    - {did: 0xF186, name: active_session, length: 1}
+    - {did: 0xF18C, name: ecu_serial, length: 12}
+    - {did: 0xF189, name: app_version, length: 8}
+    - {did: 0xF191, name: hardware_version, length: 4}
+    - {did: 0xFD00, name: boot_slot_state, length: 32, owner: repo 2 layout}
+    - {did: 0xFD01, name: boot_share, length_max: 200, owner: repo 2 layout}
+    - {did: 0xFD02, name: boot_counters, length: 32, owner: repo 2 layout}
+    - {did: 0xFD20, name: task_timing, length_max: 400}
+    - {did: 0xFD21, name: stack_report, length_max: 200}
+    - {did: 0xFD22, name: event_log_tail, length_max: 2048}
+    - {did: 0xFD23, name: last_crash, length_max: 256}
+    - {did: 0xFD24, name: power_stats, length: 32}
+    - {did: 0xFD25, name: live_sensors, length: 24}
+    - {did: 0xFD26, name: reset_history, length: 16}
+  nrc:
+    general_reject: 0x10
+    service_not_supported: 0x11
+    subfunction_not_supported: 0x12
+    incorrect_length: 0x13
+    conditions_not_correct: 0x22
+    request_sequence_error: 0x24
+    request_out_of_range: 0x31
+    security_access_denied: 0x33
+    upload_download_not_accepted: 0x70
+    transfer_data_suspended: 0x71
+    general_programming_failure: 0x72
+    wrong_block_sequence_counter: 0x73
+    response_pending: 0x78
+    service_not_supported_in_session: 0x7F

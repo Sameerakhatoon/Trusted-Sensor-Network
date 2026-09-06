@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# labgrid environment for the real bench (M14h, pending hardware).
+#   GW_HIL=1 pytest -p labgrid.pytestplugin --lg-env test/hil/labgrid/bench.yaml test/hil
+# Parts (spec 4.1): BeagleBone Black rev C, FTDI 3.3 V cable on J1,
+# SDWire SD mux, one-channel USB relay in the 5 V barrel supply,
+# CANable (gs_usb) as can_pc on the host. Serial numbers are filled in on
+# the day; the values below are placeholders.
+targets:
+  main:
+    resources:
+      RawSerialPort:
+        port: /dev/serial/by-id/usb-FTDI_TTL232R-3V3-if00-port0
+        speed: 115200
+      USBSDWireDevice:
+        match:
+          ID_SERIAL_SHORT: "sd-wire-0001"
+      HIDRelay:
+        index: 1
+        match:
+          ID_SERIAL_SHORT: "relay-0001"
+    drivers:
+      SerialDriver: {}
+      HIDRelayDriver: {}
+      DigitalOutputPowerDriver:
+        delay: 2.0
+      # GatewayStrategy looks bench parts up by name (gatewaybench.py,
+      # HARDWARE): sdmux and storage for boot_from() and boot_image();
+      # DigitalOutputProtocol drivers named s2, button, can-short, lamp,
+      # lid, torch, node1-reset and eth-cut for the relays; a SigrokDriver
+      # named la.
+      # A part not declared here makes its tests skip as pending hardware.
+      USBSDWireDriver:
+        name: sdmux
+      ShellDriver:
+        prompt: '[\w@:/-]+[#$] '
+        login_prompt: 'login: '
+        username: 'root'
+        login_timeout: 120
+      GatewayStrategy:
+        boot_timeout: 120
+imports:
+  - gatewaystrategy.py

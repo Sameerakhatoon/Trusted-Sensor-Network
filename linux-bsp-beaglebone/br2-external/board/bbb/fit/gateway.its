@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * Signed FIT for the BeagleBone Black (VB-FIT-01).
+ * Node names use hyphens, never unit addresses ("kernel@1"), which were
+ * part of CVE-2021-27138. The configuration is what is signed, so the
+ * kernel, the base DTB and the exact overlay set are bound together.
+ *
+ * No ramdisk: the root filesystem is mounted directly. An initramfs only
+ * becomes necessary with dm-verity (stretch goal S2), and it would be
+ * added here and to sign-images.
+ *
+ * Addresses: the kernel is copied out of the FIT (staged at 0x88000000 by
+ * the boot script) to 0x82000000, U-Boot's kernel_addr_r on am335x_evm;
+ * bootm places the DTB itself after applying the overlays.
+ */
+/dts-v1/;
+
+/ {
+	description = "Gateway kernel, DTB and overlays (BeagleBone Black)";
+	#address-cells = <1>;
+
+	images {
+		kernel-1 {
+			description = "Linux zImage";
+			data = /incbin/("zImage");
+			type = "kernel";
+			arch = "arm";
+			os = "linux";
+			compression = "none";
+			load = <0x82000000>;
+			entry = <0x82000000>;
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-base {
+			description = "am335x-boneblack";
+			data = /incbin/("am335x-boneblack.dtb");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-dcan1 {
+			description = "DCAN1 on P9.24/P9.26";
+			data = /incbin/("bbb-dcan1.dtbo");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-as7341 {
+			description = "AS7341 on I2C2, INT on P8.16";
+			data = /incbin/("bbb-i2c2-as7341.dtbo");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+		fdt-status {
+			description = "gw-status LED P8.11 and button P8.12";
+			data = /incbin/("bbb-gw-status.dtbo");
+			type = "flat_dt";
+			arch = "arm";
+			compression = "none";
+			hash-1 { algo = "sha256"; };
+		};
+	};
+
+	configurations {
+		default = "conf-gateway";
+		conf-gateway {
+			description = "Gateway: kernel, base DTB and three overlays";
+			kernel = "kernel-1";
+			fdt = "fdt-base", "fdt-dcan1", "fdt-as7341", "fdt-status";
+			signature-1 {
+				algo = "sha256,rsa3072";
+				key-name-hint = "gw-fit-2026";
+				sign-images = "kernel", "fdt";
+			};
+		};
+	};
+};

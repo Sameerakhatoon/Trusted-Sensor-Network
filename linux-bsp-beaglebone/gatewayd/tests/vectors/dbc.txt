@@ -1,0 +1,196 @@
+GW_HEARTBEAT 010 d11b5e8913000ad5 gw_time_s=2304646097.0 gw_state=19.0 e2e_counter=10.0 e2e_crc=213.0
+GW_HEARTBEAT 010 211610235e000ed7 gw_time_s=588256801.0 gw_state=94.0 e2e_counter=14.0 e2e_crc=215.0
+GW_HEARTBEAT 010 bbdf00330400027e gw_time_s=855695291.0 gw_state=4.0 e2e_counter=2.0 e2e_crc=126.0
+GW_HEARTBEAT 010 c3d398537d000d77 gw_time_s=1402524611.0 gw_state=125.0 e2e_counter=13.0 e2e_crc=119.0
+NODE_FAULT_N1 081 700c1d43f3cc0c9c fault_class=112.0 task_id=12.0 pc=3438494493.0 e2e_counter=12.0 e2e_crc=156.0
+NODE_FAULT_N1 081 7c3b1cf82a080043 fault_class=124.0 task_id=59.0 pc=137033756.0 e2e_counter=0.0 e2e_crc=67.0
+NODE_FAULT_N1 081 522d735679b90262 fault_class=82.0 task_id=45.0 pc=3111736947.0 e2e_counter=2.0 e2e_crc=98.0
+NODE_FAULT_N1 081 72f5d8db9c7a0c33 fault_class=114.0 task_id=245.0 pc=2057100248.0 e2e_counter=12.0 e2e_crc=51.0
+NODE_FAULT_N2 082 8f378f79465f0431 fault_class=143.0 task_id=55.0 pc=1598454159.0 e2e_counter=4.0 e2e_crc=49.0
+NODE_FAULT_N2 082 2f1ab33ee8f10d8e fault_class=47.0 task_id=26.0 pc=4058529459.0 e2e_counter=13.0 e2e_crc=142.0
+NODE_FAULT_N2 082 8a2d19d8dc260927 fault_class=138.0 task_id=45.0 pc=652007449.0 e2e_counter=9.0 e2e_crc=39.0
+NODE_FAULT_N2 082 ad902874c1740b07 fault_class=173.0 task_id=144.0 pc=1958835240.0 e2e_counter=11.0 e2e_crc=7.0
+NODE_FAULT_N3 083 31d16973dc5903cf fault_class=49.0 task_id=209.0 pc=1507619689.0 e2e_counter=3.0 e2e_crc=207.0
+NODE_FAULT_N3 083 8226a246e7fa0050 fault_class=130.0 task_id=38.0 pc=4209460898.0 e2e_counter=0.0 e2e_crc=80.0
+NODE_FAULT_N3 083 7d711c79d47e0500 fault_class=125.0 task_id=113.0 pc=2127853852.0 e2e_counter=5.0 e2e_crc=0.0
+NODE_FAULT_N3 083 f5ef0955cdcf0e0c fault_class=245.0 task_id=239.0 pc=3486340361.0 e2e_counter=14.0 e2e_crc=12.0
+NODE_FAULT_N4 084 fa8023637e4d0eb5 fault_class=250.0 task_id=128.0 pc=1300128547.0 e2e_counter=14.0 e2e_crc=181.0
+NODE_FAULT_N4 084 9b7d77c552f500aa fault_class=155.0 task_id=125.0 pc=4115842423.0 e2e_counter=0.0 e2e_crc=170.0
+NODE_FAULT_N4 084 771d690ac7db09ce fault_class=119.0 task_id=29.0 pc=3687254633.0 e2e_counter=9.0 e2e_crc=206.0
+NODE_FAULT_N4 084 27707de9e2b00b52 fault_class=39.0 task_id=112.0 pc=2967660925.0 e2e_counter=11.0 e2e_crc=82.0
+NODE_FAULT_N5 085 14e93336732f0fe9 fault_class=20.0 task_id=233.0 pc=796079667.0 e2e_counter=15.0 e2e_crc=233.0
+NODE_FAULT_N5 085 54fe63dd365f0f2f fault_class=84.0 task_id=254.0 pc=1597431139.0 e2e_counter=15.0 e2e_crc=47.0
+NODE_FAULT_N5 085 4b9e4df502c0042e fault_class=75.0 task_id=158.0 pc=3221419341.0 e2e_counter=4.0 e2e_crc=46.0
+NODE_FAULT_N5 085 35b2edf9c189000d fault_class=53.0 task_id=178.0 pc=2311191021.0 e2e_counter=0.0 e2e_crc=13.0
+NODE_FAULT_N6 086 311e2ac54ced0265 fault_class=49.0 task_id=30.0 pc=3981231402.0 e2e_counter=2.0 e2e_crc=101.0
+NODE_FAULT_N6 086 b6a1263d443e0668 fault_class=182.0 task_id=161.0 pc=1044659494.0 e2e_counter=6.0 e2e_crc=104.0
+NODE_FAULT_N6 086 f5e16ae20666040f fault_class=245.0 task_id=225.0 pc=1711727210.0 e2e_counter=4.0 e2e_crc=15.0
+NODE_FAULT_N6 086 77771e62ce890bff fault_class=119.0 task_id=119.0 pc=2312004126.0 e2e_counter=11.0 e2e_crc=255.0
+NODE_FAULT_N7 087 698c202e34a2037d fault_class=105.0 task_id=140.0 pc=2721328672.0 e2e_counter=3.0 e2e_crc=125.0
+NODE_FAULT_N7 087 a5f49d4e786d0761 fault_class=165.0 task_id=244.0 pc=1836600989.0 e2e_counter=7.0 e2e_crc=97.0
+NODE_FAULT_N7 087 402f7df2d62808ee fault_class=64.0 task_id=47.0 pc=685175421.0 e2e_counter=8.0 e2e_crc=238.0
+NODE_FAULT_N7 087 d7d1dbe48c280d20 fault_class=215.0 task_id=209.0 pc=680322267.0 e2e_counter=13.0 e2e_crc=32.0
+NODE_FAULT_N8 088 9b7a862a907e0ef6 fault_class=155.0 task_id=122.0 pc=2123377286.0 e2e_counter=14.0 e2e_crc=246.0
+NODE_FAULT_N8 088 dd2ada0e9e6808c1 fault_class=221.0 task_id=42.0 pc=1755188954.0 e2e_counter=8.0 e2e_crc=193.0
+NODE_FAULT_N8 088 b82cbc1f29100279 fault_class=184.0 task_id=44.0 pc=271130556.0 e2e_counter=2.0 e2e_crc=121.0
+NODE_FAULT_N8 088 2a0b92d4d98f0edf fault_class=42.0 task_id=11.0 pc=2413417618.0 e2e_counter=14.0 e2e_crc=223.0
+ACC_SUMMARY_N1 101 775e2c57341634ae ax=24183.0 ay=22316.0 az=5684.0 e2e_counter=4.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=174.0
+ACC_SUMMARY_N1 101 6fe7ec66ebdb0406 ax=-6289.0 ay=26348.0 az=-9237.0 e2e_counter=4.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=6.0
+ACC_SUMMARY_N1 101 1130b23145a10cdd ax=12305.0 ay=12722.0 az=-24251.0 e2e_counter=12.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=221.0
+ACC_SUMMARY_N1 101 a987a415157d08c3 ax=-30807.0 ay=5540.0 az=32021.0 e2e_counter=8.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=195.0
+ACC_SUMMARY_N2 102 3c950a85fee33302 ax=-27332.0 ay=-31478.0 az=-7170.0 e2e_counter=3.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=2.0
+ACC_SUMMARY_N2 102 14975bec796b110f ax=-26860.0 ay=-5029.0 az=27513.0 e2e_counter=1.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=15.0
+ACC_SUMMARY_N2 102 4f4f9c77024a2ea6 ax=20303.0 ay=30620.0 az=18946.0 e2e_counter=14.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=166.0
+ACC_SUMMARY_N2 102 d124e7fa9bc51957 ax=9425.0 ay=-1305.0 az=-14949.0 e2e_counter=9.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=87.0
+ACC_SUMMARY_N3 103 68790b130eb30175 ax=31080.0 ay=4875.0 az=-19698.0 e2e_counter=1.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=117.0
+ACC_SUMMARY_N3 103 7c0ff39c74d63107 ax=3964.0 ay=-25357.0 az=-10636.0 e2e_counter=1.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=7.0
+ACC_SUMMARY_N3 103 8e0003cc061b37d6 ax=142.0 ay=-13309.0 az=6918.0 e2e_counter=7.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=214.0
+ACC_SUMMARY_N3 103 6d5a41b64f831ac7 ax=23149.0 ay=-18879.0 az=-31921.0 e2e_counter=10.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=199.0
+ACC_SUMMARY_N4 104 0c08bde2d0982a47 ax=2060.0 ay=-7491.0 az=-26416.0 e2e_counter=10.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=71.0
+ACC_SUMMARY_N4 104 59b42ebb07c635bf ax=-19367.0 ay=-17618.0 az=-14841.0 e2e_counter=5.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=191.0
+ACC_SUMMARY_N4 104 50be9424ffb63644 ax=-16816.0 ay=9364.0 az=-18689.0 e2e_counter=6.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=68.0
+ACC_SUMMARY_N4 104 9f78c896991204cb ax=30879.0 ay=-26936.0 az=4761.0 e2e_counter=4.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=203.0
+ACC_SUMMARY_N5 105 1ee6b9f69f54085e ax=-6626.0 ay=-2375.0 az=21663.0 e2e_counter=8.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=94.0
+ACC_SUMMARY_N5 105 e07962cbb55a2b1a ax=31200.0 ay=-13470.0 az=23221.0 e2e_counter=11.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=26.0
+ACC_SUMMARY_N5 105 bc6c3d83213e1a0c ax=27836.0 ay=-31939.0 az=15905.0 e2e_counter=10.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=12.0
+ACC_SUMMARY_N5 105 7e766e6a08852d8c ax=30334.0 ay=27246.0 az=-31480.0 e2e_counter=13.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=140.0
+ACC_SUMMARY_N6 106 8460786e34ee08e8 ax=24708.0 ay=28280.0 az=-4556.0 e2e_counter=8.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=232.0
+ACC_SUMMARY_N6 106 9b3385ad3ef03309 ax=13211.0 ay=-21115.0 az=-4034.0 e2e_counter=3.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=9.0
+ACC_SUMMARY_N6 106 bb92d7bf499e2ed2 ax=-27973.0 ay=-16425.0 az=-25015.0 e2e_counter=14.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=210.0
+ACC_SUMMARY_N6 106 6157db8e9ddc191a ax=22369.0 ay=-28965.0 az=-9059.0 e2e_counter=9.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=26.0
+ACC_SUMMARY_N7 107 2ce93eddfb3b3a04 ax=-5844.0 ay=-8898.0 az=15355.0 e2e_counter=10.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=4.0
+ACC_SUMMARY_N7 107 e458587d0e980cef ax=22756.0 ay=32088.0 az=-26610.0 e2e_counter=12.0 acc_degraded=0.0 acc_overrun=0.0 e2e_crc=239.0
+ACC_SUMMARY_N7 107 0b44b5e3fece3a1b ax=17419.0 ay=-7243.0 az=-12546.0 e2e_counter=10.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=27.0
+ACC_SUMMARY_N7 107 b4779b1ce8d53849 ax=30644.0 ay=7323.0 az=-10776.0 e2e_counter=8.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=73.0
+ACC_SUMMARY_N8 108 2302219ddf013066 ax=547.0 ay=-25311.0 az=479.0 e2e_counter=0.0 acc_degraded=1.0 acc_overrun=1.0 e2e_crc=102.0
+ACC_SUMMARY_N8 108 d0c265cc2b3d17f2 ax=-15664.0 ay=-13211.0 az=15659.0 e2e_counter=7.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=242.0
+ACC_SUMMARY_N8 108 76c1929270db1ee1 ax=-16010.0 ay=-28014.0 az=-9360.0 e2e_counter=14.0 acc_degraded=1.0 acc_overrun=0.0 e2e_crc=225.0
+ACC_SUMMARY_N8 108 dcb49b5e697524af ax=-19236.0 ay=24219.0 az=30057.0 e2e_counter=4.0 acc_degraded=0.0 acc_overrun=1.0 e2e_crc=175.0
+ACC_VIB_N1 141 20aa766106b6059e vib_rms=4355.2 vib_peak=24950.0 vib_samples=46598.0 e2e_counter=5.0 acc_degraded=0.0 e2e_crc=158.0
+ACC_VIB_N1 141 6ebae58822c20c68 vib_rms=4772.6 vib_peak=35045.0 vib_samples=49698.0 e2e_counter=12.0 acc_degraded=0.0 e2e_crc=104.0
+ACC_VIB_N1 141 8cbfb6e091d01180 vib_rms=4903.6 vib_peak=57526.0 vib_samples=53393.0 e2e_counter=1.0 acc_degraded=1.0 e2e_crc=128.0
+ACC_VIB_N1 141 1f750142e77f0b63 vib_rms=2998.3 vib_peak=16897.0 vib_samples=32743.0 e2e_counter=11.0 acc_degraded=0.0 e2e_crc=99.0
+ACC_VIB_N2 142 de41d19885961906 vib_rms=1686.2 vib_peak=39121.0 vib_samples=38533.0 e2e_counter=9.0 acc_degraded=1.0 e2e_crc=6.0
+ACC_VIB_N2 142 c59085a2e1ff17f0 vib_rms=3706.1000000000004 vib_peak=41605.0 vib_samples=65505.0 e2e_counter=7.0 acc_degraded=1.0 e2e_crc=240.0
+ACC_VIB_N2 142 801c8940adcd1db7 vib_rms=729.6 vib_peak=16521.0 vib_samples=52653.0 e2e_counter=13.0 acc_degraded=1.0 e2e_crc=183.0
+ACC_VIB_N2 142 bed51d10ce461041 vib_rms=5471.8 vib_peak=4125.0 vib_samples=18126.0 e2e_counter=0.0 acc_degraded=1.0 e2e_crc=65.0
+ACC_VIB_N3 143 cea644ed91fa0619 vib_rms=4270.2 vib_peak=60740.0 vib_samples=64145.0 e2e_counter=6.0 acc_degraded=0.0 e2e_crc=25.0
+ACC_VIB_N3 143 f3446fdfc498117f vib_rms=1765.1000000000001 vib_peak=57199.0 vib_samples=39108.0 e2e_counter=1.0 acc_degraded=1.0 e2e_crc=127.0
+ACC_VIB_N3 143 5be06f4b1e660591 vib_rms=5743.5 vib_peak=19311.0 vib_samples=26142.0 e2e_counter=5.0 acc_degraded=0.0 e2e_crc=145.0
+ACC_VIB_N3 143 828554e1d7651853 vib_rms=3417.8 vib_peak=57684.0 vib_samples=26071.0 e2e_counter=8.0 acc_degraded=1.0 e2e_crc=83.0
+ACC_VIB_N4 144 e2fb335ed1651c33 vib_rms=6448.200000000001 vib_peak=24115.0 vib_samples=26065.0 e2e_counter=12.0 acc_degraded=1.0 e2e_crc=51.0
+ACC_VIB_N4 144 9d759dd598e50766 vib_rms=3010.9 vib_peak=54685.0 vib_samples=58776.0 e2e_counter=7.0 acc_degraded=0.0 e2e_crc=102.0
+ACC_VIB_N4 144 edf35bfcc2891ff5 vib_rms=6244.5 vib_peak=64603.0 vib_samples=35266.0 e2e_counter=15.0 acc_degraded=1.0 e2e_crc=245.0
+ACC_VIB_N4 144 66de3db37067189d vib_rms=5693.400000000001 vib_peak=45885.0 vib_samples=26480.0 e2e_counter=8.0 acc_degraded=1.0 e2e_crc=157.0
+ACC_VIB_N5 145 a57a52585add0080 vib_rms=3139.7000000000003 vib_peak=22610.0 vib_samples=56666.0 e2e_counter=0.0 acc_degraded=0.0 e2e_crc=128.0
+ACC_VIB_N5 145 d2b6b3a389dc1fb4 vib_rms=4680.2 vib_peak=41907.0 vib_samples=56457.0 e2e_counter=15.0 acc_degraded=1.0 e2e_crc=180.0
+ACC_VIB_N5 145 d66a2377e12f1352 vib_rms=2735.0 vib_peak=30499.0 vib_samples=12257.0 e2e_counter=3.0 acc_degraded=1.0 e2e_crc=82.0
+ACC_VIB_N5 145 1b3dd18b7ef619f2 vib_rms=1564.3000000000002 vib_peak=35793.0 vib_samples=63102.0 e2e_counter=9.0 acc_degraded=1.0 e2e_crc=242.0
+ACC_VIB_N6 146 2d0085a8c2551dbc vib_rms=4.5 vib_peak=43141.0 vib_samples=21954.0 e2e_counter=13.0 acc_degraded=1.0 e2e_crc=188.0
+ACC_VIB_N6 146 be840d6f7ebc015f vib_rms=3398.2000000000003 vib_peak=28429.0 vib_samples=48254.0 e2e_counter=1.0 acc_degraded=0.0 e2e_crc=95.0
+ACC_VIB_N6 146 6d0f76fd3f550fc9 vib_rms=394.90000000000003 vib_peak=64886.0 vib_samples=21823.0 e2e_counter=15.0 acc_degraded=0.0 e2e_crc=201.0
+ACC_VIB_N6 146 2a56c25054ec09e3 vib_rms=2205.8 vib_peak=20674.0 vib_samples=60500.0 e2e_counter=9.0 acc_degraded=0.0 e2e_crc=227.0
+ACC_VIB_N7 147 2bad6d7eca8f0e66 vib_rms=4433.1 vib_peak=32365.0 vib_samples=36810.0 e2e_counter=14.0 acc_degraded=0.0 e2e_crc=102.0
+ACC_VIB_N7 147 253a1306e1661701 vib_rms=1488.5 vib_peak=1555.0 vib_samples=26337.0 e2e_counter=7.0 acc_degraded=1.0 e2e_crc=1.0
+ACC_VIB_N7 147 695c3ad5fa2a0efc vib_rms=2365.7000000000003 vib_peak=54586.0 vib_samples=11002.0 e2e_counter=14.0 acc_degraded=0.0 e2e_crc=252.0
+ACC_VIB_N7 147 1501a282308002e1 vib_rms=27.700000000000003 vib_peak=33442.0 vib_samples=32816.0 e2e_counter=2.0 acc_degraded=0.0 e2e_crc=225.0
+ACC_VIB_N8 148 e9159f95a04810a7 vib_rms=560.9 vib_peak=38303.0 vib_samples=18592.0 e2e_counter=0.0 acc_degraded=1.0 e2e_crc=167.0
+ACC_VIB_N8 148 eb7e3f9c624b12b3 vib_rms=3249.1000000000004 vib_peak=39999.0 vib_samples=19298.0 e2e_counter=2.0 acc_degraded=1.0 e2e_crc=179.0
+ACC_VIB_N8 148 c7847dc69944135c vib_rms=3399.1000000000004 vib_peak=50813.0 vib_samples=17561.0 e2e_counter=3.0 acc_degraded=1.0 e2e_crc=92.0
+ACC_VIB_N8 148 ec518870c6e10937 vib_rms=2097.2000000000003 vib_peak=28808.0 vib_samples=57798.0 e2e_counter=9.0 acc_degraded=0.0 e2e_crc=55.0
+ENV_N1 181 a9d68c8ad0742fe7 temperature=-105.83 humidity=354.68 pressure=59808.0 e2e_counter=15.0 env_degraded=0.0 env_stale=1.0 e2e_crc=231.0
+ENV_N1 181 b43bfeb761331532 temperature=152.84 humidity=471.02 pressure=26306.0 e2e_counter=5.0 env_degraded=1.0 env_stale=0.0 e2e_crc=50.0
+ENV_N1 181 fd21866278b00659 temperature=87.01 humidity=252.22 pressure=90352.0 e2e_counter=6.0 env_degraded=0.0 env_stale=0.0 e2e_crc=89.0
+ENV_N1 181 315541effd8c0d0b temperature=218.09 humidity=612.49 pressure=72186.0 e2e_counter=13.0 env_degraded=0.0 env_stale=0.0 e2e_crc=11.0
+ENV_N2 182 0786f5c1628c2983 temperature=-312.25 humidity=496.53000000000003 pressure=71876.0 e2e_counter=9.0 env_degraded=0.0 env_stale=1.0 e2e_crc=131.0
+ENV_N2 182 29eff53dbe33001f temperature=-43.11 humidity=158.61 pressure=26492.0 e2e_counter=0.0 env_degraded=0.0 env_stale=0.0 e2e_crc=31.0
+ENV_N2 182 21f05231ecc83707 temperature=-40.63 humidity=126.26 pressure=102872.0 e2e_counter=7.0 env_degraded=1.0 env_stale=1.0 e2e_crc=7.0
+ENV_N2 182 49d42966467f15b6 temperature=-111.91 humidity=261.53000000000003 pressure=65164.0 e2e_counter=5.0 env_degraded=1.0 env_stale=0.0 e2e_crc=182.0
+ENV_N3 183 a0934e3123e02c28 temperature=-277.44 humidity=126.22 pressure=114758.0 e2e_counter=12.0 env_degraded=0.0 env_stale=1.0 e2e_crc=40.0
+ENV_N3 183 7821e22976d70319 temperature=85.68 humidity=107.22 pressure=110316.0 e2e_counter=3.0 env_degraded=0.0 env_stale=0.0 e2e_crc=25.0
+ENV_N3 183 5119f1e71ee627a6 temperature=64.81 humidity=593.77 pressure=117820.0 e2e_counter=7.0 env_degraded=0.0 env_stale=1.0 e2e_crc=166.0
+ENV_N3 183 543a3acc386d1a49 temperature=149.32 humidity=522.82 pressure=55920.0 e2e_counter=10.0 env_degraded=1.0 env_stale=0.0 e2e_crc=73.0
+ENV_N4 184 bbe76f7c37e82174 temperature=-62.13 humidity=318.55 pressure=118894.0 e2e_counter=1.0 env_degraded=0.0 env_stale=1.0 e2e_crc=116.0
+ENV_N4 184 09b8a53955612c44 temperature=-184.23 humidity=147.57 pressure=49834.0 e2e_counter=12.0 env_degraded=0.0 env_stale=1.0 e2e_crc=68.0
+ENV_N4 184 ea097a56fc873572 temperature=25.38 humidity=221.38 pressure=69624.0 e2e_counter=5.0 env_degraded=1.0 env_stale=1.0 e2e_crc=114.0
+ENV_N4 184 a6720dd3ff8518d7 temperature=293.5 humidity=540.29 pressure=68606.0 e2e_counter=8.0 env_degraded=1.0 env_stale=0.0 e2e_crc=215.0
+ENV_N5 185 5fb64a6d53510940 temperature=-188.49 humidity=279.78000000000003 pressure=41638.0 e2e_counter=9.0 env_degraded=0.0 env_stale=0.0 e2e_crc=64.0
+ENV_N5 185 90b1e9e4eaa90b99 temperature=-200.8 humidity=586.01 pressure=86996.0 e2e_counter=11.0 env_degraded=0.0 env_stale=0.0 e2e_crc=153.0
+ENV_N5 185 5aedebdad7232922 temperature=-47.74 humidity=560.4300000000001 pressure=18350.0 e2e_counter=9.0 env_degraded=0.0 env_stale=1.0 e2e_crc=34.0
+ENV_N5 185 d7183a8d461713f0 temperature=63.59 humidity=361.54 pressure=11916.0 e2e_counter=3.0 env_degraded=1.0 env_stale=0.0 e2e_crc=240.0
+ENV_N6 186 20d1b17d95bd23c4 temperature=-120.0 humidity=321.77 pressure=97066.0 e2e_counter=3.0 env_degraded=0.0 env_stale=1.0 e2e_crc=196.0
+ENV_N6 186 0d73a9d0b5800c65 temperature=294.53000000000003 humidity=534.17 pressure=65898.0 e2e_counter=12.0 env_degraded=0.0 env_stale=0.0 e2e_crc=101.0
+ENV_N6 186 0ec0e3293d981fa2 temperature=-163.70000000000002 humidity=107.23 pressure=77946.0 e2e_counter=15.0 env_degraded=1.0 env_stale=0.0 e2e_crc=162.0
+ENV_N6 186 4fc00c3d2ed93f0c temperature=-163.05 humidity=156.28 pressure=111196.0 e2e_counter=15.0 env_degraded=1.0 env_stale=1.0 e2e_crc=12.0
+ENV_N7 187 f170f1d87a1f1685 temperature=289.13 humidity=555.37 pressure=16116.0 e2e_counter=6.0 env_degraded=1.0 env_stale=0.0 e2e_crc=133.0
+ENV_N7 187 f098f677f749322f temperature=-263.84000000000003 humidity=307.1 pressure=37870.0 e2e_counter=2.0 env_degraded=1.0 env_stale=1.0 e2e_crc=47.0
+ENV_N7 187 e11f7bdec0250dc3 temperature=81.61 humidity=569.5500000000001 pressure=19328.0 e2e_counter=13.0 env_degraded=0.0 env_stale=0.0 e2e_crc=195.0
+ENV_N7 187 a45d0a6490cd19fb temperature=239.72 humidity=256.1 pressure=105248.0 e2e_counter=9.0 env_degraded=1.0 env_stale=0.0 e2e_crc=251.0
+ENV_N8 188 6d22c9fcd7d8260c temperature=88.13 humidity=647.13 pressure=111022.0 e2e_counter=6.0 env_degraded=0.0 env_stale=1.0 e2e_crc=12.0
+ENV_N8 188 3dc348cd024f2aa9 temperature=-155.55 humidity=525.52 pressure=40452.0 e2e_counter=10.0 env_degraded=0.0 env_stale=1.0 e2e_crc=169.0
+ENV_N8 188 8dfe9842e11f2524 temperature=-3.71 humidity=170.48 pressure=16322.0 e2e_counter=5.0 env_degraded=0.0 env_stale=1.0 e2e_crc=36.0
+ENV_N8 188 30911af99c0d0b53 temperature=-283.68 humidity=637.7 pressure=6968.0 e2e_counter=11.0 env_degraded=0.0 env_stale=0.0 e2e_crc=83.0
+NODE_STATUS_N1 201 d07e7d046e0b0e9b node_state=208.0 active_slot=0.0 trial_boot=1.0 confirmed=1.0 reset_cause=15.0 uptime_min=1149.0 busoff_count=110.0 degraded_acc=1.0 degraded_env=1.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=14.0 e2e_crc=155.0
+NODE_STATUS_N1 201 57d5a2567f0d0091 node_state=87.0 active_slot=1.0 trial_boot=0.0 confirmed=1.0 reset_cause=26.0 uptime_min=22178.0 busoff_count=127.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=0.0 e2e_crc=145.0
+NODE_STATUS_N1 201 d89779ee1a0d028a node_state=216.0 active_slot=1.0 trial_boot=1.0 confirmed=1.0 reset_cause=18.0 uptime_min=61049.0 busoff_count=26.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=2.0 e2e_crc=138.0
+NODE_STATUS_N1 201 423a741b350e0706 node_state=66.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=7.0 uptime_min=7028.0 busoff_count=53.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=7.0 e2e_crc=6.0
+NODE_STATUS_N2 202 d31424ed66080f9e node_state=211.0 active_slot=0.0 trial_boot=0.0 confirmed=1.0 reset_cause=2.0 uptime_min=60708.0 busoff_count=102.0 degraded_acc=0.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=15.0 e2e_crc=158.0
+NODE_STATUS_N2 202 fb2da1aec7030110 node_state=251.0 active_slot=1.0 trial_boot=0.0 confirmed=1.0 reset_cause=5.0 uptime_min=44705.0 busoff_count=199.0 degraded_acc=1.0 degraded_env=1.0 degraded_log=0.0 degraded_time=0.0 e2e_counter=1.0 e2e_crc=16.0
+NODE_STATUS_N2 202 f1e24d6a57060392 node_state=241.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=28.0 uptime_min=27213.0 busoff_count=87.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=3.0 e2e_crc=146.0
+NODE_STATUS_N2 202 de3b217f110f04a8 node_state=222.0 active_slot=1.0 trial_boot=1.0 confirmed=0.0 reset_cause=7.0 uptime_min=32545.0 busoff_count=17.0 degraded_acc=1.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=4.0 e2e_crc=168.0
+NODE_STATUS_N3 203 0273d7c9620e0fb0 node_state=2.0 active_slot=1.0 trial_boot=1.0 confirmed=0.0 reset_cause=14.0 uptime_min=51671.0 busoff_count=98.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=15.0 e2e_crc=176.0
+NODE_STATUS_N3 203 0a621046b40d080d node_state=10.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=12.0 uptime_min=17936.0 busoff_count=180.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=8.0 e2e_crc=13.0
+NODE_STATUS_N3 203 7eedeb7965010f78 node_state=126.0 active_slot=1.0 trial_boot=0.0 confirmed=1.0 reset_cause=29.0 uptime_min=31211.0 busoff_count=101.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=0.0 e2e_counter=15.0 e2e_crc=120.0
+NODE_STATUS_N3 203 829b5327730f021f node_state=130.0 active_slot=1.0 trial_boot=1.0 confirmed=0.0 reset_cause=19.0 uptime_min=10067.0 busoff_count=115.0 degraded_acc=1.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=2.0 e2e_crc=31.0
+NODE_STATUS_N4 204 cca0862e2e0607a9 node_state=204.0 active_slot=0.0 trial_boot=0.0 confirmed=0.0 reset_cause=20.0 uptime_min=11910.0 busoff_count=46.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=7.0 e2e_crc=169.0
+NODE_STATUS_N4 204 13d2b213e50a0974 node_state=19.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=26.0 uptime_min=5042.0 busoff_count=229.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=9.0 e2e_crc=116.0
+NODE_STATUS_N4 204 b39422d77b0a0449 node_state=179.0 active_slot=0.0 trial_boot=0.0 confirmed=1.0 reset_cause=18.0 uptime_min=55074.0 busoff_count=123.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=4.0 e2e_crc=73.0
+NODE_STATUS_N4 204 e3e0e99d9f090914 node_state=227.0 active_slot=0.0 trial_boot=0.0 confirmed=0.0 reset_cause=28.0 uptime_min=40425.0 busoff_count=159.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=9.0 e2e_crc=20.0
+NODE_STATUS_N5 205 79e2693d7b09048f node_state=121.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=28.0 uptime_min=15721.0 busoff_count=123.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=4.0 e2e_crc=143.0
+NODE_STATUS_N5 205 7f30250fd408060e node_state=127.0 active_slot=0.0 trial_boot=0.0 confirmed=0.0 reset_cause=6.0 uptime_min=3877.0 busoff_count=212.0 degraded_acc=0.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=6.0 e2e_crc=14.0
+NODE_STATUS_N5 205 cfff89d7320e0938 node_state=207.0 active_slot=1.0 trial_boot=1.0 confirmed=1.0 reset_cause=31.0 uptime_min=55177.0 busoff_count=50.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=9.0 e2e_crc=56.0
+NODE_STATUS_N5 205 97f9e5678f0e06cf node_state=151.0 active_slot=1.0 trial_boot=0.0 confirmed=0.0 reset_cause=31.0 uptime_min=26597.0 busoff_count=143.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=1.0 e2e_counter=6.0 e2e_crc=207.0
+NODE_STATUS_N6 206 2900ca19860a06d2 node_state=41.0 active_slot=0.0 trial_boot=0.0 confirmed=0.0 reset_cause=0.0 uptime_min=6602.0 busoff_count=134.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=6.0 e2e_crc=210.0
+NODE_STATUS_N6 206 ed33bc96c1010c87 node_state=237.0 active_slot=1.0 trial_boot=1.0 confirmed=0.0 reset_cause=6.0 uptime_min=38588.0 busoff_count=193.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=0.0 e2e_counter=12.0 e2e_crc=135.0
+NODE_STATUS_N6 206 43d50fe15d040407 node_state=67.0 active_slot=1.0 trial_boot=0.0 confirmed=1.0 reset_cause=26.0 uptime_min=57615.0 busoff_count=93.0 degraded_acc=0.0 degraded_env=0.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=4.0 e2e_crc=7.0
+NODE_STATUS_N6 206 6b444c411a050718 node_state=107.0 active_slot=0.0 trial_boot=0.0 confirmed=1.0 reset_cause=8.0 uptime_min=16716.0 busoff_count=26.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=7.0 e2e_crc=24.0
+NODE_STATUS_N7 207 07c27eaec60a0cb3 node_state=7.0 active_slot=0.0 trial_boot=1.0 confirmed=0.0 reset_cause=24.0 uptime_min=44670.0 busoff_count=198.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=12.0 e2e_crc=179.0
+NODE_STATUS_N7 207 5a9584a60c060cae node_state=90.0 active_slot=1.0 trial_boot=0.0 confirmed=1.0 reset_cause=18.0 uptime_min=42628.0 busoff_count=12.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=12.0 e2e_crc=174.0
+NODE_STATUS_N7 207 7121fbed8b090236 node_state=113.0 active_slot=1.0 trial_boot=0.0 confirmed=0.0 reset_cause=4.0 uptime_min=60923.0 busoff_count=139.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=2.0 e2e_crc=54.0
+NODE_STATUS_N7 207 ac387bae1209044d node_state=172.0 active_slot=0.0 trial_boot=0.0 confirmed=0.0 reset_cause=7.0 uptime_min=44667.0 busoff_count=18.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=4.0 e2e_crc=77.0
+NODE_STATUS_N8 208 041f3f19ea0908ce node_state=4.0 active_slot=1.0 trial_boot=1.0 confirmed=1.0 reset_cause=3.0 uptime_min=6463.0 busoff_count=234.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=8.0 e2e_crc=206.0
+NODE_STATUS_N8 208 f7e4244274090370 node_state=247.0 active_slot=0.0 trial_boot=0.0 confirmed=1.0 reset_cause=28.0 uptime_min=16932.0 busoff_count=116.0 degraded_acc=1.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=3.0 e2e_crc=112.0
+NODE_STATUS_N8 208 d9215c30a6060eba node_state=217.0 active_slot=1.0 trial_boot=0.0 confirmed=0.0 reset_cause=4.0 uptime_min=12380.0 busoff_count=166.0 degraded_acc=0.0 degraded_env=1.0 degraded_log=1.0 degraded_time=0.0 e2e_counter=14.0 e2e_crc=186.0
+NODE_STATUS_N8 208 36897d9a590802e1 node_state=54.0 active_slot=1.0 trial_boot=0.0 confirmed=0.0 reset_cause=17.0 uptime_min=39549.0 busoff_count=89.0 degraded_acc=0.0 degraded_env=0.0 degraded_log=0.0 degraded_time=1.0 e2e_counter=2.0 e2e_crc=225.0
+TIMING_STATS_N1 281 7f7ed942a1020c2a cpu_load=63.5 min_stack_margin=126.0 min_margin_task=217.0 deadline_misses=66.0 overruns=161.0 acc_worst_pct_d=2.0 e2e_counter=12.0 e2e_crc=42.0
+TIMING_STATS_N1 281 f79d511d58e00a06 cpu_load=123.5 min_stack_margin=157.0 min_margin_task=81.0 deadline_misses=29.0 overruns=88.0 acc_worst_pct_d=224.0 e2e_counter=10.0 e2e_crc=6.0
+TIMING_STATS_N1 281 21d652d185220611 cpu_load=16.5 min_stack_margin=214.0 min_margin_task=82.0 deadline_misses=209.0 overruns=133.0 acc_worst_pct_d=34.0 e2e_counter=6.0 e2e_crc=17.0
+TIMING_STATS_N1 281 6d3c7e20f7d205a7 cpu_load=54.5 min_stack_margin=60.0 min_margin_task=126.0 deadline_misses=32.0 overruns=247.0 acc_worst_pct_d=210.0 e2e_counter=5.0 e2e_crc=167.0
+TIMING_STATS_N2 282 fb504c2dadc707bd cpu_load=125.5 min_stack_margin=80.0 min_margin_task=76.0 deadline_misses=45.0 overruns=173.0 acc_worst_pct_d=199.0 e2e_counter=7.0 e2e_crc=189.0
+TIMING_STATS_N2 282 8e1f013ce9d207f6 cpu_load=71.0 min_stack_margin=31.0 min_margin_task=1.0 deadline_misses=60.0 overruns=233.0 acc_worst_pct_d=210.0 e2e_counter=7.0 e2e_crc=246.0
+TIMING_STATS_N2 282 32d6f7bba69a0328 cpu_load=25.0 min_stack_margin=214.0 min_margin_task=247.0 deadline_misses=187.0 overruns=166.0 acc_worst_pct_d=154.0 e2e_counter=3.0 e2e_crc=40.0
+TIMING_STATS_N2 282 7a94c95e68f10294 cpu_load=61.0 min_stack_margin=148.0 min_margin_task=201.0 deadline_misses=94.0 overruns=104.0 acc_worst_pct_d=241.0 e2e_counter=2.0 e2e_crc=148.0
+TIMING_STATS_N3 283 fa657f0beb140946 cpu_load=125.0 min_stack_margin=101.0 min_margin_task=127.0 deadline_misses=11.0 overruns=235.0 acc_worst_pct_d=20.0 e2e_counter=9.0 e2e_crc=70.0
+TIMING_STATS_N3 283 db8e2c8744d70bcd cpu_load=109.5 min_stack_margin=142.0 min_margin_task=44.0 deadline_misses=135.0 overruns=68.0 acc_worst_pct_d=215.0 e2e_counter=11.0 e2e_crc=205.0
+TIMING_STATS_N3 283 e1f08a10f94b0c0d cpu_load=112.5 min_stack_margin=240.0 min_margin_task=138.0 deadline_misses=16.0 overruns=249.0 acc_worst_pct_d=75.0 e2e_counter=12.0 e2e_crc=13.0
+TIMING_STATS_N3 283 54c53bd4b5a802eb cpu_load=42.0 min_stack_margin=197.0 min_margin_task=59.0 deadline_misses=212.0 overruns=181.0 acc_worst_pct_d=168.0 e2e_counter=2.0 e2e_crc=235.0
+TIMING_STATS_N4 284 f7dd9f7325410b50 cpu_load=123.5 min_stack_margin=221.0 min_margin_task=159.0 deadline_misses=115.0 overruns=37.0 acc_worst_pct_d=65.0 e2e_counter=11.0 e2e_crc=80.0
+TIMING_STATS_N4 284 ee6d3d53696900e0 cpu_load=119.0 min_stack_margin=109.0 min_margin_task=61.0 deadline_misses=83.0 overruns=105.0 acc_worst_pct_d=105.0 e2e_counter=0.0 e2e_crc=224.0
+TIMING_STATS_N4 284 3d207f6dc1b90eea cpu_load=30.5 min_stack_margin=32.0 min_margin_task=127.0 deadline_misses=109.0 overruns=193.0 acc_worst_pct_d=185.0 e2e_counter=14.0 e2e_crc=234.0
+TIMING_STATS_N4 284 19eab7d659f50ae2 cpu_load=12.5 min_stack_margin=234.0 min_margin_task=183.0 deadline_misses=214.0 overruns=89.0 acc_worst_pct_d=245.0 e2e_counter=10.0 e2e_crc=226.0
+TIMING_STATS_N5 285 390be1802d6203af cpu_load=28.5 min_stack_margin=11.0 min_margin_task=225.0 deadline_misses=128.0 overruns=45.0 acc_worst_pct_d=98.0 e2e_counter=3.0 e2e_crc=175.0
+TIMING_STATS_N5 285 c0ac5a5026ee07bf cpu_load=96.0 min_stack_margin=172.0 min_margin_task=90.0 deadline_misses=80.0 overruns=38.0 acc_worst_pct_d=238.0 e2e_counter=7.0 e2e_crc=191.0
+TIMING_STATS_N5 285 89f2878e64b00f84 cpu_load=68.5 min_stack_margin=242.0 min_margin_task=135.0 deadline_misses=142.0 overruns=100.0 acc_worst_pct_d=176.0 e2e_counter=15.0 e2e_crc=132.0
+TIMING_STATS_N5 285 3fa66741d18601c9 cpu_load=31.5 min_stack_margin=166.0 min_margin_task=103.0 deadline_misses=65.0 overruns=209.0 acc_worst_pct_d=134.0 e2e_counter=1.0 e2e_crc=201.0
+TIMING_STATS_N6 286 3e7b7262bb9a024f cpu_load=31.0 min_stack_margin=123.0 min_margin_task=114.0 deadline_misses=98.0 overruns=187.0 acc_worst_pct_d=154.0 e2e_counter=2.0 e2e_crc=79.0
+TIMING_STATS_N6 286 d4bf6faefacb0c2a cpu_load=106.0 min_stack_margin=191.0 min_margin_task=111.0 deadline_misses=174.0 overruns=250.0 acc_worst_pct_d=203.0 e2e_counter=12.0 e2e_crc=42.0
+TIMING_STATS_N6 286 4ee0aca0702e0764 cpu_load=39.0 min_stack_margin=224.0 min_margin_task=172.0 deadline_misses=160.0 overruns=112.0 acc_worst_pct_d=46.0 e2e_counter=7.0 e2e_crc=100.0
+TIMING_STATS_N6 286 44174bcd63820da9 cpu_load=34.0 min_stack_margin=23.0 min_margin_task=75.0 deadline_misses=205.0 overruns=99.0 acc_worst_pct_d=130.0 e2e_counter=13.0 e2e_crc=169.0
+TIMING_STATS_N7 287 f3531b15a267038b cpu_load=121.5 min_stack_margin=83.0 min_margin_task=27.0 deadline_misses=21.0 overruns=162.0 acc_worst_pct_d=103.0 e2e_counter=3.0 e2e_crc=139.0
+TIMING_STATS_N7 287 14bf387b24ec0a33 cpu_load=10.0 min_stack_margin=191.0 min_margin_task=56.0 deadline_misses=123.0 overruns=36.0 acc_worst_pct_d=236.0 e2e_counter=10.0 e2e_crc=51.0
+TIMING_STATS_N7 287 306eaa49f8de0fdc cpu_load=24.0 min_stack_margin=110.0 min_margin_task=170.0 deadline_misses=73.0 overruns=248.0 acc_worst_pct_d=222.0 e2e_counter=15.0 e2e_crc=220.0
+TIMING_STATS_N7 287 6528204f6a9e0316 cpu_load=50.5 min_stack_margin=40.0 min_margin_task=32.0 deadline_misses=79.0 overruns=106.0 acc_worst_pct_d=158.0 e2e_counter=3.0 e2e_crc=22.0
+TIMING_STATS_N8 288 04ac167edeb80a5a cpu_load=2.0 min_stack_margin=172.0 min_margin_task=22.0 deadline_misses=126.0 overruns=222.0 acc_worst_pct_d=184.0 e2e_counter=10.0 e2e_crc=90.0
+TIMING_STATS_N8 288 adf446fe0dbc0e64 cpu_load=86.5 min_stack_margin=244.0 min_margin_task=70.0 deadline_misses=254.0 overruns=13.0 acc_worst_pct_d=188.0 e2e_counter=14.0 e2e_crc=100.0
+TIMING_STATS_N8 288 e21124e8ef8b0dfa cpu_load=113.0 min_stack_margin=17.0 min_margin_task=36.0 deadline_misses=232.0 overruns=239.0 acc_worst_pct_d=139.0 e2e_counter=13.0 e2e_crc=250.0
+TIMING_STATS_N8 288 ceb46fc6e1170e61 cpu_load=103.0 min_stack_margin=180.0 min_margin_task=111.0 deadline_misses=198.0 overruns=225.0 acc_worst_pct_d=23.0 e2e_counter=14.0 e2e_crc=97.0

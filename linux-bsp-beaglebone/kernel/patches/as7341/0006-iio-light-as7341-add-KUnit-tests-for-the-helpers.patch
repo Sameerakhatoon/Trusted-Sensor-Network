@@ -1,0 +1,213 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 6/6] iio: light: as7341: add KUnit tests for the helpers
+
+Test the pure helpers the driver relies on: the channel to SMUX phase and
+ADC map (Clear and NIR stay in the loaded phase), the integration time
+(ATIME + 1) x (ASTEP + 1) x 2.78 us including the datasheet's 50 ms
+example and the longest setting without overflow, the saturation count
+clipped to 16 bits, and that the two SMUX images route Clear and NIR the
+same way.
+
+The helpers are reached through VISIBLE_IF_KUNIT and
+EXPORT_SYMBOL_IF_KUNIT, so they stay static in normal builds.
+
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ drivers/iio/light/Kconfig        |  12 ++++
+ drivers/iio/light/Makefile       |   1 +
+ drivers/iio/light/as7341.c       |   9 +++
+ drivers/iio/light/as7341.h       |   2 +
+ drivers/iio/light/as7341_kunit.c | 110 +++++++++++++++++++++++++++++++
+ 5 files changed, 134 insertions(+)
+ create mode 100644 drivers/iio/light/as7341_kunit.c
+
+diff --git a/drivers/iio/light/Kconfig b/drivers/iio/light/Kconfig
+index d92bafb78f089ef046b5acc1c518f292f4035e79..f6342d08d3ca9145b7590a9c745511ed388925e5 100644
+--- a/drivers/iio/light/Kconfig
++++ b/drivers/iio/light/Kconfig
+@@ -150,6 +150,18 @@ config AS7341
+ 	  To compile this driver as a module, choose M here: the module
+ 	  will be called as7341.
+ 
++config AS7341_KUNIT_TEST
++	tristate "KUnit tests for the ams AS7341 driver" if !KUNIT_ALL_TESTS
++	depends on AS7341 && KUNIT
++	default KUNIT_ALL_TESTS
++	help
++	  KUnit tests for the AS7341 conversion helpers: the map from
++	  channel to SMUX phase and ADC, the integration time computed
++	  from ATIME and ASTEP, the saturation count, and the two SMUX
++	  images. They need no hardware.
++
++	  If unsure, say N.
++
+ config AS73211
+ 	tristate "AMS AS73211 XYZ color sensor and AMS AS7331 UV sensor"
+ 	depends on I2C
+diff --git a/drivers/iio/light/Makefile b/drivers/iio/light/Makefile
+index da9029fdeca1513c596e29cb65e94e04c6df0843..75b54c6d7f19a3da26936c5867ed285c5227b315 100644
+--- a/drivers/iio/light/Makefile
++++ b/drivers/iio/light/Makefile
+@@ -16,6 +16,7 @@ obj-$(CONFIG_APDS9306)		+= apds9306.o
+ obj-$(CONFIG_APDS9960)		+= apds9960.o
+ obj-$(CONFIG_APDS9999)		+= apds9999.o
+ obj-$(CONFIG_AS7341)		+= as7341.o
++obj-$(CONFIG_AS7341_KUNIT_TEST)	+= as7341_kunit.o
+ obj-$(CONFIG_AS73211)		+= as73211.o
+ obj-$(CONFIG_BH1745)		+= bh1745.o
+ obj-$(CONFIG_BH1750)		+= bh1750.o
+diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
+index af4e40712b5c7db51c32d2c3fd8e1d81c0ea7158..26ba596affbd20881271e85610d3a04864b4513d 100644
+--- a/drivers/iio/light/as7341.c
++++ b/drivers/iio/light/as7341.c
+@@ -186,6 +186,15 @@ VISIBLE_IF_KUNIT u32 as7341_saturation_count(unsigned int atime, unsigned int as
+ }
+ EXPORT_SYMBOL_IF_KUNIT(as7341_saturation_count);
+ 
++/* The GTS integration-time table, so a KUnit test can check every row against
++ * as7341_integration_us(), the helper the driver programs ATIME from. */
++VISIBLE_IF_KUNIT const struct iio_itime_sel_mul *as7341_itime_table(unsigned int *count)
++{
++	*count = ARRAY_SIZE(as7341_itimes);
++	return as7341_itimes;
++}
++EXPORT_SYMBOL_IF_KUNIT(as7341_itime_table);
++
+ /**
+  * struct as7341_data - driver state
+  * @regmap: register map (8-bit address, 8-bit value)
+diff --git a/drivers/iio/light/as7341.h b/drivers/iio/light/as7341.h
+index 4bf9e5ba00398b2add9cae01b11fdaddc7bd0f9c..efe8f73070aa3e627d403b1586f5b035116435b6 100644
+--- a/drivers/iio/light/as7341.h
++++ b/drivers/iio/light/as7341.h
+@@ -25,11 +25,13 @@ enum as7341_phase {
+ };
+ 
+ #if IS_ENABLED(CONFIG_KUNIT)
++struct iio_itime_sel_mul;
+ const u8 *as7341_smux_table(enum as7341_phase phase);
+ int as7341_chan_map(unsigned int chan, enum as7341_phase cur,
+ 		    enum as7341_phase *phase, unsigned int *adc);
+ u32 as7341_integration_us(unsigned int atime, unsigned int astep);
+ u32 as7341_saturation_count(unsigned int atime, unsigned int astep);
++const struct iio_itime_sel_mul *as7341_itime_table(unsigned int *count);
+ #endif
+ 
+ #endif /* _AS7341_H_ */
+diff --git a/drivers/iio/light/as7341_kunit.c b/drivers/iio/light/as7341_kunit.c
+new file mode 100644
+index 0000000000000000000000000000000000000000..f280fbd0e74b13c2ed30c13bddf9556fdfd516ee
+--- /dev/null
++++ b/drivers/iio/light/as7341_kunit.c
+@@ -0,0 +1,110 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * KUnit tests for the ams AS7341 helpers: channel to SMUX phase and ADC,
++ * integration time, saturation count and the SMUX tables.
++ *
++ * Copyright (C) Sameera Khatoon <sameerakhatoon05@gmail.com>
++ */
++#include <kunit/test.h>
++#include <linux/iio/iio-gts-helper.h>
++#include <linux/module.h>
++
++#include "as7341.h"
++
++static void as7341_test_chan_map(struct kunit *test)
++{
++	enum as7341_phase phase;
++	unsigned int adc, ch;
++
++	for (ch = 0; ch < 4; ch++) {
++		KUNIT_ASSERT_EQ(test, as7341_chan_map(ch, AS7341_PHASE_HI, &phase, &adc), 0);
++		KUNIT_EXPECT_EQ(test, phase, AS7341_PHASE_LO);
++		KUNIT_EXPECT_EQ(test, adc, ch);
++	}
++	for (ch = 4; ch < 8; ch++) {
++		KUNIT_ASSERT_EQ(test, as7341_chan_map(ch, AS7341_PHASE_LO, &phase, &adc), 0);
++		KUNIT_EXPECT_EQ(test, phase, AS7341_PHASE_HI);
++		KUNIT_EXPECT_EQ(test, adc, ch - 4);
++	}
++	/* Clear (8) and NIR (9) stay in whichever phase is loaded */
++	KUNIT_ASSERT_EQ(test, as7341_chan_map(8, AS7341_PHASE_HI, &phase, &adc), 0);
++	KUNIT_EXPECT_EQ(test, phase, AS7341_PHASE_HI);
++	KUNIT_EXPECT_EQ(test, adc, 4U);
++	KUNIT_ASSERT_EQ(test, as7341_chan_map(9, AS7341_PHASE_LO, &phase, &adc), 0);
++	KUNIT_EXPECT_EQ(test, phase, AS7341_PHASE_LO);
++	KUNIT_EXPECT_EQ(test, adc, 5U);
++	KUNIT_EXPECT_EQ(test, as7341_chan_map(AS7341_NUM_CHAN, AS7341_PHASE_LO, &phase, &adc),
++			-EINVAL);
++}
++
++static void as7341_test_integration_time(struct kunit *test)
++{
++	/* (ATIME + 1) x (ASTEP + 1) x 2.78 us */
++	KUNIT_EXPECT_EQ(test, as7341_integration_us(0, 999), 2780U);
++	KUNIT_EXPECT_EQ(test, as7341_integration_us(17, 999), 50040U);
++	KUNIT_EXPECT_EQ(test, as7341_integration_us(143, 999), 400320U);
++	/* the datasheet's example: ATIME 29, ASTEP 599 is 50 ms */
++	KUNIT_EXPECT_EQ(test, as7341_integration_us(29, 599), 50040U);
++	/* the longest: 256 x 65535 steps, no overflow */
++	KUNIT_EXPECT_EQ(test, as7341_integration_us(255, 65534), 46639948U);
++}
++
++static void as7341_test_saturation(struct kunit *test)
++{
++	KUNIT_EXPECT_EQ(test, as7341_saturation_count(0, 999), 1000U);
++	KUNIT_EXPECT_EQ(test, as7341_saturation_count(17, 999), 18000U);
++	KUNIT_EXPECT_EQ(test, as7341_saturation_count(143, 999), 65535U);	/* 144000 clipped */
++	KUNIT_EXPECT_EQ(test, as7341_saturation_count(255, 65534), 65535U);
++}
++
++static void as7341_test_smux_tables(struct kunit *test)
++{
++	const u8 *lo = as7341_smux_table(AS7341_PHASE_LO);
++	const u8 *hi = as7341_smux_table(AS7341_PHASE_HI);
++	unsigned int differ = 0, i;
++
++	KUNIT_ASSERT_NOT_NULL(test, lo);
++	KUNIT_ASSERT_NOT_NULL(test, hi);
++	KUNIT_EXPECT_PTR_NE(test, lo, hi);
++	for (i = 0; i < AS7341_SMUX_BYTES; i++)
++		differ += lo[i] != hi[i];
++	KUNIT_EXPECT_GT(test, differ, 0U);
++	/* Clear and NIR are routed the same way in both phases */
++	KUNIT_EXPECT_EQ(test, lo[8], hi[8]);
++	KUNIT_EXPECT_EQ(test, lo[17], hi[17]);
++	KUNIT_EXPECT_EQ(test, lo[19], hi[19]);
++}
++
++static void as7341_test_gts_itime_table(struct kunit *test)
++{
++	unsigned int count = 0, i;
++	const struct iio_itime_sel_mul *t = as7341_itime_table(&count);
++
++	KUNIT_ASSERT_NOT_NULL(test, t);
++	KUNIT_EXPECT_GT(test, count, 0U);
++	for (i = 0; i < count; i++)
++		/* the declared integration time of every GTS row must equal what
++		 * the driver programs ATIME from (ASTEP fixed at 999) */
++		KUNIT_EXPECT_EQ(test, as7341_integration_us(t[i].sel, 999),
++				(u32)t[i].time_us);
++}
++
++static struct kunit_case as7341_test_cases[] = {
++	KUNIT_CASE(as7341_test_chan_map),
++	KUNIT_CASE(as7341_test_gts_itime_table),
++	KUNIT_CASE(as7341_test_integration_time),
++	KUNIT_CASE(as7341_test_saturation),
++	KUNIT_CASE(as7341_test_smux_tables),
++	{ }
++};
++
++static struct kunit_suite as7341_test_suite = {
++	.name = "iio-as7341",
++	.test_cases = as7341_test_cases,
++};
++
++kunit_test_suite(as7341_test_suite);
++
++MODULE_DESCRIPTION("KUnit tests for the ams AS7341 driver helpers");
++MODULE_LICENSE("GPL");
++MODULE_IMPORT_NS("EXPORTED_FOR_KUNIT_TESTING");

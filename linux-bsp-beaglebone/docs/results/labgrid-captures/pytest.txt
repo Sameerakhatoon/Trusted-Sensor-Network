@@ -1,0 +1,90 @@
+labgrid 26.0.1 driving the QEMU gateway (test/labgrid, test/hil/labgrid/qemu.yaml)
+image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built 15:44 UTC
+command (under flock /tmp/gw-qemu.lock):
+ LG_SD=/tmp/gw-lg.img LG_IMAGES=~/bsp-build/out/qemu_arm_gateway/images \
+ pytest -vv -rA -p labgrid.pytestplugin --lg-env test/hil/labgrid/qemu.yaml \
+ --lg-log ~/bsp-build/test-logs/labgrid -m slow test/labgrid
+pytest output without the per-poll ExternalConsoleDriver.expect lines:
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/sameera/embedded/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/sameera/embedded/linux-bsp-beaglebone
+configfile: pytest.ini
+plugins: timeout-2.4.0
+collecting ... collected 2 items
+
+test/labgrid/test_labgrid_qemu.py::test_lg01_boot_to_shell 
+-------------------------------- live log call ---------------------------------
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: → GatewayStrategy.transition(status=<Status.off: 1>) 
+INFO StepLogger: ← GatewayStrategy.transition() [0.002s]
+INFO StepLogger: → ShellDriver._await_login() 
+INFO StepLogger: ← ShellDriver._await_login() [763.238s]
+INFO StepLogger: → ShellDriver.run(cmd='systemctl is-system-running --wait') 
+INFO StepLogger: ← ShellDriver.run() result=(['degraded'], [], 1) [16.636s]
+INFO StepLogger: ← GatewayStrategy.transition() [780.125s]
+INFO StepLogger: → ShellDriver.run(cmd='gwctl status') 
+INFO StepLogger: ← ShellDriver.run() result=(['{"ok":true,"version":"0.1.0","can":{"state":"ERROR-ACTIVE","err_frames":0,"rx_overflows":0,"bus_o… [0.554s]
+PASSED [ 50%]
+test/labgrid/test_labgrid_qemu.py::test_lg02_power_cut_and_reboot 
+-------------------------------- live log call ---------------------------------
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: ↓ GatewayStrategy.transition() skipped=nothing to do
+INFO StepLogger: ← GatewayStrategy.transition() [0.003s]
+INFO StepLogger: → ShellDriver.run(cmd='echo before > /data/lg-marker; sync') 
+INFO StepLogger: ← ShellDriver.run() result=([], [], 0) [0.589s]
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: → GatewayStrategy.transition(status=<Status.off: 1>) 
+INFO StepLogger: ↓ GatewayStrategy.transition() skipped=nothing to do
+INFO StepLogger: ← GatewayStrategy.transition() 
+INFO StepLogger: → ShellDriver._await_login() 
+INFO StepLogger: ← ShellDriver._await_login() [470.928s]
+INFO StepLogger: → ShellDriver.run(cmd='systemctl is-system-running --wait') 
+INFO StepLogger: ← ShellDriver.run() result=(['degraded'], [], 1) [22.282s]
+INFO StepLogger: ← GatewayStrategy.transition() [493.775s]
+INFO StepLogger: → ShellDriver.run(cmd='cat /data/lg-marker; fw_printenv slot') 
+INFO StepLogger: ← ShellDriver.run() result=(['before', 'slot=A'], [], 0) [0.608s]
+PASSED [100%]
+
+==================================== PASSES ====================================
+___________________________ test_lg01_boot_to_shell ____________________________
+------------------------------ Captured log call -------------------------------
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: → GatewayStrategy.transition(status=<Status.off: 1>) 
+INFO StepLogger: ← GatewayStrategy.transition() [0.002s]
+INFO StepLogger: → ShellDriver._await_login() 
+INFO StepLogger: ← ShellDriver._await_login() [763.238s]
+INFO StepLogger: → ShellDriver.run(cmd='systemctl is-system-running --wait') 
+INFO StepLogger: ← ShellDriver.run() result=(['degraded'], [], 1) [16.636s]
+INFO StepLogger: ← GatewayStrategy.transition() [780.125s]
+INFO StepLogger: → ShellDriver.run(cmd='gwctl status') 
+INFO StepLogger: ← ShellDriver.run() result=(['{"ok":true,"version":"0.1.0","can":{"state":"ERROR-ACTIVE","err_frames":0,"rx_overflows":0,"bus_o… [0.554s]
+________________________ test_lg02_power_cut_and_reboot ________________________
+----------------------------- Captured stderr call -----------------------------
+qemu-system-arm: terminating on signal 15 from pid 50827 (/home/sameera/embedded/.venv/bin/python)
+------------------------------ Captured log call -------------------------------
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: ↓ GatewayStrategy.transition() skipped=nothing to do
+INFO StepLogger: ← GatewayStrategy.transition() [0.003s]
+INFO StepLogger: → ShellDriver.run(cmd='echo before > /data/lg-marker; sync') 
+INFO StepLogger: ← ShellDriver.run() result=([], [], 0) [0.589s]
+INFO StepLogger: → GatewayStrategy.transition(status='shell') 
+INFO StepLogger: → GatewayStrategy.transition(status=<Status.off: 1>) 
+INFO StepLogger: ↓ GatewayStrategy.transition() skipped=nothing to do
+INFO StepLogger: ← GatewayStrategy.transition() 
+INFO StepLogger: → ShellDriver._await_login() 
+INFO StepLogger: ← ShellDriver._await_login() [470.928s]
+INFO StepLogger: → ShellDriver.run(cmd='systemctl is-system-running --wait') 
+INFO StepLogger: ← ShellDriver.run() result=(['degraded'], [], 1) [22.282s]
+INFO StepLogger: ← GatewayStrategy.transition() [493.775s]
+INFO StepLogger: → ShellDriver.run(cmd='cat /data/lg-marker; fw_printenv slot') 
+INFO StepLogger: ← ShellDriver.run() result=(['before', 'slot=A'], [], 0) [0.608s]
+--------------------------- Captured stderr teardown ---------------------------
+qemu-system-arm: terminating on signal 15 from pid 50827 (/home/sameera/embedded/.venv/bin/python)
+=========================== short test summary info ============================
+PASSED test/labgrid/test_labgrid_qemu.py::test_lg01_boot_to_shell
+PASSED test/labgrid/test_labgrid_qemu.py::test_lg02_power_cut_and_reboot
+======================== 2 passed in 1278.79s (0:21:18) ========================
+pytest exit 0
+T17:10:12Z

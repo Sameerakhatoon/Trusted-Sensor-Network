@@ -1,0 +1,96 @@
+booted before: A
+booted after: B
+
+=== System Info ===
+
+Compatible: gateway-qemu
+
+Variant:     
+
+Booted from: rootfs.1 (B)
+
+
+
+=== Bootloader ===
+
+Activated: rootfs.1 (B)
+
+
+
+=== Slot States ===
+
+x [rootfs.1] (/dev/mmcblk0p3, ext4, booted)
+
+ bootname: B
+
+ mounted: /
+
+ boot status: good
+
+ slot status:
+
+ bundle:
+
+ compatible=gateway-qemu
+
+ version=0.9.0-dirty
+
+ description=Gateway root filesystem 0.9.0-dirty (qemu)
+
+ build=20260616210140
+
+ hash=42849fc139ed34bf212c40748b1acc121b469127a51bd008dda20fd19dc81284
+
+ checksum:
+
+ sha256=7587a96489ead0adc3b82fd38794266132c8f05ccffb9839a3d8424eabee59a4
+
+ size=314.6?MB (314572800 bytes)
+
+ installed:
+
+ timestamp=T19:58:03Z
+
+ count=1
+
+ activated:
+
+ timestamp=T19:58:05Z
+
+ count=1
+
+ status=ok
+
+
+
+o [rootfs.0] (/dev/mmcblk0p2, ext4, inactive)
+
+ bootname: A
+
+ boot status: good
+
+ slot status:
+
+ bundle:
+
+ compatible=(null)
+
+ installed:
+
+systemctl is-active gatewayd gw-health:
+active
+
+active
+
+fw_printenv:
+slot=B
+
+upgrade_available=0
+
+Starting Gateway health check and RAUC mark-good...
+
+gw-health: healthy: {"ok":true,"version":"0.1.0","can":{"state":"ERROR-ACTIVE","err_frames":0,"rx_overflows":0,"bus_off":0,"rx":0},"store":{"ok":true,"queued":2,"written":2,"dropped":0,"failed_flushes":0,"unhealthy":false},"iio":{"ok":false,"scans":0,"tamper":0},"mqtt":"disabled","loop_hist_ms":{"<0.1":0,"<1":1,"<2":0,"<5":1,"<10":0,"<20":0,"<50":0,">=50":1},"loop_max_us":121457,"bus":{"quiet":false,"timeout_s":0,"wakes":0},"nodes":[]}
+
+rauc status: marked slot(s) rootfs.1 as good
+
+Finished Gateway health check and RAUC mark-good.

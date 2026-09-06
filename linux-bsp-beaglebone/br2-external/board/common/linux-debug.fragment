@@ -1,0 +1,26 @@
+# Debug kernel (DBG-K-01). Only generic KASAN exists on 32-bit ARM.
+CONFIG_KASAN=y
+CONFIG_KASAN_GENERIC=y
+# Outline, not inline: inline checks grew the kernel text to 45 MB, past
+# the +-32 MB reach of an ARM BL, so the linker put veneers on the mcount
+# calls and dynamic ftrace refused to patch them ("ftrace failed to
+# modify"). Outline checks report the same bugs from a smaller kernel.
+CONFIG_KASAN_OUTLINE=y
+CONFIG_KASAN_VMALLOC=y
+CONFIG_KFENCE=y
+CONFIG_PROVE_LOCKING=y
+CONFIG_DEBUG_ATOMIC_SLEEP=y
+CONFIG_DEBUG_OBJECTS=y
+CONFIG_DEBUG_KMEMLEAK=y
+CONFIG_DEBUG_KMEMLEAK_AUTO_SCAN=y
+CONFIG_FTRACE=y
+CONFIG_FUNCTION_TRACER=y
+CONFIG_FUNCTION_GRAPH_TRACER=y
+CONFIG_DYNAMIC_FTRACE=y
+CONFIG_KPROBES=y
+CONFIG_KPROBE_EVENTS=y
+CONFIG_DEBUG_INFO=y
+CONFIG_DEBUG_INFO_DWARF5=y
+CONFIG_DEBUG_FS=y
+# CONFIG_PANIC_ON_OOPS is not set
+CONFIG_KUNIT=m

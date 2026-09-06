@@ -1,0 +1,27 @@
+[ 24.379443] gateway kernel: CPU0: Spectre v2: firmware did not set auxiliary control register IBE bit, system vulnerable
+
+[ 24.399057] gateway kernel: /cpus/cpu@0 missing clock-frequency property
+
+[ 30.607771] gateway kernel: mtdoops: mtd device (mtddev=name/number) must be supplied
+
+[ 31.433036] gateway kernel: PFKEY is deprecated and scheduled to be removed in 2027, please contact the netdev mailing list
+
+[ 32.105026] gateway systemd[1]: systemd-journald.service: unit configures an IP firewall, but the local system does not support BPF/cgroup firewalling.
+
+[ 32.113829] gateway systemd[1]: systemd-journald.service: (This warning is only shown for the first unit using IP firewalling.)
+
+[ 46.855613] gateway systemd-udevd[131]: /usr/lib/udev/rules.d/50-udev-default.rules:13 Unknown group 'clock', ignoring.
+
+[ 46.952798] gateway systemd-udevd[131]: /usr/lib/udev/rules.d/50-udev-default.rules:34 Unknown group 'clock', ignoring.
+
+[ 54.556710] gateway kernel: faux_driver regulatory: Direct firmware load for regulatory.db failed with error -2
+
+[ 74.179595] gateway systemd-networkd[132]: eth0: Found matching .network file, based on potentially unpredictable interface name: /etc/systemd/network/eth0.network
+
+[ 74.947421] gateway systemd-networkd[132]: eth0: Found matching .network file, based on potentially unpredictable interface name: /etc/systemd/network/eth0.network
+
+[ 88.811521] gateway kernel: gw_status: loading out-of-tree module taints kernel.
+
+[ 127.649730] gateway gatewayd[225]: no as7341 IIO device (-19); spectral logging disabled
+
+[ 128.839759] gateway systemd[1]: Failed to open any watchdog device before the initial transaction completed: No such file or directory

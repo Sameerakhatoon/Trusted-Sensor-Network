@@ -1,0 +1,13 @@
+# BeagleBone Black board layer for am335x_evm_defconfig.
+# Keep the AM335x WDT1 running from reset until systemd owns
+# /dev/watchdog0 (spec section 6.1, watchdog gotcha).
+CONFIG_WDT=y
+CONFIG_WDT_OMAP3=y
+CONFIG_WATCHDOG_AUTOSTART=y
+# am335x_evm enables SPL Falcon boot; it would bypass U-Boot proper and
+# with it the FIT verification, so it is off.
+# CONFIG_SPL_OS_BOOT is not set
+# CONFIG_SPL_FALCON_BOOT_MMCSD is not set
+# VB-FIT-08: SPL FIT signature checking of u-boot.img is evaluated in
+# docs/adr/0011-spl-fit-signature.md; it is off until the SRAM budget is
+# measured on a build.

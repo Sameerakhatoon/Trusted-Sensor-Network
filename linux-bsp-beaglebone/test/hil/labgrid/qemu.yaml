@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# labgrid environment for the QEMU stand-in (M14e): the same strategy and
+# tests as the bench, with QEMU started and killed through its console.
+#
+#   cp ~/bsp-build/out/qemu_arm_gateway/images/sdcard.img /tmp/gw-lg.img
+#   LG_SD=/tmp/gw-lg.img \
+#   LG_IMAGES=~/bsp-build/out/qemu_arm_gateway/images \
+#   pytest -p labgrid.pytestplugin --lg-env test/hil/labgrid/qemu.yaml \
+#       --lg-log ~/bsp-build/test-logs/labgrid -m slow test/labgrid
+#
+# -m slow is needed because pytest.ini deselects slow tests by default;
+# -p labgrid.pytestplugin loads the plugin that pytest.ini keeps off.
+#
+# Only BASE (this file's directory) and LG_* environment variables are
+# substituted into a !template string (labgrid/config.py), so the SD image
+# and the images directory come in as LG_SD and LG_IMAGES, and run-qemu.sh
+# is reached relative to BASE. The old form put "!template" inside a quoted
+# string and used $GW_* names, so nothing was substituted at all.
+targets:
+  main:
+    drivers:
+      ExternalConsoleDriver:
+        cmd: !template "sh ${BASE}/../../../br2-external/board/qemu/run-qemu.sh --sd ${LG_SD} ${LG_IMAGES}"
+        txdelay: 0.002
+      ShellDriver:
+        # the gateway root shell is /bin/sh with PS1='# ' (a login shell
+        # sources /etc/profile), so the prompt is just "# ". The negative
+        # lookbehind stops it matching the "# " inside U-Boot lines such as
+        # "## Loading kernel from FIT", which made _await_login think it was
+        # already at a shell. ShellDriver anchors command output with its
+        # own markers, so the bare prompt is otherwise safe. The previous
+        # regex required a word character before the '#', which "# " has
+        # not, so login never completed.
+        prompt: '(?<!#)[#$] '
+        login_prompt: 'login: '
+        username: 'root'
+        # the emulated SD card reads at ~0.3 MB/s, so a boot is 10 to 15 min
+        login_timeout: 1800
+      GatewayStrategy:
+        boot_timeout: 1800
+imports:
+  - gatewaystrategy.py

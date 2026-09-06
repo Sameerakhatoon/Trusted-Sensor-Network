@@ -1,0 +1,8 @@
+menu "Gateway packages"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/gatewayd/Config.in"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/gw-status/Config.in"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/as7341/Config.in"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/bugdemo/Config.in"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/rt-bench/Config.in"
+source "$BR2_EXTERNAL_GATEWAY_PATH/package/gw-test-tools/Config.in"
+endmenu

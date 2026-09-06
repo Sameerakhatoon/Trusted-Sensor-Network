@@ -1,0 +1,7 @@
+# QEMU virt board values. RAM starts at 0x40000000 (1 GiB). The SD card is
+# an sd-card behind sdhci-pci, so the same "mmc 0" and the same partition
+# layout as the BeagleBone SD card are used.
+gw_mmcdev=0
+gw_fit_addr=0x48000000
+gw_disk_id=4757a7e5
+gw_board_args=console=ttyAMA0,115200

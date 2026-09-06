@@ -1,0 +1,9 @@
+# BeagleBone Black board layer: the hardware the QEMU stand-in lacks.
+# DCAN1 through the mainline c_can platform driver (ti,am3352-d_can)
+CONFIG_CAN_C_CAN=m
+CONFIG_CAN_C_CAN_PLATFORM=m
+# AM335x WDT1
+CONFIG_OMAP_WATCHDOG=y
+# I2C2 and GPIO banks
+CONFIG_I2C_OMAP=y
+CONFIG_GPIO_OMAP=y

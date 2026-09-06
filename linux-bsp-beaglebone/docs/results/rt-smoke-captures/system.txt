@@ -1,0 +1,3 @@
+Linux gateway 7.3.4 #1 SMP PREEMPT_RT Tue Jun 16 21:01:40 UTC 2026 armv7l GNU/Linux
+root=PARTUUID=4757a7e5-02 ro rootwait rauc.slot=A panic=5 console=ttyAMA0,115200
+governor: none (no cpufreq)

@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 1/6] dt-bindings: iio: light: add ams AS7341
+
+The ams AS7341 is an 11-channel spectral sensor on I2C: eight visible
+channels from 415 nm to 680 nm, clear, near infrared and flicker. Six
+ADCs reach the photodiodes through a switch matrix (SMUX), so a full
+spectrum takes two integrations. The INT output is open drain and stays
+asserted until the status is cleared, so a level-triggered interrupt is
+the right description.
+
+The bare chip runs from 1.8 V; vdd-supply is required.
+
+Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ .../bindings/iio/light/ams,as7341.yaml        | 54 +++++++++++++++++++
+ MAINTAINERS                                   |  6 +++
+ 2 files changed, 60 insertions(+)
+ create mode 100644 Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
+
+diff --git a/Documentation/devicetree/bindings/iio/light/ams,as7341.yaml b/Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd5a364672359bc5e526fe8320ca2e59b0c25a66
+--- /dev/null
++++ b/Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
+@@ -0,0 +1,54 @@
++# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
++%YAML 1.2
++---
++$id: http://devicetree.org/schemas/iio/light/ams,as7341.yaml#
++$schema: http://devicetree.org/meta-schemas/core.yaml#
++
++title: ams AS7341 11-channel spectral sensor
++
++maintainers:
++  - Sameera Khatoon <sameerakhatoon05@gmail.com>
++
++description: |
++  Multi-spectral light sensor with eight visible channels (415 nm to
++  680 nm), clear, near infrared and flicker detection. Six ADCs are
++  connected to the photodiodes through a programmable switch matrix
++  (SMUX), so a full spectrum takes two integrations. The INT output is
++  open drain and stays asserted until its status is cleared.
++  Datasheet: https://ams-osram.com/products/sensor-solutions/ambient-light-color-spectral-proximity-sensors/ams-as7341-11-channel-spectral-color-sensor
++
++properties:
++  compatible:
++    const: ams,as7341
++
++  reg:
++    maxItems: 1
++
++  interrupts:
++    maxItems: 1
++
++  vdd-supply: true
++
++required:
++  - compatible
++  - reg
++  - vdd-supply
++
++additionalProperties: false
++
++examples:
++  - |
++    #include <dt-bindings/interrupt-controller/irq.h>
++    i2c {
++        #address-cells = <1>;
++        #size-cells = <0>;
++
++        light-sensor@39 {
++            compatible = "ams,as7341";
++            reg = <0x39>;
++            interrupt-parent = <&gpio1>;
++            interrupts = <14 IRQ_TYPE_LEVEL_LOW>;
++            vdd-supply = <&vdd_1v8>;
++        };
++    };
++...
+diff --git a/MAINTAINERS b/MAINTAINERS
+index 782389bd5cd3d9e0117ebdfae707e1f61cb3e772..3e66ab734a0addc41266e4060f51dfab8a4a7ad1 100644
+--- a/MAINTAINERS
++++ b/MAINTAINERS
+@@ -1447,6 +1447,12 @@ S:	Maintained
+ F:	Documentation/devicetree/bindings/media/amphion,vpu.yaml
+ F:	drivers/media/platform/amphion/
+ 
++AMS AS7341 SPECTRAL SENSOR DRIVER
++M:	Sameera Khatoon <sameerakhatoon05@gmail.com>
++L:	linux-iio@vger.kernel.org
++S:	Maintained
++F:	Documentation/devicetree/bindings/iio/light/ams,as7341.yaml
++
+ AMS AS73211 DRIVER
+ M:	Christian Eggers <ceggers@arri.de>
+ L:	linux-iio@vger.kernel.org

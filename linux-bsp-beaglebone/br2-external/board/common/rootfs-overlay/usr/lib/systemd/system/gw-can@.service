@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Bring up CAN interface %i at 500 kbit/s
+After=sys-subsystem-net-devices-%i.device systemd-modules-load.service
+Before=gatewayd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/gw-can-up %i
+
+[Install]
+WantedBy=multi-user.target

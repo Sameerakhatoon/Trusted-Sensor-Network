@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+# Explicit OpenSSL configuration for the gateway PKI, so every extension
+# a certificate carries is visible in review (spec section 6.13).
+
+[ req ]
+distinguished_name = dn
+prompt             = no
+[ dn ]
+CN = placeholder
+
+# Offline root: certifies the intermediates and the FIT key record.
+[ v3_root ]
+basicConstraints       = critical, CA:true
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+
+# RAUC CA: issues bundle signing leaves. pathlen 0: no further CAs.
+[ v3_rauc_ca ]
+basicConstraints       = critical, CA:true, pathlen:0
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+# MQTT CA: issues the broker and gateway certificates. The name
+# constraint limits it to the lab's names even if the key leaks.
+[ v3_mqtt_ca ]
+basicConstraints       = critical, CA:true, pathlen:0
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+nameConstraints        = critical, permitted;DNS:localhost, permitted;DNS:.tsn.lab, permitted;IP:127.0.0.1/255.255.255.255, permitted;IP:10.0.2.2/255.255.255.255
+
+[ v3_rauc_leaf ]
+# codeSigning for check-purpose=codesign on the target; emailProtection
+# because "rauc bundle" verifies with OpenSSL's default S/MIME purpose,
+# which rejects a codeSigning-only certificate ("unsuitable certificate
+# purpose")
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = codeSigning, emailProtection
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ v3_fit_record ]
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ v3_mqtt_client ]
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ v3_mqtt_server ]
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = serverAuth
+subjectAltName         = DNS:localhost, DNS:broker.tsn.lab, IP:127.0.0.1, IP:10.0.2.2
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+# Minimal CA database settings for revocation (openssl ca).
+[ ca ]
+default_ca = mqtt_ca
+[ mqtt_ca ]
+dir              = $ENV::PKI_DIR/mqtt-ca
+database         = $dir/index.txt
+serial           = $dir/serial
+crlnumber        = $dir/crlnumber
+certificate      = $dir/mqtt-ca.crt
+private_key      = $dir/mqtt-ca.key
+new_certs_dir    = $dir/issued
+default_md       = sha256
+default_crl_days = 30
+policy           = policy_any
+unique_subject   = no
+[ policy_any ]
+commonName       = supplied

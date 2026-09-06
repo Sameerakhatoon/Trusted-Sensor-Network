@@ -1,0 +1,2 @@
+# gatewayd reads the AS7341 buffer and event fd without root
+SUBSYSTEM=="iio", KERNEL=="iio:device*", GROUP="gatewayd", MODE="0640"

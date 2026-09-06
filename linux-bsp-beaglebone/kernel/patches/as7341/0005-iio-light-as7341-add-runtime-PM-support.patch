@@ -1,0 +1,241 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Sameerakhatoon <sameerakhatoon05@gmail.com>
+Subject: [PATCH 5/6] iio: light: as7341: add runtime PM support
+
+Turn the oscillator off (PON cleared) when the device has been idle for
+two seconds. Direct reads take a runtime PM reference around the
+measurement; the buffer holds one from preenable to postdisable and
+enabled events hold one until they are disabled.
+
+While suspended the regmap is cache-only, so changing the gain,
+integration time, thresholds or persistence costs no bus traffic and is
+written back by regcache_sync() on resume. The SMUX configuration is lost
+with PON, so it is reloaded on the next measurement.
+
+Signed-off-by: Sameerakhatoon <sameerakhatoon05@gmail.com>
+---
+ drivers/iio/light/as7341.c | 126 +++++++++++++++++++++++++++++++------
+ 1 file changed, 108 insertions(+), 18 deletions(-)
+
+diff --git a/drivers/iio/light/as7341.c b/drivers/iio/light/as7341.c
+index 66bced45f74819b6913e3003ce15001c6f81d10f..af4e40712b5c7db51c32d2c3fd8e1d81c0ea7158 100644
+--- a/drivers/iio/light/as7341.c
++++ b/drivers/iio/light/as7341.c
+@@ -32,6 +32,8 @@
+ #include <linux/mod_devicetable.h>
+ #include <linux/module.h>
+ #include <linux/mutex.h>
++#include <linux/pm.h>
++#include <linux/pm_runtime.h>
+ #include <linux/regmap.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/types.h>
+@@ -85,6 +87,7 @@
+ #define AS7341_AGAIN_DEFAULT	8	/* 128x */
+ 
+ #define AS7341_SMUX_TIMEOUT_US	(100 * USEC_PER_MSEC)
++#define AS7341_AUTOSUSPEND_MS	2000
+ /* Clear is on ADC4 in both phases, so thresholds watch ADC4 */
+ #define AS7341_TH_ADC		4
+ 
+@@ -440,7 +443,11 @@ static int as7341_read_raw(struct iio_dev *indio_dev,
+ 	case IIO_CHAN_INFO_RAW:
+ 		if (!iio_device_claim_direct(indio_dev))
+ 			return -EBUSY;
+-		ret = as7341_read_channel(data, chan->address, val);
++		ret = pm_runtime_resume_and_get(data->dev);
++		if (!ret) {
++			ret = as7341_read_channel(data, chan->address, val);
++			pm_runtime_put_autosuspend(data->dev);
++		}
+ 		iio_device_release_direct(indio_dev);
+ 		return ret;
+ 	case IIO_CHAN_INFO_SCALE:
+@@ -689,6 +696,21 @@ static irqreturn_t as7341_irq_thread(int irq, void *priv)
+ 	return IRQ_HANDLED;
+ }
+ 
++static int as7341_buffer_preenable(struct iio_dev *indio_dev)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++
++	return pm_runtime_resume_and_get(data->dev);
++}
++
++static int as7341_buffer_postdisable(struct iio_dev *indio_dev)
++{
++	struct as7341_data *data = iio_priv(indio_dev);
++
++	pm_runtime_put_autosuspend(data->dev);
++	return 0;
++}
++
+ static int as7341_buffer_postenable(struct iio_dev *indio_dev)
+ {
+ 	struct as7341_data *data = iio_priv(indio_dev);
+@@ -837,34 +859,43 @@ static int as7341_write_event_config(struct iio_dev *indio_dev,
+ 	if (state == data->events_on)
+ 		return 0;
+ 	if (state) {
++		ret = pm_runtime_resume_and_get(data->dev);
++		if (ret)
++			return ret;
+ 		ret = regmap_update_bits(data->regmap, AS7341_REG_CFG12, AS7341_CFG12_SP_TH_CH,
+ 					 AS7341_TH_ADC);
+ 		if (ret)
+-			return ret;
++			goto err_put;
+ 		ret = regmap_update_bits(data->regmap, AS7341_REG_PERS, AS7341_PERS_APERS,
+ 					 data->apers);
+ 		if (ret)
+-			return ret;
++			goto err_put;
+ 		ret = regmap_set_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
+ 		if (ret)
+-			return ret;
++			goto err_put;
+ 		data->events_on = true;
+ 		/* Clear is in both phases, so the current phase will do */
+ 		ret = as7341_start(data, data->phase_valid ? data->phase : AS7341_PHASE_LO);
+-		if (ret)
++		if (ret) {
+ 			data->events_on = false;
+-		return ret;
++			goto err_put;
++		}
++		return 0;	/* the reference is kept while events are on */
+ 	}
+ 	data->events_on = false;
+ 	ret = regmap_clear_bits(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_SP_EN);
+-	if (ret)
+-		return ret;
+-	return regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++	if (!ret)
++		ret = regmap_clear_bits(data->regmap, AS7341_REG_INTENAB, AS7341_INTENAB_SP_IEN);
++err_put:
++	pm_runtime_put_autosuspend(data->dev);
++	return ret;
+ }
+ 
+ static const struct iio_buffer_setup_ops as7341_buffer_ops = {
++	.preenable = as7341_buffer_preenable,
+ 	.postenable = as7341_buffer_postenable,
+ 	.predisable = as7341_buffer_predisable,
++	.postdisable = as7341_buffer_postdisable,
+ };
+ 
+ static const struct iio_trigger_ops as7341_trigger_ops = {
+@@ -1035,6 +1066,18 @@ static int as7341_probe(struct i2c_client *client)
+ 	if (ret)
+ 		return dev_err_probe(dev, ret, "failed to configure the device\n");
+ 
++	i2c_set_clientdata(client, indio_dev);
++	/* the device is powered now; let runtime PM turn it off when idle */
++	pm_runtime_set_active(dev);
++	pm_runtime_get_noresume(dev);
++	pm_runtime_set_autosuspend_delay(dev, AS7341_AUTOSUSPEND_MS);
++	pm_runtime_use_autosuspend(dev);
++	ret = devm_pm_runtime_enable(dev);
++	if (ret) {
++		dev_err_probe(dev, ret, "runtime PM\n");
++		goto err_put;
++	}
++
+ 	indio_dev->name = "as7341";
+ 	indio_dev->info = &as7341_info;
+ 	indio_dev->modes = INDIO_DIRECT_MODE;
+@@ -1044,31 +1087,77 @@ static int as7341_probe(struct i2c_client *client)
+ 
+ 	ret = devm_iio_triggered_buffer_setup(dev, indio_dev, iio_pollfunc_store_time,
+ 					      as7341_trigger_handler, &as7341_buffer_ops);
+-	if (ret)
+-		return dev_err_probe(dev, ret, "triggered buffer setup failed\n");
++	if (ret) {
++		dev_err_probe(dev, ret, "triggered buffer setup failed\n");
++		goto err_put;
++	}
+ 
+ 	if (client->irq > 0) {
+ 		data->trig = devm_iio_trigger_alloc(dev, "%s-dev%d", indio_dev->name,
+ 						    iio_device_id(indio_dev));
+-		if (!data->trig)
+-			return -ENOMEM;
++		if (!data->trig) {
++			ret = -ENOMEM;
++			goto err_put;
++		}
+ 		data->trig->ops = &as7341_trigger_ops;
+ 		iio_trigger_set_drvdata(data->trig, indio_dev);
+ 		ret = devm_iio_trigger_register(dev, data->trig);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "trigger registration failed\n");
++		if (ret) {
++			dev_err_probe(dev, ret, "trigger registration failed\n");
++			goto err_put;
++		}
+ 		indio_dev->trig = iio_trigger_get(data->trig);
+ 
+ 		/* INT is open drain and level triggered (see the binding) */
+ 		ret = devm_request_threaded_irq(dev, client->irq, NULL, as7341_irq_thread,
+ 						IRQF_ONESHOT, dev_name(dev), indio_dev);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "failed to request irq\n");
++		if (ret) {
++			dev_err_probe(dev, ret, "failed to request irq\n");
++			goto err_put;
++		}
+ 	}
+ 
+-	return devm_iio_device_register(dev, indio_dev);
++	ret = devm_iio_device_register(dev, indio_dev);
++	pm_runtime_put_autosuspend(dev);
++	return ret;
++
++err_put:
++	/* release the runtime PM reference taken above on every error path */
++	pm_runtime_put_noidle(dev);
++	return ret;
+ }
+ 
++static int as7341_runtime_suspend(struct device *dev)
++{
++	struct as7341_data *data = iio_priv(dev_get_drvdata(dev));
++	int ret;
++
++	ret = regmap_write(data->regmap, AS7341_REG_ENABLE, 0);	/* PON off */
++	if (ret)
++		return ret;
++	regcache_cache_only(data->regmap, true);
++	regcache_mark_dirty(data->regmap);
++	data->phase_valid = false;	/* SMUX state is lost with PON */
++	return 0;
++}
++
++static int as7341_runtime_resume(struct device *dev)
++{
++	struct as7341_data *data = iio_priv(dev_get_drvdata(dev));
++	int ret;
++
++	regcache_cache_only(data->regmap, false);
++	ret = regmap_write(data->regmap, AS7341_REG_ENABLE, AS7341_ENABLE_PON);
++	if (ret)
++		return ret;
++	fsleep(200);	/* oscillator start-up after PON */
++	/* restore gain, time, thresholds and persistence from the cache */
++	return regcache_sync(data->regmap);
++}
++
++static DEFINE_RUNTIME_DEV_PM_OPS(as7341_pm_ops, as7341_runtime_suspend,
++				 as7341_runtime_resume, NULL);
++
+ static const struct of_device_id as7341_of_match[] = {
+ 	{ .compatible = "ams,as7341" },
+ 	{ }
+@@ -1085,6 +1174,7 @@ static struct i2c_driver as7341_driver = {
+ 	.driver = {
+ 		.name = "as7341",
+ 		.of_match_table = as7341_of_match,
++		.pm = pm_ptr(&as7341_pm_ops),
+ 	},
+ 	.probe = as7341_probe,
+ 	.id_table = as7341_id,

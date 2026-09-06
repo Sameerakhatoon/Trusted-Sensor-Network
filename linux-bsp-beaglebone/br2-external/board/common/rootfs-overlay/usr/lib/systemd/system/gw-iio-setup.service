@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Configure the AS7341 IIO buffer for gatewayd
+After=systemd-modules-load.service
+Before=gatewayd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/sbin/modprobe iio-trig-hrtimer
+ExecStart=/usr/libexec/gw-iio-setup as7341
+
+[Install]
+WantedBy=gatewayd.service

@@ -1,0 +1,17 @@
+# build output never lives in the repo (tools/br-make.sh builds in ~/bsp-build)
+/build/
+/out/
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+.*.cmd
+modules.order
+Module.symvers
+__pycache__/
+*.pyc
+# keys: never committed (BSP-BR-07); only public .dtsi and keyrings are
+*.key
+*.pem.key
+/keys/

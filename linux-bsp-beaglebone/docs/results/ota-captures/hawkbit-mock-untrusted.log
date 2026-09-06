@@ -1,0 +1,30 @@
+T20:01:07.285469Z hawkbit-mock listening on 0.0.0.0:8443 tenant=DEFAULT controller=gw-0a7b1c2d bundle=untrusted.raucb size=58972288 sha256=e5583cff0f39e645c1c4f26b129b093edde425a4552ab12d725386905f1ac8fe mtls=required
+T20:03:42.134980Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:03:42.257200Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2 client=gw-0a7b1c2d
+T20:03:42.297135Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb client=gw-0a7b1c2d
+T20:03:47.067631Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:03:51.844331Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:03:57.473013Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:04:02.689583Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:04:05.307190Z hawkbit-mock served bundle untrusted.raucb (58972288 bytes)
+T20:04:08.132771Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:04:13.843205Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:04:15.991129Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200416","status":{"result":{"finished":"none"},"execution":"proceeding","details":["Download complete. 1.75 MB/s"]}}
+T20:04:16.010572Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200416","status":{"result":{"finished":"none"},"execution":"proceeding","details":["File checksum OK."]}}
+T20:04:17.220463Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":["installing"]}}
+T20:04:17.481600Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":["  0% Installing"]}}
+T20:04:17.522604Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":["  0% Determining slot states"]}}
+T20:04:17.555222Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":[" 10% Determining slot states done."]}}
+T20:04:17.618631Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":[" 10% Checking bundle"]}}
+T20:04:17.683210Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":[" 10% Verifying signature"]}}
+T20:04:17.744053Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":[" 20% Verifying signature failed."]}}
+T20:04:17.804212Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":[" 20% Checking bundle failed."]}}
+T20:04:17.871502Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":["100% Installing failed."]}}
+T20:04:17.933147Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200417","status":{"result":{"finished":"none"},"execution":"proceeding","details":["LastError: signature verification failed: Verify error: self-signed certificate"]}}
+T20:04:17.992238Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200418","status":{"result":{"finished":"none"},"execution":"proceeding","details":["idle"]}}
+T20:04:18.063212Z hawkbit-mock POST /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2/feedback client=gw-0a7b1c2d body={"id":"2","time":"20261124T200418","status":{"result":{"finished":"failure"},"execution":"closed","details":["Failed to install software bundle."]}}
+T20:04:18.063286Z hawkbit-mock action 2 closed result=failure
+T20:04:18.351930Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d
+T20:04:18.413519Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2 client=gw-0a7b1c2d
+T20:04:18.464265Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb client=gw-0a7b1c2d
+T20:04:23.662265Z hawkbit-mock GET /DEFAULT/controller/v1/gw-0a7b1c2d client=gw-0a7b1c2d

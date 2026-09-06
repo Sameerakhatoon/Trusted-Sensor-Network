@@ -1,0 +1,13 @@
+irq/28-uart-pl011
+irq/31-virtio0-config
+irq/32-virtio0-input.0
+irq/33-virtio0-output.0
+irq/34-rtc-pl031
+irq/35-mmc0
+irq/35-s-mmc0
+irq/36-GPIO Key Poweroff
+irq/37-can0
+irq/37-s-can0
+irq/38-can1
+irq/38-s-can1
+irq/39-gw-status

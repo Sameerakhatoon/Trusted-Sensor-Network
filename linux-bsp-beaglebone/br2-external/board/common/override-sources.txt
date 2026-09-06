@@ -1,0 +1,20 @@
+# Sources built in place of Buildroot's own version (board/common/override.mk).
+# tools/br-make.sh fetches each tarball into $BR2_DL_DIR/<dl dir> if it is
+# missing, checks its sha256, extracts it into $(BASE_DIR)/gw-src/<name> and
+# applies the listed Buildroot patch directory's patches (an overridden
+# package is not patched by Buildroot).
+#
+# name dl dir tarball sha256 (upstream's published sum) Buildroot patches url
+#
+# U-Boot 2026.10: uboot-tools from the bootloader's own source (CVE-2026-46728
+# matched Buildroot's uboot-tools 2025.10). Hash: patches/uboot/uboot.hash.
+uboot-tools uboot u-boot-2026.10.tar.bz2 3f856da3cbbc93af51ff95fde18588a348b4a26723b01d9841e999d988481015 - https://ftp.denx.de/pub/u-boot/u-boot-2026.10.tar.bz2
+# OpenSSL 3.6.5: CVE-2026-35189 and the other 40 OpenSSL entries of the
+# triage (3.6.2 in Buildroot 2026.02.3). Hash from
+# openssl-3.6.5.tar.gz.sha256 on the release page. Redundant once Buildroot
+# packages 3.6.5 or later.
+libopenssl libopenssl openssl-3.6.5.tar.gz a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98 package/libopenssl https://github.com/openssl/openssl/releases/download/openssl-3.6.5/openssl-3.6.5.tar.gz
+# util-linux 2.42.2: CVE-2026-13595 (libblkid, 2.41.4 in Buildroot 2026.02.3).
+# Hash from v2.42/sha256sums.asc on kernel.org. Buildroot's two patches are
+# upstream in 2.42.2. Redundant once Buildroot packages 2.42.2 or later.
+util-linux util-linux util-linux-2.42.2.tar.xz 03a05d3adf9602ef128f2da05b84b3205ce60c351e5737c0370f74000679ce8a - https://mirrors.edge.kernel.org/pub/linux/utils/util-linux/v2.42/util-linux-2.42.2.tar.xz

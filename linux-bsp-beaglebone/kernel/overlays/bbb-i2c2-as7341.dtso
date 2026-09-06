@@ -1,0 +1,56 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * ams AS7341 spectral sensor on I2C2 of the BeagleBone Black (BSP-DT-02).
+ *
+ * I2C2 is already enabled by am335x-bone-common.dtsi at 100 kHz with its
+ * pins (P9.19 SCL, P9.20 SDA, mode 3) and the cape EEPROMs at 0x54 to
+ * 0x57; the AS7341 at 0x39 does not clash. This overlay raises the bus to
+ * 400 kHz, so the SCL rise time must be measured again (T-LA-02).
+ *
+ * INT is open drain and stays asserted until the status is cleared, so it
+ * is a level-low interrupt on gpio1_14 (P8.16) with a pull-up.
+ *
+ * The Adafruit breakout regulates its own 1.8 V from the header's 3.3 V
+ * (P9.3/P9.4), which is always on while the board runs; that rail has no
+ * node in the board DTS, so a fixed regulator describes it here.
+ */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/pinctrl/am33xx.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+&{/} {
+	gw_3v3_exp: regulator-gw-3v3-exp {
+		compatible = "regulator-fixed";
+		regulator-name = "vdd_3v3_exp";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+};
+
+&am33xx_pinmux {
+	as7341_pins: as7341-pins {
+		pinctrl-single,pins = <
+			/* P8.16: gpmc_ad14 pad, mode 7 = gpio1_14, AS7341 INT */
+			AM33XX_PADCONF(AM335X_PIN_GPMC_AD14, PIN_INPUT_PULLUP, MUX_MODE7)
+		>;
+	};
+};
+
+&i2c2 {
+	clock-frequency = <400000>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	light-sensor@39 {
+		compatible = "ams,as7341";
+		reg = <0x39>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&as7341_pins>;
+		interrupt-parent = <&gpio1>;
+		interrupts = <14 IRQ_TYPE_LEVEL_LOW>;
+		vdd-supply = <&gw_3v3_exp>;
+	};
+};

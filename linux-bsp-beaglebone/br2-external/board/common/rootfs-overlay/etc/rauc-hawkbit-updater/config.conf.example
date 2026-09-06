@@ -1,0 +1,44 @@
+# rauc-hawkbit-updater configuration, example only (M15, OTA delivery).
+#
+# The gateway does not read this file. The gateway-ota-poll drop-in points the
+# service at /data/rauc-hawkbit-updater/config.conf, so the real configuration
+# and the client certificate live on the writable /data partition and are
+# provisioned per device, never baked into the read-only root. The service has
+# ConditionPathExists on that file, so an unprovisioned gateway never polls.
+#
+# Copy this file to /data/rauc-hawkbit-updater/config.conf, fill in the server
+# and the device's own name and credential, then
+#   systemctl start rauc-hawkbit-updater
+#
+# Format: GLib key file. See the rauc-hawkbit-updater manual (rauc.io) for the
+# full key list; the keys below are the ones this gateway uses.
+
+[client]
+# hawkBit DDI endpoint. host:port, no scheme; ssl selects https.
+hawkbit_server = hawkbit.example.net:8443
+ssl = true
+# Verify the server certificate. rauc-hawkbit-updater 1.4 has no key for its
+# own CA file: it trusts the system store (/etc/ssl/certs/ca-certificates.crt),
+# so a private server CA goes into that bundle. T-QEMU-OTA does exactly that
+# with the test CA and keeps verification on.
+ssl_verify = true
+# DDI tenant and this device's controller id (its target name in hawkBit).
+tenant_id = DEFAULT
+target_name = gateway-REPLACE-ME
+# mTLS: the gateway authenticates with a client certificate from /data, issued
+# by the network PKI (tools/pki). ssl_cert and ssl_key are the key names
+# rauc-hawkbit-updater uses for the client pair. Either this or
+# auth_token/gateway_token.
+ssl_cert = /data/rauc-hawkbit-updater/client.crt
+ssl_key = /data/rauc-hawkbit-updater/client.key
+# Where the pulled bundle is written before RAUC installs it.
+bundle_download_location = /data/rauc-hawkbit-updater/bundle.raucb
+# Poll backoff when the server is unreachable, seconds.
+retry_wait = 60
+connect_timeout = 20
+timeout = 60
+log_level = message
+
+[device]
+# Reported to hawkBit as device attributes; free-form.
+product = trusted-sensor-network-gateway

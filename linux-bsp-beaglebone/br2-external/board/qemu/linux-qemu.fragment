@@ -1,0 +1,28 @@
+# QEMU virt board layer: the same omap2plus multi-platform kernel, plus the
+# virt machine's devices. Nothing here changes code shared with the board.
+CONFIG_ARCH_VIRT=y
+CONFIG_ARM_PSCI=y
+CONFIG_PCI=y
+CONFIG_PCI_HOST_GENERIC=y
+CONFIG_SERIAL_AMBA_PL011=y
+CONFIG_SERIAL_AMBA_PL011_CONSOLE=y
+CONFIG_RTC_DRV_PL031=y
+CONFIG_GPIO_PL061=y
+CONFIG_KEYBOARD_GPIO=y
+CONFIG_POWER_RESET=y
+CONFIG_POWER_RESET_SYSCON=y
+# Storage: the SD card behind sdhci-pci
+CONFIG_MMC=y
+CONFIG_MMC_SDHCI=y
+CONFIG_MMC_SDHCI_PCI=y
+# Network
+CONFIG_VIRTIO_MENU=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_NET=y
+CONFIG_HW_RANDOM_VIRTIO=y
+# CAN: Kvaser PCIcan (SJA1000) stands in for DCAN1
+CONFIG_CAN_SJA1000=m
+CONFIG_CAN_KVASER_PCI=m
+# Simulated GPIOs for the gw-status driver (T-QEMU-07)
+CONFIG_GPIO_SIM=m
+# The QEMU watchdog: none on virt, so systemd runs without one here

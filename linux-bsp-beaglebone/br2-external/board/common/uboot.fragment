@@ -1,0 +1,64 @@
+# U-Boot settings shared by every board (VB-FIT-*, OTA-AB-04, ADR-04/05/06).
+# Names checked against U-Boot 2026.10 Kconfig. Two names in the spec do
+# not exist in this release: FIT_REQUIRE_CONFIG_SIGS (the requirement is
+# expressed by required = "conf" on the key node instead) and
+# SYS_REDUNDAND_ENVIRONMENT (renamed ENV_REDUNDANT).
+
+# Verified boot: signed FIT configurations only
+CONFIG_FIT=y
+CONFIG_FIT_SIGNATURE=y
+CONFIG_FIT_VERBOSE=y
+CONFIG_RSA=y
+CONFIG_RSA_VERIFY=y
+# CONFIG_LEGACY_IMAGE_FORMAT is not set
+# CONFIG_CMD_BOOTZ is not set
+# CONFIG_CMD_BOOTI is not set
+# CONFIG_CMD_BOOTEFI is not set
+# CONFIG_BOOTSTD_DEFAULTS is not set
+# CONFIG_BOOTSTD_FULL is not set
+CONFIG_OF_LIBFDT_OVERLAY=y
+CONFIG_DEVICE_TREE_INCLUDES="gw-fit-pubkey.dtsi"
+
+# Boot counting in the environment (ADR-04). bootlimit is defined once, in
+# the default environment (board/common/uboot-env-common.txt, bootlimit=3):
+# with a custom default environment, CONFIG_BOOTCOUNT_BOOTLIMIT would not
+# reach it (it only seeds U-Boot's built-in env_default), and bootcount_error
+# reads the environment variable at run time, so it is left at its default 0.
+CONFIG_BOOTCOUNT_LIMIT=y
+CONFIG_BOOTCOUNT_ENV=y
+
+# Redundant environment on the SD/eMMC user area, two 128 KiB copies
+CONFIG_ENV_IS_IN_MMC=y
+# CONFIG_ENV_IS_IN_FAT is not set
+# CONFIG_ENV_IS_IN_FLASH is not set
+# CONFIG_ENV_IS_NOWHERE is not set
+CONFIG_ENV_REDUNDANT=y
+CONFIG_ENV_SIZE=0x20000
+CONFIG_ENV_OFFSET=0x260000
+CONFIG_ENV_OFFSET_REDUND=0x280000
+CONFIG_SYS_MMC_ENV_DEV=0
+CONFIG_SYS_MMC_ENV_PART=0
+
+# Locked environment (ADR-06): only these three survive from storage
+CONFIG_ENV_WRITEABLE_LIST=y
+CONFIG_ENV_FLAGS_LIST_STATIC="slot:sw,upgrade_available:dw,bootcount:dw"
+CONFIG_ENV_ACCESS_IGNORE_FORCE=y
+CONFIG_CMD_ENV_FLAGS=y
+
+# No interruptible autoboot in production
+CONFIG_BOOTDELAY=-2
+# CONFIG_AUTOBOOT_KEYED is not set
+
+# Boot stage timestamps (BSP-BOOT-05)
+CONFIG_BOOTSTAGE=y
+CONFIG_BOOTSTAGE_REPORT=y
+CONFIG_CMD_BOOTSTAGE=y
+
+# Host tool for EFI capsules: not used, and it needs a PKCS#11-enabled
+# GnuTLS that Buildroot's host-gnutls does not provide
+# CONFIG_TOOLS_MKEFICAPSULE is not set
+# CONFIG_EFI_LOADER is not set
+
+CONFIG_CMD_MMC=y
+CONFIG_CMD_EXT4=y
+CONFIG_CMD_FS_GENERIC=y

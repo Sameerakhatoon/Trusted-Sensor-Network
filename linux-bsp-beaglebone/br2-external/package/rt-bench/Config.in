@@ -1,0 +1,7 @@
+config BR2_PACKAGE_RT_BENCH
+	bool "rt-bench"
+	depends on BR2_PACKAGE_RT_TESTS
+	depends on BR2_PACKAGE_STRESS_NG
+	help
+	  Scripted latency measurement: the fixed load profile and the
+	  cyclictest run of RT-LAT-03 and RT-LAT-04.

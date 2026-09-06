@@ -1,0 +1,24 @@
+# QEMU virt board layer for qemu_arm_defconfig.
+# qemu_arm takes its devicetree from the prior stage, QEMU itself
+# (OF_HAS_PRIOR_STAGE is selected without a prompt, and the build refuses
+# OF_SEPARATE). The control DTB is still built here, from a dump of this
+# exact machine (board/qemu/dts/qemu-virt-gateway.dts) plus the FIT public
+# key through CONFIG_DEVICE_TREE_INCLUDES, and run-qemu.sh hands that
+# u-boot.dtb to QEMU with -dtb. On the BeagleBone the same key is built
+# into U-Boot's own DTB instead. docs/emulator-vs-hardware.md records it.
+CONFIG_OF_BOARD=y
+CONFIG_DEFAULT_DEVICE_TREE="qemu-virt-gateway"
+# The SD card sits behind sdhci-pci, so env and slots use "mmc 0" as on
+# the board.
+CONFIG_MMC=y
+CONFIG_DM_MMC=y
+CONFIG_MMC_SDHCI=y
+CONFIG_MMC_PCI=y
+# CONFIG_MTD is not set
+# CONFIG_CMD_MTD is not set
+# CONFIG_CMD_MTDPARTS is not set
+# CONFIG_DFU_MTD is not set
+# CONFIG_CMD_DFU is not set
+# CONFIG_CMD_BOOTEFI_SELFTEST is not set
+# CONFIG_CMD_NVEDIT_EFI is not set
+CONFIG_SYSRESET=y

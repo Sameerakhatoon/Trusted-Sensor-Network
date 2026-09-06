@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * DCAN1 on the BeagleBone Black P9 header (BSP-DT-01).
+ *
+ * The mux names look crossed: on the uart1_rxd pad (P9.26) mode 2 is
+ * dcan1_tx, and on the uart1_txd pad (P9.24) mode 2 is dcan1_rx. Mainline
+ * board files label them the same way. Wire P9.26 to the transceiver's D
+ * pin and P9.24 to its R pin. UART1 is unavailable as a result.
+ *
+ * The dcan1 node in am33xx-l4.dtsi already has its clock (sys_clkin_ck,
+ * 24 MHz on the BBB), interrupt and syscon-raminit; only pins and status
+ * are added here.
+ */
+/dts-v1/;
+/plugin/;
+
+#include <dt-bindings/pinctrl/am33xx.h>
+
+&am33xx_pinmux {
+	dcan1_pins: dcan1-pins {
+		pinctrl-single,pins = <
+			/* P9.26: uart1_rxd pad, mode 2 = dcan1_tx */
+			AM33XX_PADCONF(AM335X_PIN_UART1_RXD, PIN_OUTPUT_PULLUP, MUX_MODE2)
+			/* P9.24: uart1_txd pad, mode 2 = dcan1_rx */
+			AM33XX_PADCONF(AM335X_PIN_UART1_TXD, PIN_INPUT_PULLUP, MUX_MODE2)
+		>;
+	};
+};
+
+&dcan1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&dcan1_pins>;
+	status = "okay";
+};
