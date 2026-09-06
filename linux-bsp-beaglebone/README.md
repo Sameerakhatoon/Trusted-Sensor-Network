@@ -39,7 +39,7 @@ hardware tests are written in `test/hil/` and skipped as "pending hardware".
 | M13 MQTT | uplink with mutual TLS (libmosquitto): T-QEMU-11 passes against a test broker ( `docs/results/mqtt-captures/`) | pending hardware |
 | M14 labgrid | labgrid drives QEMU: boot to shell, power cut and reboot, 2 passed | SD mux and relay pending hardware |
 | M15 OTA (stage 2 addition) | hawkBit DDI over mutual TLS, `rauc-hawkbit-updater`, RAUC install into B and confirm, untrusted bundle refused: T-QEMU-OTA 2 passed ( `docs/results/ota-captures/`) | real transport pending hardware |
-| Whole system (coordinator's M13e) | round 17 on repo 3 v0.3.0: `test/system` 5 of 5 (, `docs/results/m13e-round17.md`): telemetry, tampered image refused by the gateway, signed update through repo 2's real bootloader, rogue-root image refused by the node, node reset during a download (the reset half and the full download after it) | n/a |
+| Whole system (coordinator's M13e) | round 17 on repo 3 v0.3.0: `test/system` 5 of 5 (`docs/results/m13e-round17.md`): telemetry, tampered image refused by the gateway, signed update through repo 2's real bootloader, rogue-root image refused by the node, node reset during a download (the reset half and the full download after it) | n/a |
 
 ## Stage 2 (tag v0.9.1)
 
@@ -57,28 +57,28 @@ clock).
 Still open:
 
 - QEMU T-FI-05 (power cut during telemetry). Its runs found that stored
-  sample times did not share one clock: the gateway's own samples (node 0,
-  every second) were stamped with monotonic time and the nodes' with wall
-  time, and the same frame time also fed node liveness. Fixed,
-  with host tests (`test_liveness_and_sample_clocks`;
-  ctest 6 of 6), but no QEMU run of T-FI-05 has passed on the final image:
-  the last run was,, and the work stopped while
-  an outside process held the Windows host at 100 % CPU, slowing every
-  emulated boot 2 to 5 times. The same load made the stage 2 reruns of the
-  system suite and M13e on the clock-fix images time out (T-QEMU-09/10
-  UDS replies, M13e boot); both passed on a quiet host before (M13e 5 of 5
- , `test_qemu_system.py` 9 of 9 across its runs), and the
-  clock fix does not touch the update path;
+ sample times did not share one clock: the gateway's own samples (node 0,
+ every second) were stamped with monotonic time and the nodes' with wall
+ time, and the same frame time also fed node liveness. Fixed
+ with host tests (`test_liveness_and_sample_clocks`;
+ ctest 6 of 6), but no QEMU run of T-FI-05 has passed on the final image:
+ the last run did not complete, and the work stopped while
+ an outside process held the Windows host at 100 % CPU, slowing every
+ emulated boot 2 to 5 times. The same load made the stage 2 reruns of the
+ system suite and M13e on the clock-fix images time out (T-QEMU-09/10
+ UDS replies, M13e boot); both passed on a quiet host before (M13e 5 of 5
+ `test_qemu_system.py` 9 of 9 across its runs), and the
+ clock fix does not touch the update path;
 - every board (Mh) test in `test/hil/`, pending hardware; the eMMC variant
-  needs a board;
+ needs a board;
 - the 24 h emulated soak (`tools/soak-qemu.py`), not run: not needed for
-  this tag;
+ this tag;
 - the SBOM `version` field of an overridden package still shows
-  Buildroot's version (the CPE is right, so cve-check is);
+ Buildroot's version (the CPE is right, so cve-check is);
 - one unexplained systemd freeze seen once on the old inline-KASAN debug
-  image, not reproduced;
+ image, not reproduced;
 - `bugdemo.ko` is built without DWARF, so the oops decodes to the function
-  and offset but not to a source line.
+ and offset but not to a source line.
 
 Every QEMU run takes `/tmp/gw-qemu.lock`, one at a time. The emulated SD
 card of QEMU 8.2 reads at about 0.3 MB/s (one synchronous 512-byte block
@@ -104,13 +104,13 @@ and lint need these host packages (the CI jobs in `.github/workflows/ci.yml`
 install them):
 
 - `libsqlite3-dev` and `libssl-dev` for the gatewayd host build (without
-  `libsqlite3-dev`, pass `-DGATEWAYD_SQLITE_TARBALL=...`, see
-  `docs/setup...` troubleshooting);
+ `libsqlite3-dev`, pass `-DGATEWAYD_SQLITE_TARBALL=...`, see
+ `docs/setup...` troubleshooting);
 - `clang-format` version 18 and `cppcheck` for `lint` (`tools/check-format.sh`
-  requires clang-format 18 explicitly; a newer one formats differently);
+ requires clang-format 18 explicitly; a newer one formats differently);
 - `shellcheck` for the shell-script lint;
 - `device-tree-compiler`, `u-boot-tools`, `libgnutls28-dev` for the FIT keys
-  and the U-Boot sandbox; `qemu-system-arm` for the QEMU and KUnit suites.
+ and the U-Boot sandbox; `qemu-system-arm` for the QEMU and KUnit suites.
 
 The shared setup script does not install `libsqlite3-dev` or `shellcheck`;
 install them separately (`sudo apt-get install libsqlite3-dev shellcheck`).

@@ -12,29 +12,29 @@ drivers/iio, drivers/hwmon, the bindings and the linux-iio patchwork
 before writing it.
 
 The series:
-  1. dt-bindings for the part
-  2. the driver: regmap, direct reads with the SMUX loaded per phase, and
-     scale and integration time through the gain-time-scale helpers
-  3. a triggered buffer, with the device's own data-ready trigger when an
-     interrupt is described
-  4. threshold events on the Clear channel (used here as an enclosure
-     tamper alarm)
-  5. runtime PM with autosuspend; configuration restored from the cache
-  6. KUnit tests for the conversion helpers (happy to drop this one if
-     the maintainers prefer)
+ 1. dt-bindings for the part
+ 2. the driver: regmap, direct reads with the SMUX loaded per phase, and
+ scale and integration time through the gain-time-scale helpers
+ 3. a triggered buffer, with the device's own data-ready trigger when an
+ interrupt is described
+ 4. threshold events on the Clear channel (used here as an enclosure
+ tamper alarm)
+ 5. runtime PM with autosuspend; configuration restored from the cache
+ 6. KUnit tests for the conversion helpers (happy to drop this one if
+ the maintainers prefer)
 
 Questions for review:
 
-  - ABI for the eight narrowband channels. IIO has no wavelength
-    modifier, and mapping F1 to F8 onto red, green and blue would be
-    wrong. I used indexed in_intensityN_raw with in_intensityN_label
-    (for example F4_515nm). Would a per-channel wavelength attribute be
-    preferred?
-  - Saturation is logged (rate-limited) and the raw value returned. Is an
-    event or an ext_info attribute the better way to tell user space?
-  - The data-ready trigger and the threshold interrupt share one spectral
-    interrupt, so with the device's own trigger running, enabling events
-    returns -EBUSY (and the reverse). Is that acceptable?
+ - ABI for the eight narrowband channels. IIO has no wavelength
+ modifier, and mapping F1 to F8 onto red, green and blue would be
+ wrong. I used indexed in_intensityN_raw with in_intensityN_label
+ (for example F4_515nm). Would a per-channel wavelength attribute be
+ preferred?
+ - Saturation is logged (rate-limited) and the raw value returned. Is an
+ event or an ext_info attribute the better way to tell user space?
+ - The data-ready trigger and the threshold interrupt share one spectral
+ interrupt, so with the device's own trigger running, enabling events
+ returns -EBUSY (and the reverse). Is that acceptable?
 
 Testing so far: every patch builds with W=1 and passes checkpatch
 --strict and kernel-doc. Still to do before this is sent, and recorded in

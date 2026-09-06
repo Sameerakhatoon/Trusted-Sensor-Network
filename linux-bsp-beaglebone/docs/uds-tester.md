@@ -65,7 +65,7 @@ most `UPD_MAX_RESTARTS` (2) times, then aborts (repo 2's uds-contract.md step
 A node that came back running the other slot, or in recovery, is so
 re-targeted instead of being sent the build for the slot it now runs
 (`test_session_lost_retargets_other_slot`,
-`test_session_lost_retargets_recovery`). Until  the restart went
+`test_session_lost_retargets_recovery`). Until the restart went
 straight to SESSION with the first target.
 
 The confirm window is `confirm_timeout_s` in `gatewayd.conf`, 150 s: repo
@@ -97,7 +97,7 @@ rows keep NULL). A stage 1 rejection, which happens before any CAN traffic
 and before a row would be opened, is stored too: a finished row with result
 `rejected`, the image's SHA-256, version and security counter as far as they
 were parsed, and the reason, for example `image 0 rejected: <reason>`.
-Until  stage 1 rejections reached only the event log
+Until stage 1 rejections reached only the event log
 (`test_stage1_rejection_stored`, `test_store_schema_v1_migrates`).
 
 A confirm window that ends without the old slot being seen is `failed`, not
@@ -106,7 +106,7 @@ after the reset` (silent), `node in bootloader mode M (running slot S)
 after the confirm window` (the last 0xFD00 answer had a non-zero mode, for
 example recovery with running slot 0xFF), `no valid DID 0xFD00 answer`
 (answers, but only malformed ones or NRCs), or `no confirmation in N s`
-(the new slot runs but was never committed). Until  every window
+(the new slot runs but was never committed). Until every window
 that never saw the new slot was reported as `rolled_back`
 (`test_never_left_old_slot_is_rollback`, `test_silent_after_reset_is_failed`,
 `test_recovery_after_reset_is_failed`).
@@ -195,13 +195,13 @@ the gateway assumes a single tester on the bus, and both a benign
 ## 6. Blocks and the sequence counter
 
 - Block data length = `maxNumberOfBlockLength` from `74` minus 2 (the value
-  counts the SID and the bsc), capped at 4,093 bytes so a TransferData
-  request never exceeds one 4,095-byte ISO-TP PDU (GW-UDS-05). That gives
-  2,048 bytes per block for repo 3 and 1,024 for repo 2.
+ counts the SID and the bsc), capped at 4,093 bytes so a TransferData
+ request never exceeds one 4,095-byte ISO-TP PDU (GW-UDS-05). That gives
+ 2,048 bytes per block for repo 3 and 1,024 for repo 2.
 - The bsc starts at 0x01 and wraps from 0xFF to 0x00. A timeout resends the
-  same block with the same bsc; repo 2 acknowledges a repeated last block
-  without reprogramming. A `76` with another bsc resends the current block,
-  and aborts after 3 mismatches (GW-UDS-06).
+ same block with the same bsc; repo 2 acknowledges a repeated last block
+ without reprogramming. A `76` with another bsc resends the current block,
+ and aborts after 3 mismatches (GW-UDS-06).
 
 ## 7. NRC handling
 

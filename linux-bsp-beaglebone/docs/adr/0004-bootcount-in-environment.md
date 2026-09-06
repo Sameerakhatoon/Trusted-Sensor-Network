@@ -38,16 +38,16 @@ greater than it, so a new slot gets three counted boots and the fourth runs
 ## Where the repo differs from the spec
 
 - **Option name.** The spec names `CONFIG_SYS_REDUNDAND_ENVIRONMENT`. In
-  2026.10 the option is `CONFIG_ENV_REDUNDANT`. The fragment uses the new
-  name and says so in a comment.
+ 2026.10 the option is `CONFIG_ENV_REDUNDANT`. The fragment uses the new
+ name and says so in a comment.
 - **Normal boots write nothing.** With `gw-health` judging only trial boots
-  (ADR-0003, finding 3), a normal boot neither saves `bootcount` in U-Boot
-  nor calls `mark-good` from Linux, so the environment is written only
-  during an update and a rollback.
+ (ADR-0003, finding 3), a normal boot neither saves `bootcount` in U-Boot
+ nor calls `mark-good` from Linux, so the environment is written only
+ during an update and a rollback.
 - **`fw_env.config` must match.** `/dev/mmcblk0` at 0x260000 and 0x280000,
-  size 0x20000. The host lint test (`test_fw_env_matches_uboot`, recorded
-  as T-HOST-31 in the test file) checks that the two files agree and that
-  genimage places `uboot-env.bin` at the same offset.
+ size 0x20000. The host lint test (`test_fw_env_matches_uboot`, recorded
+ as T-HOST-31 in the test file) checks that the two files agree and that
+ genimage places `uboot-env.bin` at the same offset.
 
 ## Alternatives considered
 
@@ -57,16 +57,16 @@ greater than it, so a new slot gets three counted boots and the fourth runs
 ## Consequences
 
 - The environment must be power safe: two copies, a CRC32 each and a flag
-  byte that orders them. A torn write damages only the copy being written.
+ byte that orders them. A torn write damages only the copy being written.
 - If both copies are corrupt, U-Boot falls back to the compiled-in default
-  (slot A, no trial). This can boot an older slot A after B was marked good;
-  it needs two independent failures of the raw environment area. Recorded
-  as a residual in `docs/threat-model.md`.
+ (slot A, no trial). This can boot an older slot A after B was marked good;
+ it needs two independent failures of the raw environment area. Recorded
+ as a residual in `docs/threat-model.md`.
 - Power-cut tests: T-FI-01 to T-FI-04 as emulated cuts in QEMU (written, not
-  yet run) and with the USB relay on a real SD card (pending hardware).
+ yet run) and with the USB relay on a real SD card (pending hardware).
 
 ## References
 
 - Spec 04, sections 5.5 (ADR-04) and 6.5.
 - U-Boot 2026.10 `drivers/bootcount/bootcount_env.c`, `include/bootcount.h`,
-  `env/common.c` (`env_check_redund()`).
+ `env/common.c` (`env_check_redund()`).

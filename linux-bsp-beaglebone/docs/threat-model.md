@@ -62,13 +62,13 @@ BeagleBone images; the QEMU images are never a product.
 ## Open actions
 
 1. Create `/etc/rauc/keyring-production` in production images (or change
-   the guard) so the debug-image check works.
+ the guard) so the debug-image check works.
 2. Move the FIT key to a PKCS#11 token (`mkimage -N pkcs11`) or at least an
-   encrypted PEM.
+ encrypted PEM.
 3. Publish a RAUC CRL and set `check-crl=true`, or document the keyring
-   reissue procedure as the revocation path.
+ reissue procedure as the revocation path.
 4. Add libFuzzer targets for `decode_frame`, the UDS response parser and
-   `image_parse` (T-HOST-10).
+ `image_parse` (T-HOST-10).
 5. Decide ADR-0011 (SPL signature) once SPL is measured.
 
 ## References

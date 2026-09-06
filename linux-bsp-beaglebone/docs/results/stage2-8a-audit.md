@@ -5,9 +5,9 @@ emulator-first track). For each milestone it records three things:
 
 - **Code**: the product code for both the Me and the Mh parts is written now.
 - **Me**: the part that can be verified now, on the host, in the U-Boot
-  sandbox, in QEMU or against Renode, and whether it passes.
+ sandbox, in QEMU or against Renode, and whether it passes.
 - **Mh**: the part that needs the board, written now with its procedure and
-  pass criteria, and skipped by CI with the reason "pending hardware".
+ pass criteria, and skipped by CI with the reason "pending hardware".
 
 The Mh tests live in `test/hil/` and are skipped by `test/conftest.py` unless
 `GW_HIL=1` is set with a labgrid bench environment; the skip reason is
@@ -19,7 +19,7 @@ Stage 2 (tag v0.9.1) adds the runs that were written but not yet run: the
 RT smoke bench, the KASAN and lockdep runs, labgrid on QEMU, the clean
 rebuild with the CVE rerun, M13e round 17, and the new M15 OTA milestone.
 The 24 h emulated soak was not run (not needed for this tag). Every result
-below is from  unless it says stage 1.
+below is from unless it says stage 1.
 
 | M | Milestone | Code | Me (now) | Mh (board) |
 |---|-----------|------|----------|------------|

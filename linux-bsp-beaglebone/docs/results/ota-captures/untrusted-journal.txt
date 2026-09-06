@@ -1,423 +1,845 @@
-[   92.904051] gateway systemd[1]: Starting RAUC Update Service...
-[   98.088962] gateway rauc[203]: Using central status file /data/rauc/central.raucs
-[   98.157986] gateway rauc[203]: Using system config file /etc/rauc/system.conf
-[   98.300378] gateway rauc[203]: Failed to load system status: No such file or directory
-[   98.633386] gateway rauc[203]: Booted into rootfs.0 (A)
-[  100.926320] gateway systemd[1]: Started RAUC Update Service.
-[  101.165412] gateway systemd[1]: Started HawkBit client for Rauc.
-[  104.987958] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  106.131422] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  106.176113] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "id" : "2",
-                                                    "deployment" : {
-                                                      "download" : "forced",
-                                                      "update" : "forced",
-                                                      "chunks" : [
-                                                        {
-                                                          "part" : "os",
-                                                          "name" : "gateway-rootfs",
-                                                          "version" : "m15-ota",
-                                                          "artifacts" : [
-                                                            {
-                                                              "filename" : "untrusted.raucb",
-                                                              "hashes" : {
-                                                                "sha1" : "99f4ce262e045e1473d837d92ac168eb3d68f54e",
-                                                                "md5" : "4f2e93162d76d0b767ed5a4ec5853bc8",
-                                                                "sha256" : "e5583cff0f39e645c1c4f26b129b093edde425a4552ab12d725386905f1ac8fe"
-                                                              },
-                                                              "size" : 58972288,
-                                                              "_links" : {
-                                                                "download" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
-                                                                },
-                                                                "download-http" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
-                                                                }
-                                                              }
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  }
-[  106.183587] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58972288 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb)
-[  106.198562] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb
-[  110.225574] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  111.183688] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  111.201649] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  115.571840] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  115.941397] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  115.959185] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  121.364867] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  121.404609] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  121.414252] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  126.412437] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  126.610881] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  126.614016] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  132.043638] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  132.050959] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  132.052734] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  137.392733] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  137.764487] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  137.765850] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
-[  139.868461] gateway rauc-hawkbit-updater[215]: Download complete. 1.75 MB/s
-[  139.886961] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200416",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "Download complete. 1.75 MB/s"
-                                                      ]
-                                                    }
-                                                  }
-[  139.904907] gateway rauc-hawkbit-updater[215]: File checksum OK.
-[  139.911004] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200416",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "File checksum OK."
-                                                      ]
-                                                    }
-                                                  }
-[  139.977759] gateway rauc-hawkbit-updater[215]: Creating RAUC DBUS proxy
-[  140.279403] gateway rauc-hawkbit-updater[215]: Trying to contact RAUC DBUS service
-[  140.311856] gateway rauc[203]: input bundle: /data/rauc-hawkbit-updater/bundle.raucb
-[  140.518506] gateway rauc[203]: Active slot bootname: 'A'
-[  140.580140] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: started
-[  140.583170] gateway rauc[203]: Installation c9f272c9 started
-[  140.662056] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking and mounting bundle...
-[  140.684900] gateway rauc[203]: Reading bundle: /data/rauc-hawkbit-updater/bundle.raucb
-[  140.925847] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : installing
-[  140.958646] gateway rauc-hawkbit-updater[215]: installing
-[  140.994415] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "installing"
-                                                      ]
-                                                    }
-                                                  }
-[  141.200051] gateway rauc[203]: Verifying bundle signature... 
-[  141.301457] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :   0% Installing
-[  141.310741] gateway rauc[203]: Installation c9f272c9 failed: signature verification failed: Verify error: self-signed certificate
-[  141.316758] gateway rauc[203]: signature verification failed: Verify error: self-signed certificate
-[  141.324593] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: signature verification failed: Verify error: self-signed certificate
-[  141.335936] gateway rauc-hawkbit-updater[215]:   0% Installing
-[  141.341574] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: finished
-[  141.344587] gateway rauc[203]: installing `/data/rauc-hawkbit-updater/bundle.raucb` failed: 1
-[  141.381531] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "  0% Installing"
-                                                      ]
-                                                    }
-                                                  }
-[  141.409364] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :   0% Determining slot states
-[  141.413339] gateway rauc-hawkbit-updater[215]:   0% Determining slot states
-[  141.417909] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "  0% Determining slot states"
-                                                      ]
-                                                    }
-                                                  }
-[  141.441916] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Determining slot states done.
-[  141.444350] gateway rauc-hawkbit-updater[215]:  10% Determining slot states done.
-[  141.454447] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Determining slot states done."
-                                                      ]
-                                                    }
-                                                  }
-[  141.511685] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Checking bundle
-[  141.515049] gateway rauc-hawkbit-updater[215]:  10% Checking bundle
-[  141.518570] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Checking bundle"
-                                                      ]
-                                                    }
-                                                  }
-[  141.574936] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Verifying signature
-[  141.579111] gateway rauc-hawkbit-updater[215]:  10% Verifying signature
-[  141.583690] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Verifying signature"
-                                                      ]
-                                                    }
-                                                  }
-[  141.636085] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  20% Verifying signature failed.
-[  141.639986] gateway rauc-hawkbit-updater[215]:  20% Verifying signature failed.
-[  141.643842] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 20% Verifying signature failed."
-                                                      ]
-                                                    }
-                                                  }
-[  141.696901] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  20% Checking bundle failed.
-[  141.700455] gateway rauc-hawkbit-updater[215]:  20% Checking bundle failed.
-[  141.704088] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 20% Checking bundle failed."
-                                                      ]
-                                                    }
-                                                  }
-[  141.760674] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 100% Installing failed.
-[  141.765133] gateway rauc-hawkbit-updater[215]: 100% Installing failed.
-[  141.771001] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "100% Installing failed."
-                                                      ]
-                                                    }
-                                                  }
-[  141.827236] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : LastError: signature verification failed: Verify error: self-signed certificate
-[  141.830560] gateway rauc-hawkbit-updater[215]: LastError: signature verification failed: Verify error: self-signed certificate
-[  141.833662] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200417",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "LastError: signature verification failed: Verify error: self-signed certificate"
-                                                      ]
-                                                    }
-                                                  }
-[  141.886733] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : idle
-[  141.888965] gateway rauc-hawkbit-updater[215]: idle
-[  141.892383] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200418",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "idle"
-                                                      ]
-                                                    }
-                                                  }
-[  141.945518] gateway rauc-hawkbit-updater[215]: Failed to install software bundle.
-[  141.963631] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "2",
-                                                    "time" : "20261124T200418",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "failure"
-                                                      },
-                                                      "execution" : "closed",
-                                                      "details" : [
-                                                        "Failed to install software bundle."
-                                                      ]
-                                                    }
-                                                  }
-[  142.247532] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  142.263951] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  142.326470] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "id" : "2",
-                                                    "deployment" : {
-                                                      "download" : "forced",
-                                                      "update" : "forced",
-                                                      "chunks" : [
-                                                        {
-                                                          "part" : "os",
-                                                          "name" : "gateway-rootfs",
-                                                          "version" : "m15-ota",
-                                                          "artifacts" : [
-                                                            {
-                                                              "filename" : "untrusted.raucb",
-                                                              "hashes" : {
-                                                                "sha1" : "99f4ce262e045e1473d837d92ac168eb3d68f54e",
-                                                                "md5" : "4f2e93162d76d0b767ed5a4ec5853bc8",
-                                                                "sha256" : "e5583cff0f39e645c1c4f26b129b093edde425a4552ab12d725386905f1ac8fe"
-                                                              },
-                                                              "size" : 58972288,
-                                                              "_links" : {
-                                                                "download" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
-                                                                },
-                                                                "download-http" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
-                                                                }
-                                                              }
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  }
-[  142.334662] gateway rauc-hawkbit-updater[215]: Continuing scheduled deployment 2.
-[  142.340664] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58972288 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb)
-[  142.349972] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb
-[  147.545822] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  147.648023] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
-                                                      }
-                                                    }
-                                                  }
-[  147.653939] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+[ 92.904051] gateway systemd[1]: Starting RAUC Update Service...
+
+[ 98.088962] gateway rauc[203]: Using central status file /data/rauc/central.raucs
+
+[ 98.157986] gateway rauc[203]: Using system config file /etc/rauc/system.conf
+
+[ 98.300378] gateway rauc[203]: Failed to load system status: No such file or directory
+
+[ 98.633386] gateway rauc[203]: Booted into rootfs.0 (A)
+
+[ 100.926320] gateway systemd[1]: Started RAUC Update Service.
+
+[ 101.165412] gateway systemd[1]: Started HawkBit client for Rauc.
+
+[ 104.987958] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 106.131422] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 106.176113] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "id" : "2",
+
+ "deployment" : {
+
+ "download" : "forced",
+
+ "update" : "forced",
+
+ "chunks" : [
+
+ {
+
+ "part" : "os",
+
+ "name" : "gateway-rootfs",
+
+ "version" : "m15-ota",
+
+ "artifacts" : [
+
+ {
+
+ "filename" : "untrusted.raucb",
+
+ "hashes" : {
+
+ "sha1" : "99f4ce262e045e1473d837d92ac168eb3d68f54e",
+
+ "md5" : "4f2e93162d76d0b767ed5a4ec5853bc8",
+
+ "sha256" : "e5583cff0f39e645c1c4f26b129b093edde425a4552ab12d725386905f1ac8fe"
+
+ },
+
+ "size" : 58972288,
+
+ "_links" : {
+
+ "download" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
+
+ },
+
+ "download-http" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
+
+ }
+
+ }
+
+ }
+
+ ]
+
+ }
+
+ ]
+
+ }
+
+ }
+
+[ 106.183587] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58972288 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb)
+
+[ 106.198562] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb
+
+[ 110.225574] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 111.183688] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 111.201649] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 115.571840] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 115.941397] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 115.959185] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 121.364867] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 121.404609] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 121.414252] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 126.412437] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 126.610881] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 126.614016] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 132.043638] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 132.050959] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 132.052734] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 137.392733] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 137.764487] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 137.765850] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.
+
+[ 139.868461] gateway rauc-hawkbit-updater[215]: Download complete. 1.75 MB/s
+
+[ 139.886961] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200416",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "Download complete. 1.75 MB/s"
+
+ ]
+
+ }
+
+ }
+
+[ 139.904907] gateway rauc-hawkbit-updater[215]: File checksum OK.
+
+[ 139.911004] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200416",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "File checksum OK."
+
+ ]
+
+ }
+
+ }
+
+[ 139.977759] gateway rauc-hawkbit-updater[215]: Creating RAUC DBUS proxy
+
+[ 140.279403] gateway rauc-hawkbit-updater[215]: Trying to contact RAUC DBUS service
+
+[ 140.311856] gateway rauc[203]: input bundle: /data/rauc-hawkbit-updater/bundle.raucb
+
+[ 140.518506] gateway rauc[203]: Active slot bootname: 'A'
+
+[ 140.580140] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: started
+
+[ 140.583170] gateway rauc[203]: Installation c9f272c9 started
+
+[ 140.662056] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking and mounting bundle...
+
+[ 140.684900] gateway rauc[203]: Reading bundle: /data/rauc-hawkbit-updater/bundle.raucb
+
+[ 140.925847] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : installing
+
+[ 140.958646] gateway rauc-hawkbit-updater[215]: installing
+
+[ 140.994415] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "installing"
+
+ ]
+
+ }
+
+ }
+
+[ 141.200051] gateway rauc[203]: Verifying bundle signature... 
+
+[ 141.301457] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 0% Installing
+
+[ 141.310741] gateway rauc[203]: Installation c9f272c9 failed: signature verification failed: Verify error: self-signed certificate
+
+[ 141.316758] gateway rauc[203]: signature verification failed: Verify error: self-signed certificate
+
+[ 141.324593] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: signature verification failed: Verify error: self-signed certificate
+
+[ 141.335936] gateway rauc-hawkbit-updater[215]: 0% Installing
+
+[ 141.341574] gateway rauc[203]: installing /data/rauc-hawkbit-updater/bundle.raucb: finished
+
+[ 141.344587] gateway rauc[203]: installing `/data/rauc-hawkbit-updater/bundle.raucb` failed: 1
+
+[ 141.381531] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 0% Installing"
+
+ ]
+
+ }
+
+ }
+
+[ 141.409364] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 0% Determining slot states
+
+[ 141.413339] gateway rauc-hawkbit-updater[215]: 0% Determining slot states
+
+[ 141.417909] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 0% Determining slot states"
+
+ ]
+
+ }
+
+ }
+
+[ 141.441916] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Determining slot states done.
+
+[ 141.444350] gateway rauc-hawkbit-updater[215]: 10% Determining slot states done.
+
+[ 141.454447] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Determining slot states done."
+
+ ]
+
+ }
+
+ }
+
+[ 141.511685] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Checking bundle
+
+[ 141.515049] gateway rauc-hawkbit-updater[215]: 10% Checking bundle
+
+[ 141.518570] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Checking bundle"
+
+ ]
+
+ }
+
+ }
+
+[ 141.574936] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Verifying signature
+
+[ 141.579111] gateway rauc-hawkbit-updater[215]: 10% Verifying signature
+
+[ 141.583690] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Verifying signature"
+
+ ]
+
+ }
+
+ }
+
+[ 141.636085] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 20% Verifying signature failed.
+
+[ 141.639986] gateway rauc-hawkbit-updater[215]: 20% Verifying signature failed.
+
+[ 141.643842] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 20% Verifying signature failed."
+
+ ]
+
+ }
+
+ }
+
+[ 141.696901] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 20% Checking bundle failed.
+
+[ 141.700455] gateway rauc-hawkbit-updater[215]: 20% Checking bundle failed.
+
+[ 141.704088] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 20% Checking bundle failed."
+
+ ]
+
+ }
+
+ }
+
+[ 141.760674] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 100% Installing failed.
+
+[ 141.765133] gateway rauc-hawkbit-updater[215]: 100% Installing failed.
+
+[ 141.771001] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "100% Installing failed."
+
+ ]
+
+ }
+
+ }
+
+[ 141.827236] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : LastError: signature verification failed: Verify error: self-signed certificate
+
+[ 141.830560] gateway rauc-hawkbit-updater[215]: LastError: signature verification failed: Verify error: self-signed certificate
+
+[ 141.833662] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200417",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "LastError: signature verification failed: Verify error: self-signed certificate"
+
+ ]
+
+ }
+
+ }
+
+[ 141.886733] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : idle
+
+[ 141.888965] gateway rauc-hawkbit-updater[215]: idle
+
+[ 141.892383] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200418",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "idle"
+
+ ]
+
+ }
+
+ }
+
+[ 141.945518] gateway rauc-hawkbit-updater[215]: Failed to install software bundle.
+
+[ 141.963631] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "2",
+
+ "time" : "20261124T200418",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "failure"
+
+ },
+
+ "execution" : "closed",
+
+ "details" : [
+
+ "Failed to install software bundle."
+
+ ]
+
+ }
+
+ }
+
+[ 142.247532] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 142.263951] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 142.326470] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "id" : "2",
+
+ "deployment" : {
+
+ "download" : "forced",
+
+ "update" : "forced",
+
+ "chunks" : [
+
+ {
+
+ "part" : "os",
+
+ "name" : "gateway-rootfs",
+
+ "version" : "m15-ota",
+
+ "artifacts" : [
+
+ {
+
+ "filename" : "untrusted.raucb",
+
+ "hashes" : {
+
+ "sha1" : "99f4ce262e045e1473d837d92ac168eb3d68f54e",
+
+ "md5" : "4f2e93162d76d0b767ed5a4ec5853bc8",
+
+ "sha256" : "e5583cff0f39e645c1c4f26b129b093edde425a4552ab12d725386905f1ac8fe"
+
+ },
+
+ "size" : 58972288,
+
+ "_links" : {
+
+ "download" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
+
+ },
+
+ "download-http" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb"
+
+ }
+
+ }
+
+ }
+
+ ]
+
+ }
+
+ ]
+
+ }
+
+ }
+
+[ 142.334662] gateway rauc-hawkbit-updater[215]: Continuing scheduled deployment 2.
+
+[ 142.340664] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58972288 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb)
+
+[ 142.349972] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/untrusted.raucb
+
+[ 147.545822] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 147.648023] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/2"
+
+ }
+
+ }
+
+ }
+
+[ 147.653939] gateway rauc-hawkbit-updater[215]: Deployment 2 is already in progress.

@@ -88,10 +88,10 @@ Oscillator tolerance, from the standard bit timing conditions (the
 tolerance df each node's clock may have):
 
 - df <= SJW / (20 x tq per bit): gateway 1 / 320, about 0.31%; node
-  1 / 280, about 0.36%.
+ 1 / 280, about 0.36%.
 - df <= min(phase 1, phase 2) / (2 x (13 x tq per bit - phase 2)): gateway
-  2 / 412, about 0.49%; node 2 / 360, about 0.56% (taking BS2 as the
-  smaller phase).
+ 2 / 412, about 0.49%; node 2 / 360, about 0.56% (taking BS2 as the
+ smaller phase).
 
 The tighter limit is about 0.31%. Both boards clock CAN from crystals
 (24 MHz on the BBB, the F407 Discovery's 8 MHz HSE through the PLL), whose
@@ -119,9 +119,9 @@ Then:
 
 - Measure 60 ohm between CANH and CANL with everything powered off.
 - Capture a frame on the DCAN1 TX and RX pins (T-LA-01) and the
-  differential levels (T-LA-03); see `test/captures/README.md`.
+ differential levels (T-LA-03); see `test/captures/README.md`.
 - Check the AM335x silicon errata (SPRZ360) for DCAN advisories that apply
-  to the bench's silicon revision and list them here.
+ to the bench's silicon revision and list them here.
 
 ## References
 
@@ -129,4 +129,4 @@ Then:
 - ISO 11898-1 (bit timing); CiA recommendations for sample points.
 - TI AM335x TRM (SPRUH73), DCAN chapter; ST RM0090, bxCAN chapter.
 - Linux 7.3.4 `drivers/net/can/dev/calc_bittiming.c`,
-  `drivers/net/can/c_can/`.
+ `drivers/net/can/c_can/`.

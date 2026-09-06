@@ -32,7 +32,7 @@ in `kernel/patches/as7341/`:
 
 1. the dt-schema binding `ams,as7341.yaml`;
 2. the driver: regmap, SMUX phases, direct reads, `scale` and
-   `integration_time` through the IIO gain-time-scale helpers;
+ `integration_time` through the IIO gain-time-scale helpers;
 3. a triggered buffer with the device's own data-ready trigger;
 4. threshold events on the Clear channel;
 5. runtime PM with autosuspend and configuration restored from the cache;
@@ -56,26 +56,26 @@ edit-load cycles only.
 ## Status of the series
 
 - Every patch builds with `W=1` and passes `checkpatch --strict` and
-  `kernel-doc` on its own.
+ `kernel-doc` on its own.
 - `sparse` has not run: Ubuntu's 0.6.4 is too old for 7.3.
 - `dt_binding_check` has no recorded run.
 - The KUnit suite and the `i2c-stub` test (T-QEMU-06) are written, not yet
-  run.
+ run.
 - The series has not been sent. The spec requires the mainline and
-  patchwork search to be repeated on the day the RFC is sent, and the cover
-  letter to say so.
+ patchwork search to be repeated on the day the RFC is sent, and the cover
+ letter to say so.
 
 ## Alternatives considered
 
 - A BME280 reimplementation compared with mainline `bmp280-*.c`: the
-  fallback if the breakout cannot be sourced (spec section 11).
+ fallback if the breakout cannot be sourced (spec section 11).
 
 ## Consequences
 
 - Hardware behaviour (real light, saturation, SMUX timing, interrupt line)
-  is proven only on the board: T-HIL-18 to T-HIL-23 and T-HIL-43, pending
-  hardware. `i2c-stub` has no SMUX; the guest test emulates SMUXEN and
-  AVALID with a shell loop (`docs/emulator-vs-hardware.md`).
+ is proven only on the board: T-HIL-18 to T-HIL-23 and T-HIL-43, pending
+ hardware. `i2c-stub` has no SMUX; the guest test emulates SMUXEN and
+ AVALID with a shell loop (`docs/emulator-vs-hardware.md`).
 
 ## References
 

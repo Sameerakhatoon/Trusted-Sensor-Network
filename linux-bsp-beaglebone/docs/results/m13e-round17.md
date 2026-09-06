@@ -46,14 +46,14 @@ the test still reports it as an expected failure when it does.
 ## What it took to get here
 
 - Rounds 17a to 17c never reached the scenarios: the gateway boot did not
-  finish in time with a second QEMU or a kernel build beside it (17b ended
-  in emergency mode when the SD partition did not appear within the 20 min
-  device timeout). Every QEMU run now takes `/tmp/gw-qemu.lock`, and 17e
-  ran on a quiet host (load 2.2): the gateway reached login in about 100 s.
+ finish in time with a second QEMU or a kernel build beside it (17b ended
+ in emergency mode when the SD partition did not appear within the 20 min
+ device timeout). Every QEMU run now takes `/tmp/gw-qemu.lock`, and 17e
+ ran on a quiet host (load 2.2): the gateway reached login in about 100 s.
 - Every image built from on had `/usr/libexec/gw-health`
-  at mode 0644: gw-health failed with 203/EXEC after login and its
-  `FailureAction=reboot` rebooted the gateway. Fixed, with a host
-  test that every tracked file with a shebang is executable.
+ at mode 0644: gw-health failed with 203/EXEC after login and its
+ `FailureAction=reboot` rebooted the gateway. Fixed, with a host
+ test that every tracked file with a shebang is executable.
 
 Logs: `~/bsp-build/test-logs/round17.out` and `system-round17/` (console,
 boot and gatewayd journals, node UARTs and Renode logs).

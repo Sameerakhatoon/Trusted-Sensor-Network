@@ -14,8 +14,10 @@
 set -eu
 
 top=$(cd "$(dirname "$0")/.." && pwd)
-REPO2=${REPO2:-$HOME/embedded/secure-bootloader}
-REPO3=${REPO3:-$HOME/embedded/rtos-internals}
+# Default to a sibling checkout (the monorepo or ~/embedded), then ~/embedded.
+sibling() { [ -d "$top/../$1" ] && (cd "$top/../$1" && pwd) || echo "$HOME/embedded/$1"; }
+REPO2=${REPO2:-$(sibling secure-bootloader)}
+REPO3=${REPO3:-$(sibling rtos-internals)}
 # v0.2.1 (repo 2's release tag; its image library is unchanged, which repo 3 signs with)
 REPO2_PIN=v0.2.1
 REPO3_PIN=v0.2.0

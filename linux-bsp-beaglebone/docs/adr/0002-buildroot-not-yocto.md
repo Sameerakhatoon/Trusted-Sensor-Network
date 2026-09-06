@@ -27,43 +27,43 @@ Buildroot 2026.02.3 (the 2026.02.x LTS branch) with a `BR2_EXTERNAL` tree,
 ## How it is implemented
 
 - Seven defconfigs: `bbb_gateway_defconfig`, `bbb_gateway_preempt_defconfig`,
-  `bbb_gateway_rt_defconfig`, `bbb_gateway_debug_defconfig`,
-  `qemu_arm_gateway_defconfig`, `qemu_arm_gateway_rt_defconfig` and
-  `qemu_arm_gateway_debug_defconfig`. The spec listed four; the QEMU debug
-  variant was added so KASAN and lockdep can run in QEMU first (spec 8a,
-  M11 Me), the QEMU RT variant for the cyclictest smoke test, and the
-  `CONFIG_PREEMPT` board variant so the latency study has its three kernels
-  (RT-LAT-01).
+ `bbb_gateway_rt_defconfig`, `bbb_gateway_debug_defconfig`,
+ `qemu_arm_gateway_defconfig`, `qemu_arm_gateway_rt_defconfig` and
+ `qemu_arm_gateway_debug_defconfig`. The spec listed four; the QEMU debug
+ variant was added so KASAN and lockdep can run in QEMU first (spec 8a,
+ M11 Me), the QEMU RT variant for the cyclictest smoke test, and the
+ `CONFIG_PREEMPT` board variant so the latency study has its three kernels
+ (RT-LAT-01).
 - The defconfigs are generated, not edited: `tools/gen-defconfigs.sh`
-  concatenates `configs/fragments/common.cfg`, a board fragment (`bbb.cfg`,
-  `qemu.cfg`) and a variant fragment (`preempt.cfg`, `rt.cfg`, `rt-qemu.cfg`,
-  `debug-bbb.cfg`, `debug-qemu.cfg`). `--check` fails when a committed defconfig is stale,
-  and `test/host/test_config_lint.py` runs it (BSP-BR-08, T-CI-05).
+ concatenates `configs/fragments/common.cfg`, a board fragment (`bbb.cfg`,
+ `qemu.cfg`) and a variant fragment (`preempt.cfg`, `rt.cfg`, `rt-qemu.cfg`,
+ `debug-bbb.cfg`, `debug-qemu.cfg`). `--check` fails when a committed defconfig is stale,
+ and `test/host/test_config_lint.py` runs it (BSP-BR-08, T-CI-05).
 - Kernel and U-Boot configuration is defconfig plus fragments only
-  (BSP-BR-02).
+ (BSP-BR-02).
 - `tools/br-make.sh` wraps every build: `nice` and `flock`, a shared
-  download directory and ccache, a `PATH` with the Windows directories that
-  WSL adds removed (Buildroot rejects spaces in `PATH`), and a refusal to
-  start without the signing keys (BSP-BR-07).
+ download directory and ccache, a `PATH` with the Windows directories that
+ WSL adds removed (Buildroot rejects spaces in `PATH`), and a refusal to
+ start without the signing keys (BSP-BR-07).
 
 ## Alternatives considered
 
 - Yocto: the larger industry footprint, but far more machinery for one
-  image. `docs/yocto-port.md` maps each piece of the external tree to its
-  Yocto equivalent, because the question comes up in interviews.
+ image. `docs/yocto-port.md` maps each piece of the external tree to its
+ Yocto equivalent, because the question comes up in interviews.
 - A hand-built rootfs: no SBOM, no licence manifest, no reproducibility.
 
 ## Consequences
 
 - No package feeds; every update is a whole-rootfs RAUC bundle (ADR-0003),
-  which is the intended update model anyway.
+ which is the intended update model anyway.
 - `BR2_GLOBAL_PATCH_DIR` points at `br2-external/patches/`, which holds the
-  kernel and U-Boot source hashes and the AS7341 series as Buildroot applies
-  it (ADR-0009).
+ kernel and U-Boot source hashes and the AS7341 series as Buildroot applies
+ it (ADR-0009).
 - Build status as of this ADR: the QEMU image build was started and has
-  produced U-Boot only; no BeagleBone image has been built yet. T-CI-04 and
-  T-CI-10 are not started, and there is no CI workflow in the repo yet
-  (spec 7.4). See `docs/requirements.md`.
+ produced U-Boot only; no BeagleBone image has been built yet. T-CI-04 and
+ T-CI-10 are not started, and there is no CI workflow in the repo yet
+ (spec 7.4). See `docs/requirements.md`.
 
 ## References
 

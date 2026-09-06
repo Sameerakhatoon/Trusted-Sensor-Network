@@ -44,10 +44,10 @@ the broker is unreachable and sent on reconnect; the queue is bounded
 
 - Host: payload formats and the queue bound (`gatewayd/tests/test_core.c`).
 - QEMU: T-QEMU-11 needs a broker on the emulated network (a mosquitto
-  broker on the build machine, reached through QEMU's user networking);
-  pending.
+ broker on the build machine, reached through QEMU's user networking);
+ pending.
 - Bench: T-FI-10 and the MQTT parts of `test/hil/test_rt_debug_mqtt.py`,
-  pending hardware.
+ pending hardware.
 
 The M13e whole-system scenarios do not use MQTT: telemetry is checked in
 gatewayd's store and journal, so removing the broker from the image does

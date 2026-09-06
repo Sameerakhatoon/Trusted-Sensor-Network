@@ -1,29 +1,42 @@
 == boot_state
-[   96.759373] gatewayd[203]: no as7341 IIO device (-19); spectral logging disabled
-[   96.917796] gatewayd[203]: gatewayd 0.1.0 ready on can0 (store ok, iio missing)
-[   98.454674] systemd[1]: Failed to open any watchdog device before the initial transaction completed: No such file or directory
+[ 96.759373] gatewayd[203]: no as7341 IIO device (-19); spectral logging disabled
+
+[ 96.917796] gatewayd[203]: gatewayd 0.1.0 ready on can0 (store ok, iio missing)
+
+[ 98.454674] systemd[1]: Failed to open any watchdog device before the initial transaction completed: No such file or directory
+
 running
 
 == clock
 guest 1795550859 host 1795550859
 
 == network
-1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
-2: eth0    inet 10.0.2.15/24 metric 1024 brd 10.0.2.255 scope global dynamic eth0\       valid_lft 86365sec preferred_lft 86365sec
-IDX LINK TYPE     OPERATIONAL SETUP
-  1 lo   loopback carrier     unmanaged
-  2 eth0 ether    routable    configured
-  3 can0 can      carrier     unmanaged
-  4 can1 can      carrier     unmanaged
-
+1: lo inet 127.0.0.1/8 scope host lo\ valid_lft forever preferred_lft forever
+
+2: eth0 inet 10.0.2.15/24 metric 1024 brd 10.0.2.255 scope global dynamic eth0\ valid_lft 86365sec preferred_lft 86365sec
+
+IDX LINK TYPE OPERATIONAL SETUP
+
+ 1 lo loopback carrier unmanaged
+
+ 2 eth0 ether routable configured
+
+ 3 can0 can carrier unmanaged
+
+ 4 can1 can carrier unmanaged
+
+
+
 4 links listed.
 
 == timesync
-NTPSynchronized=yes
+NTPSynchronized=yes
+
 synchronized
 
 == node_sim
-[  108.882846] can: isotp protocol (max_pdu_size 8300)
+[ 108.882846] can: isotp protocol (max_pdu_size 8300)
+
 node_sim: nodes [1] on can1
 
 == gwctl_status

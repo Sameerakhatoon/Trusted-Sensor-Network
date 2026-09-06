@@ -28,18 +28,18 @@ Two rows are weak by design and stated plainly: SPL is not authenticated
 ## 1. ROM
 
 - The ROM reads the SYSBOOT straps. On the BBB the default list starts with
-  the eMMC on MMC1; holding S2 at power-on puts the SD card on MMC0 first.
+ the eMMC on MMC1; holding S2 at power-on puts the SD card on MMC0 first.
 - For MMC it looks for a raw image with a table of contents at 0x0,
-  0x20000, 0x40000 and 0x60000, then for a file `MLO` in an active FAT
-  partition of an MBR disk.
+ 0x20000, 0x40000 and 0x60000, then for a file `MLO` in an active FAT
+ partition of an MBR disk.
 - On a **GP device** it checks only the image header (size and load
-  address) and copies SPL into on-chip SRAM. **It does not authenticate
-  SPL.** Anyone with physical access can replace `MLO`, or hold S2 and boot
-  their own SD card, and the ROM runs it.
+ address) and copies SPL into on-chip SRAM. **It does not authenticate
+ SPL.** Anyone with physical access can replace `MLO`, or hold S2 and boot
+ their own SD card, and the ROM runs it.
 - SD card (`board/bbb/genimage-sd.cfg`): no image at the raw offsets, so the
-  ROM falls back to `MLO` on the FAT partition p1 (type 0xC, bootable).
+ ROM falls back to `MLO` on the FAT partition p1 (type 0xC, bootable).
 - eMMC (`board/bbb/genimage-emmc.cfg`): `MLO` raw at 0x20000 and a second
-  copy at 0x40000 (BSP-BOOT-06), `u-boot.img` raw at 0x60000.
+ copy at 0x40000 (BSP-BOOT-06), `u-boot.img` raw at 0x60000.
 
 ## 2. SPL (MLO)
 
@@ -50,29 +50,29 @@ raises the TPS65217 rails before the PLLs, programs the PLLs, initialises
 DDR3L, and loads `u-boot.img` from FAT or raw sector 0x300.
 
 - `u-boot.img` is a FIT holding U-Boot proper and the control DTBs of
-  `CONFIG_OF_LIST`; SPL picks the DTB that matches the EEPROM name.
+ `CONFIG_OF_LIST`; SPL picks the DTB that matches the EEPROM name.
 - **SPL does not verify `u-boot.img` cryptographically.** Whether
-  `CONFIG_SPL_FIT_SIGNATURE` fits the SRAM budget is open (ADR-0011).
+ `CONFIG_SPL_FIT_SIGNATURE` fits the SRAM budget is open (ADR-0011).
 - Falcon mode is off (`CONFIG_SPL_OS_BOOT` unset in
-  `board/bbb/uboot-bbb.fragment`), because it would skip U-Boot proper and
-  with it the FIT check and the boot counter.
+ `board/bbb/uboot-bbb.fragment`), because it would skip U-Boot proper and
+ with it the FIT check and the boot counter.
 
 ## 3. U-Boot proper
 
 1. Re-arms WDT1 (`CONFIG_WDT_OMAP3`, `CONFIG_WATCHDOG_AUTOSTART`) so it
-   runs until systemd opens `/dev/watchdog0`. SPL's own run is the only
-   unguarded window.
+ runs until systemd opens `/dev/watchdog0`. SPL's own run is the only
+ unguarded window.
 2. Loads the environment from the SD card at 0x260000 and 0x280000
-   (redundant, CRC per copy). Only `slot`, `upgrade_available` and
-   `bootcount` are imported (ADR-0006); the rest is the compiled-in default.
+ (redundant, CRC per copy). Only `slot`, `upgrade_available` and
+ `bootcount` are imported (ADR-0006); the rest is the compiled-in default.
 3. Increments `bootcount` if a trial is running (ADR-0004), and runs
-   `altbootcmd` instead of `bootcmd` once the count exceeds `bootlimit` (3).
+ `altbootcmd` instead of `bootcmd` once the count exceeds `bootlimit` (3).
 4. The boot script (`board/common/uboot-env-common.txt`) builds `bootargs`
-   from fixed strings, loads `/boot/fitImage` from the slot's ext4
-   partition to 0x88000000, and runs `bootm 0x88000000#conf-gateway`.
+ from fixed strings, loads `/boot/fitImage` from the slot's ext4
+ partition to 0x88000000, and runs `bootm 0x88000000#conf-gateway`.
 5. A failed trial boot resets so that it is counted. On a normal boot, a
-   slot whose FIT fails is followed by one try of the other slot without
-   changing the environment.
+ slot whose FIT fails is followed by one try of the other slot without
+ changing the environment.
 
 **Out-of-tree U-Boot changes** (BSP-BOOT-02): none. `patches/uboot/` holds
 only the source hash. `external.mk` adds two Buildroot hooks that copy
@@ -85,9 +85,9 @@ QEMU's control DTB `u-boot.dtb`; no U-Boot source file is modified.
 
 1. Finds `conf-gateway` (node names with `@` are refused).
 2. Reads `/signature` in the control DTB and, for every key with
-   `required = "conf"`, verifies the configuration signature. The signature
-   covers the configuration node, the image nodes it references and their
-   hash values.
+ `required = "conf"`, verifies the configuration signature. The signature
+ covers the configuration node, the image nodes it references and their
+ hash values.
 3. Loads `kernel-1` and `fdt-base`, checking each SHA-256.
 4. Applies `fdt-dcan1`, `fdt-as7341` and `fdt-status` in the signed order.
 5. Fixes up `/chosen` and jumps to the kernel at 0x82000000.
@@ -98,24 +98,24 @@ no unsigned path to fall into. The FIT holds no initramfs yet (ADR-0005).
 ### Behaviour that the source shows and the docs do not
 
 - **A tampered overlay is skipped, not fatal.** In U-Boot 2026.10,
-  `boot_get_fdt_fit()` (`boot/image-fit.c`) prints that the load failed and
-  continues with the next overlay when one overlay's data fails its hash.
-  Unverified data is never applied, and the overlay *list* is covered by the
-  configuration signature, so removing, reordering or swapping an overlay
-  breaks the signature and nothing boots from that FIT. Changing one
-  overlay's bytes therefore removes a feature (for example no `can0`) but
-  injects nothing. On a trial boot the health check then fails and the slot
-  rolls back. T-HIL-07 covers the list case; a modified overlay byte belongs
-  next to it and can be tried first in QEMU with `qemu-gw-status.dtbo`.
+ `boot_get_fdt_fit()` (`boot/image-fit.c`) prints that the load failed and
+ continues with the next overlay when one overlay's data fails its hash.
+ Unverified data is never applied, and the overlay *list* is covered by the
+ configuration signature, so removing, reordering or swapping an overlay
+ breaks the signature and nothing boots from that FIT. Changing one
+ overlay's bytes therefore removes a feature (for example no `can0`) but
+ injects nothing. On a trial boot the health check then fails and the slot
+ rolls back. T-HIL-07 covers the list case; a modified overlay byte belongs
+ next to it and can be tried first in QEMU with `qemu-gw-status.dtbo`.
 - **A control DTB without `/signature` verifies nothing.**
-  `fit_config_verify_required_keys()` returns success when the control DTB
-  has no `/signature` node: no key means nothing is required, and unsigned
-  FITs boot. A build change that dropped the include would therefore
-  disable verified boot silently. That is why T-CI-06 checks the **built**
-  `u-boot.dtb` for `/signature/key-gw-fit-2026` and `required = "conf"`,
-  not only the committed `.dtsi`, and why `post-build.sh` runs
-  `fit_check_sign` against the built `u-boot.dtb` and fails the build on
-  error.
+ `fit_config_verify_required_keys()` returns success when the control DTB
+ has no `/signature` node: no key means nothing is required, and unsigned
+ FITs boot. A build change that dropped the include would therefore
+ disable verified boot silently. That is why T-CI-06 checks the **built**
+ `u-boot.dtb` for `/signature/key-gw-fit-2026` and `required = "conf"`,
+ not only the committed `.dtsi`, and why `post-build.sh` runs
+ `fit_check_sign` against the built `u-boot.dtb` and fails the build on
+ error.
 
 ## 5. Kernel and root filesystem
 
@@ -133,10 +133,10 @@ The BeagleBone Black carries a GP AM3358. Every protection above assumes
 the bootloader is genuine. An attacker with physical access can:
 
 - replace `MLO` or `u-boot.img` with their own, carrying another FIT key or
-  no check at all;
+ no check at all;
 - hold S2 and boot their own SD card;
 - write an older, validly signed slot image directly (FIT has no
-  anti-rollback).
+ anti-rollback).
 
 On an **HS** AM335x the ROM verifies an X.509 certificate in the boot image
 against a key hash fused into the chip, so only a signed `MLO`
@@ -150,23 +150,23 @@ with TI, and HS parts are not fitted to a BeagleBone Black.
 
 - No ROM and no SPL: QEMU starts `u-boot.bin` with `-bios`.
 - `qemu_arm` takes its devicetree from the prior stage (`OF_HAS_PRIOR_STAGE`).
-  The control DTB (machine dump plus the key) is passed by
-  `board/qemu/run-qemu.sh` with `-dtb`, so whoever starts QEMU chooses the
-  key. Acceptable for an emulator, not for a product.
+ The control DTB (machine dump plus the key) is passed by
+ `board/qemu/run-qemu.sh` with `-dtb`, so whoever starts QEMU chooses the
+ key. Acceptable for an emulator, not for a product.
 - Same FIT structure, key and configuration name; one overlay
-  (`qemu-gw-status.dtbo`) instead of three.
+ (`qemu-gw-status.dtbo`) instead of three.
 
 ## 8. Board checks (pending hardware)
 
 - UART0 shows the SPL banner, the U-Boot banner, `gw: booting slot A`, the
-  verification line with `sha256,rsa3072:gw-fit-2026+`, the kernel banner
-  and the systemd target (T-HIL-02).
+ verification line with `sha256,rsa3072:gw-fit-2026+`, the kernel banner
+ and the systemd target (T-HIL-02).
 - A changed kernel byte is refused and the other slot is tried (T-HIL-06);
-  a changed overlay list is refused (T-HIL-07); a stored `bootargs` is
-  ignored (T-HIL-08).
+ a changed overlay list is refused (T-HIL-07); a stored `bootargs` is
+ ignored (T-HIL-08).
 - `fdtget` on the control DTB that SPL selected shows the key and
-  `required = "conf"`.
+ `required = "conf"`.
 - The eMMC boots from the second `MLO` copy when the first is corrupted
-  (T-FI-06), once an eMMC variant exists (see `docs/recovery.md`).
+ (T-FI-06), once an eMMC variant exists (see `docs/recovery.md`).
 - WDT1 keeps running from U-Boot proper until systemd owns it.
 - SPL size with and without `CONFIG_SPL_FIT_SIGNATURE` (ADR-0011).

@@ -24,46 +24,46 @@ apply to a mainline tag.
 ## Decision
 
 - U-Boot 2026.10 for SPL and U-Boot proper, from `am335x_evm_defconfig`
-  plus `board/common/uboot.fragment` and `board/bbb/uboot-bbb.fragment`.
+ plus `board/common/uboot.fragment` and `board/bbb/uboot-bbb.fragment`.
 - Linux 7.3.4 from `omap2plus_defconfig` plus
-  `board/common/linux-base.fragment` and a board fragment.
+ `board/common/linux-base.fragment` and a board fragment.
 - Buildroot 2026.02.3 builds both (ADR-0002).
 
 ## Where the repo differs from the spec
 
 - **One kernel for both boards.** The spec left the QEMU kernel open. The
-  repo uses Linux 7.3.4 with `omap2plus_defconfig` for the QEMU `virt`
-  stand-in as well: `omap2plus` is a multi-platform ARMv7 configuration, and
-  `board/qemu/linux-qemu.fragment` only adds the virt machine's devices
-  (`ARCH_VIRT`, PCI host, PL011, sdhci-pci, `kvaser_pci`, `gpio-sim`). Code
-  shared with the board is therefore built with the same configuration in
-  both places (`configs/fragments/qemu.cfg`).
+ repo uses Linux 7.3.4 with `omap2plus_defconfig` for the QEMU `virt`
+ stand-in as well: `omap2plus` is a multi-platform ARMv7 configuration, and
+ `board/qemu/linux-qemu.fragment` only adds the virt machine's devices
+ (`ARCH_VIRT`, PCI host, PL011, sdhci-pci, `kvaser_pci`, `gpio-sim`). Code
+ shared with the board is therefore built with the same configuration in
+ both places (`configs/fragments/qemu.cfg`).
 - **Exact pins.** The spec said "latest 7.3.y"; the repo pins 7.3.4. The
-  kernel hash in `patches/linux/linux.hash` comes from kernel.org's signed
-  `sha256sums.asc`. The U-Boot hash in `patches/uboot/uboot.hash` was
-  computed locally from the copy on sources.buildroot.net, because
-  ftp.denx.de was unreachable from the build machine. It must
-  be rechecked against ftp.denx.de when that is reachable.
+ kernel hash in `patches/linux/linux.hash` comes from kernel.org's signed
+ `sha256sums.asc`. The U-Boot hash in `patches/uboot/uboot.hash` was
+ computed locally from the copy on sources.buildroot.net, because
+ ftp.denx.de was unreachable from the build machine. It must
+ be rechecked against ftp.denx.de when that is reachable.
 - **QEMU U-Boot.** The stand-in uses `qemu_arm_defconfig` plus
-  `board/qemu/uboot-qemu.fragment`; see ADR-0005 for its control DTB.
+ `board/qemu/uboot-qemu.fragment`; see ADR-0005 for its control DTB.
 
 ## Alternatives considered
 
 - TI Processor SDK: older kernels and vendor patches; an upstream series
-  cannot be developed against it.
+ cannot be developed against it.
 - BeagleBoard kernel: a good overlay set, but the IIO series must apply to
-  mainline.
+ mainline.
 - A 6.18 longterm kernel: no `PREEMPT_RT` on 32-bit ARM.
 
 ## Consequences
 
 - The overlays are the repo's own (`kernel/overlays/`); there is no
-  `cape-universal` pinmux helper.
+ `cape-universal` pinmux helper.
 - SGX graphics and PRU firmware stay out of scope.
 - The kernel moves to the 2026 longterm release once kernel.org designates
-  it; the AS7341 series is rebased at that point.
+ it; the AS7341 series is rebased at that point.
 - Nothing in this ADR has run on the board yet. Bring-up on hardware is
-  milestone M1 (Mh): T-HIL-01 and T-HIL-02, pending hardware.
+ milestone M1 (Mh): T-HIL-01 and T-HIL-02, pending hardware.
 
 ## References
 

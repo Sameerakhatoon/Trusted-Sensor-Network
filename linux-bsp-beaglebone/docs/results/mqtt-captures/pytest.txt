@@ -1,5 +1,5 @@
 T-QEMU-11, test/qemu/test_mqtt_uplink.py, under flock /tmp/gw-qemu.lock
-image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built  18:49 UTC
+image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built 18:49 UTC
 env: GW_QEMU_BOOT_TIMEOUT=2400 GW_QEMU_JOURNAL_CONSOLE=1
 
 ============================= test session starts ==============================
@@ -14,8 +14,8 @@ test/qemu/test_mqtt_uplink.py::test_qemu11_mqtt_uplink_end_to_end PASSED [100%]
 
 =============================== warnings summary ===============================
 test/qemu/test_mqtt_uplink.py::test_qemu11_mqtt_uplink_end_to_end
-  /usr/lib/python3.12/pty.py:95: DeprecationWarning: This process (pid=35139) is multi-threaded, use of forkpty() may lead to deadlocks in the child.
-    pid, fd = os.forkpty()
+ /usr/lib/python3.12/pty.py:95: DeprecationWarning: This process (pid=35139) is multi-threaded, use of forkpty() may lead to deadlocks in the child.
+ pid, fd = os.forkpty()
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ==================================== PASSES ====================================

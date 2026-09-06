@@ -1,5 +1,5 @@
 T-QEMU-OTA, test/qemu/test_ota_hawkbit.py, under flock /tmp/gw-qemu.lock
-image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built  18:49 UTC
+image: ~/bsp-build/out/qemu_arm_gateway/images, gateway-version 0.9.0-dirty, built 18:49 UTC
 
 ============================= test session starts ==============================
 platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /home/sameera/embedded/.venv/bin/python
@@ -9,7 +9,7 @@ configfile: pytest.ini
 plugins: timeout-2.4.0
 collecting ... collected 2 items
 
-test/qemu/test_ota_hawkbit.py::test_ota_install_and_confirm PASSED       [ 50%]
+test/qemu/test_ota_hawkbit.py::test_ota_install_and_confirm PASSED [ 50%]
 test/qemu/test_ota_hawkbit.py::test_ota_untrusted_bundle_rejected PASSED [100%]
 
 ==================================== PASSES ====================================

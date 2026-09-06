@@ -1,80 +1,159 @@
-[ 5441.940540] ======================================================
-[ 5441.943102] WARNING: possible circular locking dependency detected
-[ 5441.952860] 7.3.4 #1 Tainted: G           O       
-[ 5441.957391] ------------------------------------------------------
-[ 5441.958857] sh/684 is trying to acquire lock:
-[ 5441.960553] bf1ea074 (lock_a){+.+.}-{4:4}, at: bugdemo_abba+0x5c/0x78 [bugdemo]
-[ 5442.025783] 
-               but task is already holding lock:
-[ 5442.027161] bf1ea0f4 (lock_b){+.+.}-{4:4}, at: bugdemo_abba+0x48/0x78 [bugdemo]
-[ 5442.032453] 
-               which lock already depends on the new lock.
-
-[ 5442.033816] 
-               the existing dependency chain (in reverse order) is:
-[ 5442.035085] 
-               -> #1 (lock_b){+.+.}-{4:4}:
-[ 5442.045571]        lock_acquire+0x154/0x3f8
-[ 5442.101194]        __mutex_lock+0x148/0x15fc
-[ 5442.126823]        mutex_lock_nested+0x24/0x2c
-[ 5442.128233]        bugdemo_abba+0x2c/0x78 [bugdemo]
-[ 5442.129592]        trigger+0x30/0x38 [bugdemo]
-[ 5442.130800]        full_proxy_write+0x88/0xa4
-[ 5442.135459]        vfs_write+0x190/0x758
-[ 5442.148996]        ksys_write+0xbc/0x164
-[ 5442.150416]        __sys_trace_return+0x0/0x10
-[ 5442.151985] 
-               -> #0 (lock_a){+.+.}-{4:4}:
-[ 5442.153705]        check_prev_add+0x124/0x1604
-[ 5442.155049]        __lock_acquire+0x15ec/0x1ec0
-[ 5442.156285]        lock_acquire+0x154/0x3f8
-[ 5442.157599]        __mutex_lock+0x148/0x15fc
-[ 5442.158662]        mutex_lock_nested+0x24/0x2c
-[ 5442.160144]        bugdemo_abba+0x5c/0x78 [bugdemo]
-[ 5442.167474]        trigger+0x30/0x38 [bugdemo]
-[ 5442.169486]        full_proxy_write+0x88/0xa4
-[ 5442.170421]        vfs_write+0x190/0x758
-[ 5442.171388]        ksys_write+0xbc/0x164
-[ 5442.172252]        __sys_trace_return+0x0/0x10
-[ 5442.173393] 
-               other info that might help us debug this:
-
-[ 5442.179666]  Possible unsafe locking scenario:
-
-[ 5442.181231]        CPU0                    CPU1
-[ 5442.182459]        ----                    ----
-[ 5442.183876]   lock(lock_b);
-[ 5442.185620]                                lock(lock_a);
-[ 5442.190283]                                lock(lock_b);
-[ 5442.193017]   lock(lock_a);
-[ 5442.194326] 
-                *** DEADLOCK ***
-
-[ 5442.202170] locks held by sh/684: 2, last CPU#0:
-[ 5442.203947]  #0: c3b3d284 (sb_writers#8){.+.+}-{0:0}, at: ksys_write+0xbc/0x164
-[ 5442.207151]  #1: bf1ea0f4 (lock_b){+.+.}-{4:4}, at: bugdemo_abba+0x48/0x78 [bugdemo]
-[ 5442.212077] 
-               stack backtrace:
-[ 5442.218870] CPU: 0 UID: 0 PID: 684 Comm: sh Tainted: G           O        7.3.4 #1 VOLUNTARY 
-[ 5442.221693] Tainted: [O]=OOT_MODULE
-[ 5442.223195] Hardware name: Generic DT based system
-[ 5442.226111] Call trace: 
-[ 5442.227601]  unwind_backtrace from show_stack+0x18/0x1c
-[ 5442.232303]  show_stack from dump_stack_lvl+0x6c/0x8c
-[ 5442.235149]  dump_stack_lvl from print_circular_bug+0x2a8/0x368
-[ 5442.236783]  print_circular_bug from check_noncircular+0x180/0x1b0
-[ 5442.238898]  check_noncircular from check_prev_add+0x124/0x1604
-[ 5442.240762]  check_prev_add from __lock_acquire+0x15ec/0x1ec0
-[ 5442.242488]  __lock_acquire from lock_acquire+0x154/0x3f8
-[ 5442.244723]  lock_acquire from __mutex_lock+0x148/0x15fc
-[ 5442.247319]  __mutex_lock from mutex_lock_nested+0x24/0x2c
-[ 5442.250522]  mutex_lock_nested from bugdemo_abba+0x5c/0x78 [bugdemo]
-[ 5442.252144]  bugdemo_abba [bugdemo] from trigger+0x30/0x38 [bugdemo]
-[ 5442.254188]  trigger [bugdemo] from full_proxy_write+0x88/0xa4
-[ 5442.255860]  full_proxy_write from vfs_write+0x190/0x758
-[ 5442.257062]  vfs_write from ksys_write+0xbc/0x164
-[ 5442.258065]  ksys_write from __sys_trace_return+0x0/0x10
-[ 5442.260415] Exception stack(0xf8dbbfa8 to 0xf8dbbff0)
-[ 5442.263661] bfa0:                   00000000 00000000 00000001 00539ee0 00000002 00000000
-[ 5442.265581] bfc0: 00000000 00000000 00000002 00000004 00538548 b6aa7488 00000020 00000000
+[ 5441.940540] ======================================================
+
+[ 5441.943102] WARNING: possible circular locking dependency detected
+
+[ 5441.952860] 7.3.4 #1 Tainted: G O       
+
+[ 5441.957391] ------------------------------------------------------
+
+[ 5441.958857] sh/684 is trying to acquire lock:
+
+[ 5441.960553] bf1ea074 (lock_a){+.+.}-{4:4}, at: bugdemo_abba+0x5c/0x78 [bugdemo]
+
+[ 5442.025783] 
+
+ but task is already holding lock:
+
+[ 5442.027161] bf1ea0f4 (lock_b){+.+.}-{4:4}, at: bugdemo_abba+0x48/0x78 [bugdemo]
+
+[ 5442.032453] 
+
+ which lock already depends on the new lock.
+
+
+
+[ 5442.033816] 
+
+ the existing dependency chain (in reverse order) is:
+
+[ 5442.035085] 
+
+ -> #1 (lock_b){+.+.}-{4:4}:
+
+[ 5442.045571] lock_acquire+0x154/0x3f8
+
+[ 5442.101194] __mutex_lock+0x148/0x15fc
+
+[ 5442.126823] mutex_lock_nested+0x24/0x2c
+
+[ 5442.128233] bugdemo_abba+0x2c/0x78 [bugdemo]
+
+[ 5442.129592] trigger+0x30/0x38 [bugdemo]
+
+[ 5442.130800] full_proxy_write+0x88/0xa4
+
+[ 5442.135459] vfs_write+0x190/0x758
+
+[ 5442.148996] ksys_write+0xbc/0x164
+
+[ 5442.150416] __sys_trace_return+0x0/0x10
+
+[ 5442.151985] 
+
+ -> #0 (lock_a){+.+.}-{4:4}:
+
+[ 5442.153705] check_prev_add+0x124/0x1604
+
+[ 5442.155049] __lock_acquire+0x15ec/0x1ec0
+
+[ 5442.156285] lock_acquire+0x154/0x3f8
+
+[ 5442.157599] __mutex_lock+0x148/0x15fc
+
+[ 5442.158662] mutex_lock_nested+0x24/0x2c
+
+[ 5442.160144] bugdemo_abba+0x5c/0x78 [bugdemo]
+
+[ 5442.167474] trigger+0x30/0x38 [bugdemo]
+
+[ 5442.169486] full_proxy_write+0x88/0xa4
+
+[ 5442.170421] vfs_write+0x190/0x758
+
+[ 5442.171388] ksys_write+0xbc/0x164
+
+[ 5442.172252] __sys_trace_return+0x0/0x10
+
+[ 5442.173393] 
+
+ other info that might help us debug this:
+
+
+
+[ 5442.179666] Possible unsafe locking scenario:
+
+
+
+[ 5442.181231] CPU0 CPU1
+
+[ 5442.182459] ---- ----
+
+[ 5442.183876] lock(lock_b);
+
+[ 5442.185620] lock(lock_a);
+
+[ 5442.190283] lock(lock_b);
+
+[ 5442.193017] lock(lock_a);
+
+[ 5442.194326] 
+
+ *** DEADLOCK ***
+
+
+
+[ 5442.202170] locks held by sh/684: 2, last CPU#0:
+
+[ 5442.203947] #0: c3b3d284 (sb_writers#8){.+.+}-{0:0}, at: ksys_write+0xbc/0x164
+
+[ 5442.207151] #1: bf1ea0f4 (lock_b){+.+.}-{4:4}, at: bugdemo_abba+0x48/0x78 [bugdemo]
+
+[ 5442.212077] 
+
+ stack backtrace:
+
+[ 5442.218870] CPU: 0 UID: 0 PID: 684 Comm: sh Tainted: G O 7.3.4 #1 VOLUNTARY 
+
+[ 5442.221693] Tainted: [O]=OOT_MODULE
+
+[ 5442.223195] Hardware name: Generic DT based system
+
+[ 5442.226111] Call trace: 
+
+[ 5442.227601] unwind_backtrace from show_stack+0x18/0x1c
+
+[ 5442.232303] show_stack from dump_stack_lvl+0x6c/0x8c
+
+[ 5442.235149] dump_stack_lvl from print_circular_bug+0x2a8/0x368
+
+[ 5442.236783] print_circular_bug from check_noncircular+0x180/0x1b0
+
+[ 5442.238898] check_noncircular from check_prev_add+0x124/0x1604
+
+[ 5442.240762] check_prev_add from __lock_acquire+0x15ec/0x1ec0
+
+[ 5442.242488] __lock_acquire from lock_acquire+0x154/0x3f8
+
+[ 5442.244723] lock_acquire from __mutex_lock+0x148/0x15fc
+
+[ 5442.247319] __mutex_lock from mutex_lock_nested+0x24/0x2c
+
+[ 5442.250522] mutex_lock_nested from bugdemo_abba+0x5c/0x78 [bugdemo]
+
+[ 5442.252144] bugdemo_abba [bugdemo] from trigger+0x30/0x38 [bugdemo]
+
+[ 5442.254188] trigger [bugdemo] from full_proxy_write+0x88/0xa4
+
+[ 5442.255860] full_proxy_write from vfs_write+0x190/0x758
+
+[ 5442.257062] vfs_write from ksys_write+0xbc/0x164
+
+[ 5442.258065] ksys_write from __sys_trace_return+0x0/0x10
+
+[ 5442.260415] Exception stack(0xf8dbbfa8 to 0xf8dbbff0)
+
+[ 5442.263661] bfa0: 00000000 00000000 00000001 00539ee0 00000002 00000000
+
+[ 5442.265581] bfc0: 00000000 00000000 00000002 00000004 00538548 b6aa7488 00000020 00000000
+
 [ 5442.269050] bfe0: 00000002 b6aa7408 00000001 aec55458

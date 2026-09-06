@@ -9,12 +9,12 @@ must confirm.
 Rules the repo follows:
 
 - The same kernel source and configuration base run in both places
-  (Linux 7.3.4, `omap2plus_defconfig` plus `linux-base.fragment`); board
-  differences live only in `board/bbb/` and `board/qemu/` fragments,
-  devicetrees and `run-qemu.sh`.
+ (Linux 7.3.4, `omap2plus_defconfig` plus `linux-base.fragment`); board
+ differences live only in `board/bbb/` and `board/qemu/` fragments,
+ devicetrees and `run-qemu.sh`.
 - No emulator `#ifdef` in product code. Where behaviour differs, the
-  product code handles both (for example the LED written from a work item,
-  which works for sleeping and non-sleeping GPIO controllers).
+ product code handles both (for example the LED written from a work item,
+ which works for sleeping and non-sleeping GPIO controllers).
 - Every hardware test is written now and skipped with "pending hardware".
 
 No row below has been confirmed on the board yet. The QEMU image builds and
@@ -51,19 +51,19 @@ From spec section 8a, "What the emulator cannot prove", and
 `05-emulator-first-plan.md`:
 
 - The AM335x boot ROM, SPL/MLO placement and the redundant MLO copy
-  (T-FI-06).
+ (T-FI-06).
 - Pinmux and devicetree overlays on real pins (T-HIL-04).
 - DCAN bit timing, error counters and bus-off recovery (T-HIL-15, T-FI-07).
 - I2C rise time, pull-up values and stuck buses (T-LA-02).
 - The real AS7341: light, saturation, SMUX timing, the interrupt line
-  (T-HIL-18 to T-HIL-23, T-HIL-43).
+ (T-HIL-18 to T-HIL-23, T-HIL-43).
 - Real-time latency numbers (T-HIL-33 to T-HIL-35, T-LA-05). Real-time
-  results come from the board only.
+ results come from the board only.
 - SD card behaviour under power cuts (T-FI-01 to T-FI-05 with the relay).
 - Node flash erase stalls on silicon; Renode completes erases instantly on
-  the node side.
+ the node side.
 - Whole-system emulation with repos 2 and 3 in Renode (spec 8a, M6 Me) is
-  not set up yet; `node_sim.py` stands in for the nodes.
+ not set up yet; `node_sim.py` stands in for the nodes.
 
 ## How to add an entry
 

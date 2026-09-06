@@ -50,7 +50,7 @@ images.
 | AB-BA lock inversion | lockdep "possible circular locking dependency" | `debug-captures/qemu-lockdep-abba.txt` | pending hardware |
 | NULL dereference | oops, decoded in the next section | `debug-captures/qemu-oops-null.txt` | pending hardware |
 
-### QEMU run (, `test/qemu/test_debug_bugdemo.py`)
+### QEMU run (`test/qemu/test_debug_bugdemo.py`)
 
 **PASS** in 5633 s, of which the boot took most: KASAN plus lockdep under
 QEMU TCG reaches the login prompt in roughly 45 to 75 minutes on the build
@@ -63,12 +63,12 @@ the kernel command line ends in
 `console=ttyAMA0,115200 kasan_multi_shot kmemleak=off systemd.default_device_timeout_sec=3600`:
 
 - `kasan_multi_shot`: without it, KASAN reports only the first bug of a
-  boot, and both KASAN bugs are captured in one boot.
+ boot, and both KASAN bugs are captured in one boot.
 - `kmemleak=off`: kmemleak's scans slow the emulated boot, and the test
-  does not check kmemleak.
+ does not check kmemleak.
 - `systemd.default_device_timeout_sec=3600`: udev coldplug on this kernel
-  under TCG took more than the 20 min device timeout of the QEMU overlay,
-  and the boot then ended in emergency mode.
+ under TCG took more than the 20 min device timeout of the QEMU overlay,
+ and the boot then ended in emergency mode.
 
 The test asserts all three on `/proc/cmdline`.
 
@@ -80,32 +80,32 @@ is written from a child `sh`, so the login shell survives).
 What each report says and which lines matter:
 
 - **AB-BA (lockdep).** `WARNING: possible circular locking dependency
-  detected`. `sh/684 is trying to acquire lock: (lock_a) at:
-  bugdemo_abba+0x5c/0x78 [bugdemo]` while `already holding lock: (lock_b)
-  at: bugdemo_abba+0x48/0x78`. The dependency chain shows the earlier order
-  (`lock_b` taken after `lock_a`, `bugdemo_abba+0x2c`), and the "Possible
-  unsafe locking scenario" table spells out the deadlock. `take_ab()` and
-  `take_ba()` are static and inlined, so the report names their caller,
-  `bugdemo_abba()`. No deadlock happened: one thread took both orders one
-  after the other, and lockdep reported the inversion from the order graph
-  alone.
+ detected`. `sh/684 is trying to acquire lock: (lock_a) at:
+ bugdemo_abba+0x5c/0x78 [bugdemo]` while `already holding lock: (lock_b)
+ at: bugdemo_abba+0x48/0x78`. The dependency chain shows the earlier order
+ (`lock_b` taken after `lock_a`, `bugdemo_abba+0x2c`), and the "Possible
+ unsafe locking scenario" table spells out the deadlock. `take_ab()` and
+ `take_ba()` are static and inlined, so the report names their caller,
+ `bugdemo_abba()`. No deadlock happened: one thread took both orders one
+ after the other, and lockdep reported the inversion from the order graph
+ alone.
 - **Out of bounds (KASAN).** `BUG: KASAN: slab-out-of-bounds in
-  bugdemo_oob+0x40/0x60 [bugdemo]`, `Write of size 1 at addr c889bd90`.
-  `The buggy address is located 0 bytes to the right of allocated 16-byte
-  region [c889bd80, c889bd90)`. That is `p[16]` on `kmalloc(16)`, and the
-  "Allocated by task" stack names `bugdemo_oob+0x28`.
+ bugdemo_oob+0x40/0x60 [bugdemo]`, `Write of size 1 at addr c889bd90`.
+ `The buggy address is located 0 bytes to the right of allocated 16-byte
+ region [c889bd80, c889bd90)`. That is `p[16]` on `kmalloc(16)`, and the
+ "Allocated by task" stack names `bugdemo_oob+0x28`.
 - **Use after free (KASAN, second report of the boot).** `BUG: KASAN:
-  slab-use-after-free in bugdemo_uaf+0x44/0x64 [bugdemo]`, `Read of size 1`,
-  `located 4 bytes inside of` the freed 32-byte object (`p[4]`). It has both
-  stacks: "Allocated by task 692" at `bugdemo_uaf+0x28` and "Freed by task
-  692" at `bugdemo_uaf+0x34`. It appears only because of `kasan_multi_shot`.
+ slab-use-after-free in bugdemo_uaf+0x44/0x64 [bugdemo]`, `Read of size 1`,
+ `located 4 bytes inside of` the freed 32-byte object (`p[4]`). It has both
+ stacks: "Allocated by task 692" at `bugdemo_uaf+0x28` and "Freed by task
+ 692" at `bugdemo_uaf+0x34`. It appears only because of `kasan_multi_shot`.
 - **NULL dereference (oops).** With outline KASAN the store is checked
-  first: `BUG: KASAN: null-ptr-deref in bugdemo_oops+0x20/0x30`, `Write of
-  size 4 at addr 00000000`. The store itself then faults: `Unable to handle
-  kernel NULL pointer dereference at virtual address 00000000 when write`,
-  `Internal error: Oops: 805 [#1] SMP ARM`, `PC is at
-  bugdemo_oops+0x24/0x30 [bugdemo]`. `PANIC_ON_OOPS` is off, so the system
-  stays up and only the writing `sh` is killed.
+ first: `BUG: KASAN: null-ptr-deref in bugdemo_oops+0x20/0x30`, `Write of
+ size 4 at addr 00000000`. The store itself then faults: `Unable to handle
+ kernel NULL pointer dereference at virtual address 00000000 when write`,
+ `Internal error: Oops: 805 [#1] SMP ARM`, `PC is at
+ bugdemo_oops+0x24/0x30 [bugdemo]`. `PANIC_ON_OOPS` is off, so the system
+ stays up and only the writing `sh` is killed.
 
 Clean code is silent. The boot ran gatewayd and every driver probe, and
 the AS7341 driver exercise ran after it. The kernel log of the whole boot
@@ -122,18 +122,18 @@ emulated response time. This image predates the `as7341_emu.py` helper
 Problems found and fixed on the way:
 
 - The debug U-Boot stopped at `=>` with no bootcmd, because the stored
-  environment held only the three state variables while the debug
-  fragment imports it whole. post-image now stores the full default
-  environment for the debug images.
+ environment held only the three state variables while the debug
+ fragment imports it whole. post-image now stores the full default
+ environment for the debug images.
 - Inline KASAN made the kernel text about 45 MB, too large for ARM `BL`
-  branches: ftrace failed to patch call sites at boot (`ftrace bug`,
-  `__arm_gen_branch` warning). The fragment now uses outline KASAN. The
-  zImage went from 20 MB to 14.6 MB, and ftrace initialises cleanly
-  (`ftrace: allocating 42799 entries`).
+ branches: ftrace failed to patch call sites at boot (`ftrace bug`,
+ `__arm_gen_branch` warning). The fragment now uses outline KASAN. The
+ zImage went from 20 MB to 14.6 MB, and ftrace initialises cleanly
+ (`ftrace: allocating 42799 entries`).
 - Once, on the inline image, systemd froze at start-up with `Failed to fork
-  off sandboxing environment for executing generators: Protocol error`. A
-  second boot of the same image with systemd debug logging did not repeat
-  it. It was not seen on the outline image.
+ off sandboxing environment for executing generators: Protocol error`. A
+ second boot of the same image with systemd debug logging did not repeat
+ it. It was not seen on the outline image.
 
 ## Oops decoding (DBG-K-06; T-HIL-39)
 
@@ -165,10 +165,10 @@ path, so no latency conclusion is drawn from it (see `latency.md`).
 ## Known limits
 
 - Lockdep reports the first problem and then disables itself; fix and rerun.
-  A KASAN report also turns it off (the kernel is tainted), so lockdep
-  checks go first in a boot.
+ A KASAN report also turns it off (the kernel is tainted), so lockdep
+ checks go first in a boot.
 - KASAN reports only the first bug of a boot unless `kasan_multi_shot` is
-  on the kernel command line.
+ on the kernel command line.
 - Debug and production kernels are never compared for latency.
 - KASAN raises stack use on ARM; the AS7341 scan buffer lives in the state
-  structure for that reason.
+ structure for that reason.

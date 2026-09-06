@@ -13,13 +13,13 @@ that the RT kernel and the bench work; it is not a latency result.
 (`virt`, `-cpu cortex-a15 -smp 1`, TCG) and checks three things:
 
 1. The RT kernel booted. `uname -v` carries `PREEMPT_RT`, and the running
-   config (`/proc/config.gz`) has `CONFIG_PREEMPT_RT=y`.
+ config (`/proc/config.gz`) has `CONFIG_PREEMPT_RT=y`.
 2. IRQ handlers run as threads. `/proc/*/comm` lists `irq/NN-...` threads
-   for every device, for example `irq/37-can0` and `irq/39-gw-status`.
+ for every device, for example `irq/37-can0` and `irq/39-gw-status`.
 3. The bench runs end to end. `run-latency.sh idle 60` classifies the
-   kernel as `rt`, runs `cyclictest -m -p 95 -i 1000 -h 1000 -q -D 60`, and
-   writes the histogram, the summary, the config and the system lines under
-   `/data/rt/`.
+ kernel as `rt`, runs `cyclictest -m -p 95 -i 1000 -h 1000 -q -D 60`, and
+ writes the histogram, the summary, the config and the system lines under
+ `/data/rt/`.
 
 Result of the run: **PASS** (218 s including the boot). The
 boot ended `running` with no failed unit. The cyclictest summary of that
@@ -39,15 +39,15 @@ The board numbers come from T-HIL-33 to T-HIL-35 and are pending hardware.
 What the smoke run did find, and what was fixed for it:
 
 - `run-latency.sh` stopped under `set -e` on a machine without cpufreq,
-  because the governor line ended in a failing `cat`. QEMU `virt` has no
-  cpufreq, so the bench never started. Fixed; `system.txt` now
-  says `governor: none (no cpufreq)`.
+ because the governor line ended in a failing `cat`. QEMU `virt` has no
+ cpufreq, so the bench never started. Fixed; `system.txt` now
+ says `governor: none (no cpufreq)`.
 - Earlier RT images rebooted the guest right after login: `gw-health` was
-  installed without its execute bit, failed, and `FailureAction=reboot`
-  restarted the system. Fixed in the image (mode 0755) before this run.
+ installed without its execute bit, failed, and `FailureAction=reboot`
+ restarted the system. Fixed in the image (mode 0755) before this run.
 - Under heavy host load, udev coldplug of the RT image in TCG took more than
-  the 20 min device timeout and the boot ended in emergency mode. The test
-  fails at once with that reason rather than waiting for its login timeout.
+ the 20 min device timeout and the boot ended in emergency mode. The test
+ fails at once with that reason rather than waiting for its login timeout.
 
 Captures of the passing run, in `rt-smoke-captures/`: `uname.txt`,
 `irq-threads.txt`, `histogram.txt`, `summary.txt`, `config.txt`,

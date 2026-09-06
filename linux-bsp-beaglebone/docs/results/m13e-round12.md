@@ -54,14 +54,14 @@ counter 3).
 ## Observations
 
 - In scenario 03, node 1 left its programming session twice without a reset
-  (its log shows two `DOWNLOAD_START` events in one boot). The gateway
-  restarted at the erase both times (`UPD_MAX_RESTARTS` is 2) and the update
-  completed. Most likely the node's session timer under emulation; reported
-  to repo 3. A third loss in one update would have failed it.
+ (its log shows two `DOWNLOAD_START` events in one boot). The gateway
+ restarted at the erase both times (`UPD_MAX_RESTARTS` is 2) and the update
+ completed. Most likely the node's session timer under emulation; reported
+ to repo 3. A third loss in one update would have failed it.
 - The run before this one (round 11) found the gateway killed by systemd's
-  20 s watchdog with two nodes, while the whole guest was starved
-  (`systemd-tmpfiles-clean` 17 s CPU); the same daemon and nodes on the host
-  never had a loop iteration over 25 ms. Hence the QEMU-only `WatchdogSec`.
+ 20 s watchdog with two nodes, while the whole guest was starved
+ (`systemd-tmpfiles-clean` 17 s CPU); the same daemon and nodes on the host
+ never had a loop iteration over 25 ms. Hence the QEMU-only `WatchdogSec`.
 
 ## Logs
 

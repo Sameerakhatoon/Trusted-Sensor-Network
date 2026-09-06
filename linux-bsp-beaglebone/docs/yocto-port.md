@@ -65,11 +65,11 @@ meta-gateway/
 ## What would change in the design
 
 - The FIT signing step moves from a shell script into the kernel and U-Boot
-  recipes. The key handling rule stays: keys outside the repo, the build
-  fails without them.
+ recipes. The key handling rule stays: keys outside the repo, the build
+ fails without them.
 - Yocto's `uboot-sign` class can build U-Boot after the key is known, so
-  the committed public `.dtsi` (ADR-0005) becomes optional.
+ the committed public `.dtsi` (ADR-0005) becomes optional.
 - The rootfs overlay splits into per-recipe files, which makes ownership
-  clearer but the tree larger.
+ clearer but the tree larger.
 - Package feeds would exist but would not be used on the target: updates
-  stay whole-rootfs RAUC bundles (ADR-0003).
+ stay whole-rootfs RAUC bundles (ADR-0003).

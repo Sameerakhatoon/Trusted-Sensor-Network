@@ -1,1560 +1,3119 @@
-[  167.011319] loop0: detected capacity change from 0 to 115178
-[  167.026599] loop0: detected capacity change from 115178 to 115176
-[  103.526654] gateway systemd[1]: Starting RAUC Update Service...
-[  110.641711] gateway rauc[204]: Using central status file /data/rauc/central.raucs
-[  110.701054] gateway rauc[204]: Using system config file /etc/rauc/system.conf
-[  110.842925] gateway rauc[204]: Failed to load system status: No such file or directory
-[  111.204862] gateway rauc[204]: Booted into rootfs.0 (A)
-[  113.686383] gateway systemd[1]: Started RAUC Update Service.
-[  113.846845] gateway systemd[1]: Started HawkBit client for Rauc.
-[  118.180466] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  119.542975] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  119.608661] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "id" : "1",
-                                                    "deployment" : {
-                                                      "download" : "forced",
-                                                      "update" : "forced",
-                                                      "chunks" : [
-                                                        {
-                                                          "part" : "os",
-                                                          "name" : "gateway-rootfs",
-                                                          "version" : "m15-ota",
-                                                          "artifacts" : [
-                                                            {
-                                                              "filename" : "gateway.raucb",
-                                                              "hashes" : {
-                                                                "sha1" : "72c386c41a50814e1d3ea0b8403b85c178371341",
-                                                                "md5" : "3503ca648391ef80d4f20bb4a09bc1ea",
-                                                                "sha256" : "c2459eb59670c7390aef87656d438348827f7d109177dc351fe70d244f7f2b74"
-                                                              },
-                                                              "size" : 58971428,
-                                                              "_links" : {
-                                                                "download" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb"
-                                                                },
-                                                                "download-http" : {
-                                                                  "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb"
-                                                                }
-                                                              }
-                                                            }
-                                                          ]
-                                                        }
-                                                      ]
-                                                    }
-                                                  }
-[  119.619756] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58971428 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb)
-[  119.657950] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb
-[  123.910278] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  124.634588] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  124.654767] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  130.073444] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  130.541910] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  130.552112] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  136.537547] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  136.657412] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  136.661613] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  144.582391] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  144.609866] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  144.618408] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  149.871536] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  150.470564] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  150.479041] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  155.859489] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  156.555055] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  156.562178] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  161.356927] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  161.392441] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  161.397462] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  162.127289] gateway rauc-hawkbit-updater[215]: Download complete. 1.38 MB/s
-[  162.223155] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195454",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "Download complete. 1.38 MB/s"
-                                                      ]
-                                                    }
-                                                  }
-[  162.315647] gateway rauc-hawkbit-updater[215]: File checksum OK.
-[  162.320113] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195454",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "File checksum OK."
-                                                      ]
-                                                    }
-                                                  }
-[  162.390488] gateway rauc-hawkbit-updater[215]: Creating RAUC DBUS proxy
-[  163.155583] gateway rauc-hawkbit-updater[215]: Trying to contact RAUC DBUS service
-[  163.179464] gateway rauc[204]: input bundle: /data/rauc-hawkbit-updater/bundle.raucb
-[  163.203337] gateway rauc[204]: Active slot bootname: 'A'
-[  163.228320] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: started
-[  163.241283] gateway rauc[204]: Installation 162243ec started
-[  163.335643] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking and mounting bundle...
-[  163.349782] gateway rauc[204]: Reading bundle: /data/rauc-hawkbit-updater/bundle.raucb
-[  163.619764] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : installing
-[  163.631060] gateway rauc-hawkbit-updater[215]: installing
-[  163.683906] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195455",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "installing"
-                                                      ]
-                                                    }
-                                                  }
-[  163.855065] gateway rauc[204]: Verifying bundle signature... 
-[  164.011950] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :   0% Installing
-[  164.029348] gateway rauc-hawkbit-updater[215]:   0% Installing
-[  164.073568] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195456",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "  0% Installing"
-                                                      ]
-                                                    }
-                                                  }
-[  164.201469] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :   0% Determining slot states
-[  164.206986] gateway rauc-hawkbit-updater[215]:   0% Determining slot states
-[  164.230017] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195456",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "  0% Determining slot states"
-                                                      ]
-                                                    }
-                                                  }
-[  164.364483] gateway rauc[204]: Verified inline signature by 'CN = TSN RAUC bundle signing 1, O = tsn lab'
-[  164.421032] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Determining slot states done.
-[  164.454804] gateway rauc-hawkbit-updater[215]:  10% Determining slot states done.
-[  164.484593] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195456",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Determining slot states done."
-                                                      ]
-                                                    }
-                                                  }
-[  164.571995] gateway rauc[204]: Mounting bundle '/data/rauc-hawkbit-updater/bundle.raucb' to '/run/rauc/mnt/bundle'
-[  164.782875] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Checking bundle
-[  164.795179] gateway rauc-hawkbit-updater[215]:  10% Checking bundle
-[  164.799792] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195457",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Checking bundle"
-                                                      ]
-                                                    }
-                                                  }
-[  165.324890] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  10% Verifying signature
-[  165.325647] gateway rauc-hawkbit-updater[215]:  10% Verifying signature
-[  165.327836] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195457",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 10% Verifying signature"
-                                                      ]
-                                                    }
-                                                  }
-[  165.343636] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  20% Verifying signature done.
-[  165.344403] gateway rauc-hawkbit-updater[215]:  20% Verifying signature done.
-[  165.346928] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195457",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 20% Verifying signature done."
-                                                      ]
-                                                    }
-                                                  }
-[  165.550033] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  20% Checking bundle done.
-[  165.550830] gateway rauc-hawkbit-updater[215]:  20% Checking bundle done.
-[  165.552321] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195457",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 20% Checking bundle done."
-                                                      ]
-                                                    }
-                                                  }
-[  167.070623] gateway rauc[204]: Configured loop device '/dev/loop0' for 58970112 bytes
-[  167.316674] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  20% Checking manifest contents
-[  167.395406] gateway rauc-hawkbit-updater[215]:  20% Checking manifest contents
-[  167.398523] gateway rauc[204]: Configured dm-verity device '/dev/dm-0'
-[  167.405462] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  167.437399] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195459",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 20% Checking manifest contents"
-                                                      ]
-                                                    }
-                                                  }
-[  167.574635] gateway rauc[204]: Starting pre install handler: /usr/lib/rauc/check-version.sh
-[  168.096086] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  30% Checking manifest contents done.
-[  168.108009] gateway rauc-hawkbit-updater[215]:  30% Checking manifest contents done.
-[  168.149580] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  168.223101] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195500",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 30% Checking manifest contents done."
-                                                      ]
-                                                    }
-                                                  }
-[  168.542519] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  168.634525] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  30% Determining target install group
-[  168.704732] gateway rauc-hawkbit-updater[215]:  30% Determining target install group
-[  168.884632] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195500",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 30% Determining target install group"
-                                                      ]
-                                                    }
-                                                  }
-[  169.258823] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  40% Determining target install group done.
-[  169.295496] gateway rauc-hawkbit-updater[215]:  40% Determining target install group done.
-[  169.343901] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195501",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 40% Determining target install group done."
-                                                      ]
-                                                    }
-                                                  }
-[  170.839527] gateway rauc[204]: # check-version: 0.9.0-dirty -> 0.9.0-dirty
-[  170.858554] gateway rauc[204]: Checking image type for slot type: ext4
-[  170.860496] gateway rauc[204]: Found handler for image type 'ext4' and slot type 'ext4'
-[  170.869845] gateway rauc[204]: Marking target slot rootfs.1 as non-bootable (bad)...
-[  171.245034] gateway rauc[204]: Marked slot rootfs.1 as bad
-[  171.264392] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slots...
-[  171.268652] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking slot rootfs.1
-[  171.315919] gateway rauc[204]: Updating slot rootfs.1
-[  171.317261] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slot rootfs.1
-[  171.322104] gateway rauc[204]: Updating /dev/mmcblk0p3 with /run/rauc/mnt/bundle/rootfs.ext4
-[  171.338603] gateway rauc[204]: opening slot device /dev/mmcblk0p3
-[  171.349351] gateway rauc[204]: writing data to device /dev/mmcblk0p3
-[  171.365728] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  40% Updating slots
-[  171.382799] gateway rauc-hawkbit-updater[215]:  40% Updating slots
-[  171.409937] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195503",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 40% Updating slots"
-                                                      ]
-                                                    }
-                                                  }
-[  171.562058] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  40% Checking slot rootfs.1 (B)
-[  171.572944] gateway rauc-hawkbit-updater[215]:  40% Checking slot rootfs.1 (B)
-[  171.605034] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195503",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 40% Checking slot rootfs.1 (B)"
-                                                      ]
-                                                    }
-                                                  }
-[  171.739516] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  46% Checking slot rootfs.1 (B) done.
-[  171.755797] gateway rauc-hawkbit-updater[215]:  46% Checking slot rootfs.1 (B) done.
-[  171.776994] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195503",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 46% Checking slot rootfs.1 (B) done."
-                                                      ]
-                                                    }
-                                                  }
-[  172.161697] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  46% Copying image to rootfs.1
-[  172.168307] gateway rauc-hawkbit-updater[215]:  46% Copying image to rootfs.1
-[  172.202384] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195504",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 46% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  172.529844] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  47% Copying image to rootfs.1
-[  172.547021] gateway rauc-hawkbit-updater[215]:  47% Copying image to rootfs.1
-[  172.583553] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195504",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 47% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  174.221704] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  48% Copying image to rootfs.1
-[  174.263552] gateway rauc-hawkbit-updater[215]:  48% Copying image to rootfs.1
-[  174.346180] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195506",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 48% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  175.806801] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  49% Copying image to rootfs.1
-[  175.833852] gateway rauc-hawkbit-updater[215]:  49% Copying image to rootfs.1
-[  175.872052] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195508",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 49% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  178.151553] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  178.206527] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  178.768449] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  180.653385] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  50% Copying image to rootfs.1
-[  180.665783] gateway rauc-hawkbit-updater[215]:  50% Copying image to rootfs.1
-[  180.675477] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195512",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 50% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  184.545980] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  51% Copying image to rootfs.1
-[  184.558821] gateway rauc-hawkbit-updater[215]:  51% Copying image to rootfs.1
-[  184.768731] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195516",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 51% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  188.707768] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  52% Copying image to rootfs.1
-[  188.709016] gateway rauc-hawkbit-updater[215]:  52% Copying image to rootfs.1
-[  188.711495] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195520",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 52% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  189.620051] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  189.627973] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  189.637692] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  190.920345] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  53% Copying image to rootfs.1
-[  191.163872] gateway rauc-hawkbit-updater[215]:  53% Copying image to rootfs.1
-[  191.166635] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195523",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 53% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  196.025412] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  54% Copying image to rootfs.1
-[  196.230996] gateway rauc-hawkbit-updater[215]:  54% Copying image to rootfs.1
-[  196.240533] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195528",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 54% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  200.568299] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  200.921010] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  200.923578] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  201.584020] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  55% Copying image to rootfs.1
-[  201.615862] gateway rauc-hawkbit-updater[215]:  55% Copying image to rootfs.1
-[  201.914560] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195533",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 55% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  206.211658] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  56% Copying image to rootfs.1
-[  206.221605] gateway rauc-hawkbit-updater[215]:  56% Copying image to rootfs.1
-[  206.264667] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195538",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 56% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  211.773950] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  212.028517] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  212.030580] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  213.191915] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  57% Copying image to rootfs.1
-[  213.232013] gateway rauc-hawkbit-updater[215]:  57% Copying image to rootfs.1
-[  213.293397] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195545",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 57% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  219.970491] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  58% Copying image to rootfs.1
-[  219.973806] gateway rauc-hawkbit-updater[215]:  58% Copying image to rootfs.1
-[  220.014682] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195552",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 58% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  220.713428] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  59% Copying image to rootfs.1
-[  220.732688] gateway rauc-hawkbit-updater[215]:  59% Copying image to rootfs.1
-[  220.767540] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195552",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 59% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  222.511742] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  60% Copying image to rootfs.1
-[  222.532966] gateway rauc-hawkbit-updater[215]:  60% Copying image to rootfs.1
-[  222.564364] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195554",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 60% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  222.813288] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  222.901618] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  222.927457] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  223.761383] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  61% Copying image to rootfs.1
-[  223.766599] gateway rauc-hawkbit-updater[215]:  61% Copying image to rootfs.1
-[  223.799542] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195555",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 61% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  225.036828] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  62% Copying image to rootfs.1
-[  225.037855] gateway rauc-hawkbit-updater[215]:  62% Copying image to rootfs.1
-[  225.039491] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195557",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 62% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  230.014864] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  63% Copying image to rootfs.1
-[  230.015912] gateway rauc-hawkbit-updater[215]:  63% Copying image to rootfs.1
-[  230.017727] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195602",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 63% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  233.963875] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  234.231327] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  234.239700] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  235.869929] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  64% Copying image to rootfs.1
-[  235.870904] gateway rauc-hawkbit-updater[215]:  64% Copying image to rootfs.1
-[  235.928535] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195608",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 64% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  240.377174] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  65% Copying image to rootfs.1
-[  240.389116] gateway rauc-hawkbit-updater[215]:  65% Copying image to rootfs.1
-[  240.797721] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195612",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 65% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  245.635290] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  245.988948] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  246.002789] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  66% Copying image to rootfs.1
-[  246.013674] gateway rauc-hawkbit-updater[215]:  66% Copying image to rootfs.1
-[  246.044341] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195618",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 66% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  246.270603] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  247.659479] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  67% Copying image to rootfs.1
-[  247.676513] gateway rauc-hawkbit-updater[215]:  67% Copying image to rootfs.1
-[  247.891541] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195619",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 67% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  250.106821] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  68% Copying image to rootfs.1
-[  250.293058] gateway rauc-hawkbit-updater[215]:  68% Copying image to rootfs.1
-[  250.328423] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195622",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 68% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  251.146542] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  69% Copying image to rootfs.1
-[  251.161897] gateway rauc-hawkbit-updater[215]:  69% Copying image to rootfs.1
-[  251.359797] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195623",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 69% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  252.478395] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  70% Copying image to rootfs.1
-[  252.489326] gateway rauc-hawkbit-updater[215]:  70% Copying image to rootfs.1
-[  252.511626] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195624",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 70% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  253.605905] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  71% Copying image to rootfs.1
-[  253.624090] gateway rauc-hawkbit-updater[215]:  71% Copying image to rootfs.1
-[  253.847886] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195625",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 71% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  255.417825] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  72% Copying image to rootfs.1
-[  255.428558] gateway rauc-hawkbit-updater[215]:  72% Copying image to rootfs.1
-[  255.452662] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195627",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 72% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  256.147623] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  256.163555] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  73% Copying image to rootfs.1
-[  256.175734] gateway rauc-hawkbit-updater[215]:  73% Copying image to rootfs.1
-[  256.209785] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195628",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 73% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  256.257939] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  256.548305] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  257.430323] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  74% Copying image to rootfs.1
-[  257.443675] gateway rauc-hawkbit-updater[215]:  74% Copying image to rootfs.1
-[  257.654817] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195629",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 74% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  258.591304] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  75% Copying image to rootfs.1
-[  258.592045] gateway rauc-hawkbit-updater[215]:  75% Copying image to rootfs.1
-[  258.783143] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195630",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 75% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  259.957113] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  76% Copying image to rootfs.1
-[  259.966082] gateway rauc-hawkbit-updater[215]:  76% Copying image to rootfs.1
-[  259.997709] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195632",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 76% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  261.141003] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  77% Copying image to rootfs.1
-[  261.359817] gateway rauc-hawkbit-updater[215]:  77% Copying image to rootfs.1
-[  261.389047] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195633",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 77% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  262.742517] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  78% Copying image to rootfs.1
-[  262.759296] gateway rauc-hawkbit-updater[215]:  78% Copying image to rootfs.1
-[  262.990778] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195634",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 78% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  264.475831] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  79% Copying image to rootfs.1
-[  264.484885] gateway rauc-hawkbit-updater[215]:  79% Copying image to rootfs.1
-[  264.551663] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195636",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 79% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  265.411539] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  80% Copying image to rootfs.1
-[  265.428363] gateway rauc-hawkbit-updater[215]:  80% Copying image to rootfs.1
-[  265.466384] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195637",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 80% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  266.756878] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  81% Copying image to rootfs.1
-[  266.999477] gateway rauc-hawkbit-updater[215]:  81% Copying image to rootfs.1
-[  267.201797] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195639",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 81% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  267.922114] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  268.210593] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  268.250842] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  269.154897] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  82% Copying image to rootfs.1
-[  269.176381] gateway rauc-hawkbit-updater[215]:  82% Copying image to rootfs.1
-[  269.436611] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195641",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 82% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  270.712671] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  83% Copying image to rootfs.1
-[  270.919818] gateway rauc-hawkbit-updater[215]:  83% Copying image to rootfs.1
-[  270.969492] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195643",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 83% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  272.338337] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  84% Copying image to rootfs.1
-[  272.350616] gateway rauc-hawkbit-updater[215]:  84% Copying image to rootfs.1
-[  272.401824] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195644",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 84% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  273.620755] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  85% Copying image to rootfs.1
-[  273.876934] gateway rauc-hawkbit-updater[215]:  85% Copying image to rootfs.1
-[  273.918951] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195646",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 85% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  275.386455] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  86% Copying image to rootfs.1
-[  275.398534] gateway rauc-hawkbit-updater[215]:  86% Copying image to rootfs.1
-[  275.471666] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195647",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 86% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  276.249529] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  87% Copying image to rootfs.1
-[  276.261813] gateway rauc-hawkbit-updater[215]:  87% Copying image to rootfs.1
-[  276.305496] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195648",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 87% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  277.838547] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  88% Copying image to rootfs.1
-[  277.849864] gateway rauc-hawkbit-updater[215]:  88% Copying image to rootfs.1
-[  277.928439] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195650",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 88% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  278.962536] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  89% Copying image to rootfs.1
-[  278.973804] gateway rauc-hawkbit-updater[215]:  89% Copying image to rootfs.1
-[  279.002509] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  279.014982] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195651",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 89% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  279.495459] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  279.528520] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  280.634716] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  90% Copying image to rootfs.1
-[  280.641061] gateway rauc-hawkbit-updater[215]:  90% Copying image to rootfs.1
-[  280.920508] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195653",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 90% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  281.957412] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  91% Copying image to rootfs.1
-[  281.973411] gateway rauc-hawkbit-updater[215]:  91% Copying image to rootfs.1
-[  282.013573] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195654",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 91% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  283.243302] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  92% Copying image to rootfs.1
-[  283.254241] gateway rauc-hawkbit-updater[215]:  92% Copying image to rootfs.1
-[  283.285462] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195655",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 92% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  284.518417] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  93% Copying image to rootfs.1
-[  284.529389] gateway rauc-hawkbit-updater[215]:  93% Copying image to rootfs.1
-[  284.551548] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195656",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 93% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  285.084785] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  94% Copying image to rootfs.1
-[  285.095752] gateway rauc-hawkbit-updater[215]:  94% Copying image to rootfs.1
-[  285.128401] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195657",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 94% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  286.341370] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  95% Copying image to rootfs.1
-[  286.353380] gateway rauc-hawkbit-updater[215]:  95% Copying image to rootfs.1
-[  286.375588] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195658",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 95% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  287.346503] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  96% Copying image to rootfs.1
-[  287.360433] gateway rauc-hawkbit-updater[215]:  96% Copying image to rootfs.1
-[  287.569571] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195659",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 96% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  288.869943] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  97% Copying image to rootfs.1
-[  288.881167] gateway rauc-hawkbit-updater[215]:  97% Copying image to rootfs.1
-[  288.915369] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195701",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 97% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  290.152570] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  290.244480] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  98% Copying image to rootfs.1
-[  290.449820] gateway rauc-hawkbit-updater[215]:  98% Copying image to rootfs.1
-[  290.452379] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  290.454877] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195702",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 98% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  290.463845] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  295.779101] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  99% Copying image to rootfs.1
-[  295.970107] gateway rauc-hawkbit-updater[215]:  99% Copying image to rootfs.1
-[  295.979460] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195708",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 99% Copying image to rootfs.1"
-                                                      ]
-                                                    }
-                                                  }
-[  301.831774] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  301.864153] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  301.866128] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  317.886738] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  319.096516] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  319.241993] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  333.253645] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  343.535261] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {
-                                                      "deploymentBase" : {
-                                                        "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
-                                                      }
-                                                    }
-                                                  }
-[  347.656525] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
-[  350.802540] gateway rauc[204]: Updating slot rootfs.1 status
-[  350.946142] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  99% Copying image to rootfs.1 done.
-[  350.981590] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slot rootfs.1 done
-[  350.991731] gateway rauc-hawkbit-updater[215]:  99% Copying image to rootfs.1 done.
-[  351.006714] gateway rauc[204]: Marking target slot rootfs.1 as bootable (active/primary)...
-[  351.010719] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: All slots updated
-[  351.062014] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195803",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 99% Copying image to rootfs.1 done."
-                                                      ]
-                                                    }
-                                                  }
-[  351.793558] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb :  99% Updating slots done.
-[  351.794358] gateway rauc-hawkbit-updater[215]:  99% Updating slots done.
-[  351.795837] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195804",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        " 99% Updating slots done."
-                                                      ]
-                                                    }
-                                                  }
-[  353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
-[  353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
-[  353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
-[  353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
-[  353.626606] gateway rauc[204]: Marked slot rootfs.1 as active
-[  354.934572] gateway rauc[204]: Installation 162243ec succeeded
-[  355.010812] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: finished
-[  355.024694] gateway rauc[204]: installing `/data/rauc-hawkbit-updater/bundle.raucb` succeeded
-[  355.193242] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 100% Installing done.
-[  355.234051] gateway rauc-hawkbit-updater[215]: 100% Installing done.
-[  355.363938] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195807",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "100% Installing done."
-                                                      ]
-                                                    }
-                                                  }
-[  356.053748] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : idle
-[  356.078447] gateway rauc-hawkbit-updater[215]: idle
-[  356.111538] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195808",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "none"
-                                                      },
-                                                      "execution" : "proceeding",
-                                                      "details" : [
-                                                        "idle"
-                                                      ]
-                                                    }
-                                                  }
-[  356.350716] gateway rauc-hawkbit-updater[215]: Software bundle installed successfully.
-[  356.501588] gateway rauc-hawkbit-updater[215]: Request body: {
-                                                    "id" : "1",
-                                                    "time" : "20261124T195808",
-                                                    "status" : {
-                                                      "result" : {
-                                                        "finished" : "success"
-                                                      },
-                                                      "execution" : "closed",
-                                                      "details" : [
-                                                        "Software bundle installed successfully."
-                                                      ]
-                                                    }
-                                                  }
-[  358.000391] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  358.444584] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {  }
-                                                  }
-[  358.546046] gateway rauc-hawkbit-updater[215]: No new software.
-[  371.543780] gateway rauc-hawkbit-updater[215]: Checking for new software...
-[  371.560625] gateway rauc-hawkbit-updater[215]: Response body: {
-                                                    "config" : {
-                                                      "polling" : {
-                                                        "sleep" : "00:00:10"
-                                                      }
-                                                    },
-                                                    "_links" : {  }
-                                                  }
-[  371.590259] gateway rauc-hawkbit-updater[215]: No new software.
+[ 167.011319] loop0: detected capacity change from 0 to 115178
+
+[ 167.026599] loop0: detected capacity change from 115178 to 115176
+
+[ 103.526654] gateway systemd[1]: Starting RAUC Update Service...
+
+[ 110.641711] gateway rauc[204]: Using central status file /data/rauc/central.raucs
+
+[ 110.701054] gateway rauc[204]: Using system config file /etc/rauc/system.conf
+
+[ 110.842925] gateway rauc[204]: Failed to load system status: No such file or directory
+
+[ 111.204862] gateway rauc[204]: Booted into rootfs.0 (A)
+
+[ 113.686383] gateway systemd[1]: Started RAUC Update Service.
+
+[ 113.846845] gateway systemd[1]: Started HawkBit client for Rauc.
+
+[ 118.180466] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 119.542975] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 119.608661] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "id" : "1",
+
+ "deployment" : {
+
+ "download" : "forced",
+
+ "update" : "forced",
+
+ "chunks" : [
+
+ {
+
+ "part" : "os",
+
+ "name" : "gateway-rootfs",
+
+ "version" : "m15-ota",
+
+ "artifacts" : [
+
+ {
+
+ "filename" : "gateway.raucb",
+
+ "hashes" : {
+
+ "sha1" : "72c386c41a50814e1d3ea0b8403b85c178371341",
+
+ "md5" : "3503ca648391ef80d4f20bb4a09bc1ea",
+
+ "sha256" : "c2459eb59670c7390aef87656d438348827f7d109177dc351fe70d244f7f2b74"
+
+ },
+
+ "size" : 58971428,
+
+ "_links" : {
+
+ "download" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb"
+
+ },
+
+ "download-http" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb"
+
+ }
+
+ }
+
+ }
+
+ ]
+
+ }
+
+ ]
+
+ }
+
+ }
+
+[ 119.619756] gateway rauc-hawkbit-updater[215]: New software ready for download (Name: gateway-rootfs, Version: m15-ota, Size: 58971428 bytes, URL: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb)
+
+[ 119.657950] gateway rauc-hawkbit-updater[215]: Start downloading: https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/softwaremodules/1/artifacts/gateway.raucb
+
+[ 123.910278] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 124.634588] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 124.654767] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 130.073444] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 130.541910] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 130.552112] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 136.537547] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 136.657412] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 136.661613] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 144.582391] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 144.609866] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 144.618408] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 149.871536] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 150.470564] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 150.479041] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 155.859489] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 156.555055] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 156.562178] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 161.356927] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 161.392441] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 161.397462] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 162.127289] gateway rauc-hawkbit-updater[215]: Download complete. 1.38 MB/s
+
+[ 162.223155] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195454",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "Download complete. 1.38 MB/s"
+
+ ]
+
+ }
+
+ }
+
+[ 162.315647] gateway rauc-hawkbit-updater[215]: File checksum OK.
+
+[ 162.320113] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195454",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "File checksum OK."
+
+ ]
+
+ }
+
+ }
+
+[ 162.390488] gateway rauc-hawkbit-updater[215]: Creating RAUC DBUS proxy
+
+[ 163.155583] gateway rauc-hawkbit-updater[215]: Trying to contact RAUC DBUS service
+
+[ 163.179464] gateway rauc[204]: input bundle: /data/rauc-hawkbit-updater/bundle.raucb
+
+[ 163.203337] gateway rauc[204]: Active slot bootname: 'A'
+
+[ 163.228320] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: started
+
+[ 163.241283] gateway rauc[204]: Installation 162243ec started
+
+[ 163.335643] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking and mounting bundle...
+
+[ 163.349782] gateway rauc[204]: Reading bundle: /data/rauc-hawkbit-updater/bundle.raucb
+
+[ 163.619764] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : installing
+
+[ 163.631060] gateway rauc-hawkbit-updater[215]: installing
+
+[ 163.683906] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195455",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "installing"
+
+ ]
+
+ }
+
+ }
+
+[ 163.855065] gateway rauc[204]: Verifying bundle signature... 
+
+[ 164.011950] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 0% Installing
+
+[ 164.029348] gateway rauc-hawkbit-updater[215]: 0% Installing
+
+[ 164.073568] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195456",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 0% Installing"
+
+ ]
+
+ }
+
+ }
+
+[ 164.201469] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 0% Determining slot states
+
+[ 164.206986] gateway rauc-hawkbit-updater[215]: 0% Determining slot states
+
+[ 164.230017] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195456",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 0% Determining slot states"
+
+ ]
+
+ }
+
+ }
+
+[ 164.364483] gateway rauc[204]: Verified inline signature by 'CN = TSN RAUC bundle signing 1, O = tsn lab'
+
+[ 164.421032] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Determining slot states done.
+
+[ 164.454804] gateway rauc-hawkbit-updater[215]: 10% Determining slot states done.
+
+[ 164.484593] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195456",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Determining slot states done."
+
+ ]
+
+ }
+
+ }
+
+[ 164.571995] gateway rauc[204]: Mounting bundle '/data/rauc-hawkbit-updater/bundle.raucb' to '/run/rauc/mnt/bundle'
+
+[ 164.782875] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Checking bundle
+
+[ 164.795179] gateway rauc-hawkbit-updater[215]: 10% Checking bundle
+
+[ 164.799792] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195457",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Checking bundle"
+
+ ]
+
+ }
+
+ }
+
+[ 165.324890] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 10% Verifying signature
+
+[ 165.325647] gateway rauc-hawkbit-updater[215]: 10% Verifying signature
+
+[ 165.327836] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195457",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 10% Verifying signature"
+
+ ]
+
+ }
+
+ }
+
+[ 165.343636] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 20% Verifying signature done.
+
+[ 165.344403] gateway rauc-hawkbit-updater[215]: 20% Verifying signature done.
+
+[ 165.346928] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195457",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 20% Verifying signature done."
+
+ ]
+
+ }
+
+ }
+
+[ 165.550033] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 20% Checking bundle done.
+
+[ 165.550830] gateway rauc-hawkbit-updater[215]: 20% Checking bundle done.
+
+[ 165.552321] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195457",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 20% Checking bundle done."
+
+ ]
+
+ }
+
+ }
+
+[ 167.070623] gateway rauc[204]: Configured loop device '/dev/loop0' for 58970112 bytes
+
+[ 167.316674] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 20% Checking manifest contents
+
+[ 167.395406] gateway rauc-hawkbit-updater[215]: 20% Checking manifest contents
+
+[ 167.398523] gateway rauc[204]: Configured dm-verity device '/dev/dm-0'
+
+[ 167.405462] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 167.437399] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195459",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 20% Checking manifest contents"
+
+ ]
+
+ }
+
+ }
+
+[ 167.574635] gateway rauc[204]: Starting pre install handler: /usr/lib/rauc/check-version.sh
+
+[ 168.096086] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 30% Checking manifest contents done.
+
+[ 168.108009] gateway rauc-hawkbit-updater[215]: 30% Checking manifest contents done.
+
+[ 168.149580] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 168.223101] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195500",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 30% Checking manifest contents done."
+
+ ]
+
+ }
+
+ }
+
+[ 168.542519] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 168.634525] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 30% Determining target install group
+
+[ 168.704732] gateway rauc-hawkbit-updater[215]: 30% Determining target install group
+
+[ 168.884632] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195500",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 30% Determining target install group"
+
+ ]
+
+ }
+
+ }
+
+[ 169.258823] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 40% Determining target install group done.
+
+[ 169.295496] gateway rauc-hawkbit-updater[215]: 40% Determining target install group done.
+
+[ 169.343901] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195501",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 40% Determining target install group done."
+
+ ]
+
+ }
+
+ }
+
+[ 170.839527] gateway rauc[204]: # check-version: 0.9.0-dirty -> 0.9.0-dirty
+
+[ 170.858554] gateway rauc[204]: Checking image type for slot type: ext4
+
+[ 170.860496] gateway rauc[204]: Found handler for image type 'ext4' and slot type 'ext4'
+
+[ 170.869845] gateway rauc[204]: Marking target slot rootfs.1 as non-bootable (bad)...
+
+[ 171.245034] gateway rauc[204]: Marked slot rootfs.1 as bad
+
+[ 171.264392] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slots...
+
+[ 171.268652] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Checking slot rootfs.1
+
+[ 171.315919] gateway rauc[204]: Updating slot rootfs.1
+
+[ 171.317261] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slot rootfs.1
+
+[ 171.322104] gateway rauc[204]: Updating /dev/mmcblk0p3 with /run/rauc/mnt/bundle/rootfs.ext4
+
+[ 171.338603] gateway rauc[204]: opening slot device /dev/mmcblk0p3
+
+[ 171.349351] gateway rauc[204]: writing data to device /dev/mmcblk0p3
+
+[ 171.365728] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 40% Updating slots
+
+[ 171.382799] gateway rauc-hawkbit-updater[215]: 40% Updating slots
+
+[ 171.409937] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195503",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 40% Updating slots"
+
+ ]
+
+ }
+
+ }
+
+[ 171.562058] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 40% Checking slot rootfs.1 (B)
+
+[ 171.572944] gateway rauc-hawkbit-updater[215]: 40% Checking slot rootfs.1 (B)
+
+[ 171.605034] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195503",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 40% Checking slot rootfs.1 (B)"
+
+ ]
+
+ }
+
+ }
+
+[ 171.739516] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 46% Checking slot rootfs.1 (B) done.
+
+[ 171.755797] gateway rauc-hawkbit-updater[215]: 46% Checking slot rootfs.1 (B) done.
+
+[ 171.776994] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195503",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 46% Checking slot rootfs.1 (B) done."
+
+ ]
+
+ }
+
+ }
+
+[ 172.161697] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 46% Copying image to rootfs.1
+
+[ 172.168307] gateway rauc-hawkbit-updater[215]: 46% Copying image to rootfs.1
+
+[ 172.202384] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195504",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 46% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 172.529844] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 47% Copying image to rootfs.1
+
+[ 172.547021] gateway rauc-hawkbit-updater[215]: 47% Copying image to rootfs.1
+
+[ 172.583553] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195504",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 47% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 174.221704] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 48% Copying image to rootfs.1
+
+[ 174.263552] gateway rauc-hawkbit-updater[215]: 48% Copying image to rootfs.1
+
+[ 174.346180] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195506",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 48% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 175.806801] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 49% Copying image to rootfs.1
+
+[ 175.833852] gateway rauc-hawkbit-updater[215]: 49% Copying image to rootfs.1
+
+[ 175.872052] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195508",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 49% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 178.151553] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 178.206527] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 178.768449] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 180.653385] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 50% Copying image to rootfs.1
+
+[ 180.665783] gateway rauc-hawkbit-updater[215]: 50% Copying image to rootfs.1
+
+[ 180.675477] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195512",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 50% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 184.545980] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 51% Copying image to rootfs.1
+
+[ 184.558821] gateway rauc-hawkbit-updater[215]: 51% Copying image to rootfs.1
+
+[ 184.768731] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195516",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 51% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 188.707768] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 52% Copying image to rootfs.1
+
+[ 188.709016] gateway rauc-hawkbit-updater[215]: 52% Copying image to rootfs.1
+
+[ 188.711495] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195520",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 52% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 189.620051] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 189.627973] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 189.637692] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 190.920345] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 53% Copying image to rootfs.1
+
+[ 191.163872] gateway rauc-hawkbit-updater[215]: 53% Copying image to rootfs.1
+
+[ 191.166635] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195523",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 53% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 196.025412] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 54% Copying image to rootfs.1
+
+[ 196.230996] gateway rauc-hawkbit-updater[215]: 54% Copying image to rootfs.1
+
+[ 196.240533] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195528",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 54% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 200.568299] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 200.921010] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 200.923578] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 201.584020] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 55% Copying image to rootfs.1
+
+[ 201.615862] gateway rauc-hawkbit-updater[215]: 55% Copying image to rootfs.1
+
+[ 201.914560] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195533",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 55% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 206.211658] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 56% Copying image to rootfs.1
+
+[ 206.221605] gateway rauc-hawkbit-updater[215]: 56% Copying image to rootfs.1
+
+[ 206.264667] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195538",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 56% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 211.773950] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 212.028517] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 212.030580] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 213.191915] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 57% Copying image to rootfs.1
+
+[ 213.232013] gateway rauc-hawkbit-updater[215]: 57% Copying image to rootfs.1
+
+[ 213.293397] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195545",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 57% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 219.970491] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 58% Copying image to rootfs.1
+
+[ 219.973806] gateway rauc-hawkbit-updater[215]: 58% Copying image to rootfs.1
+
+[ 220.014682] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195552",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 58% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 220.713428] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 59% Copying image to rootfs.1
+
+[ 220.732688] gateway rauc-hawkbit-updater[215]: 59% Copying image to rootfs.1
+
+[ 220.767540] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195552",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 59% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 222.511742] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 60% Copying image to rootfs.1
+
+[ 222.532966] gateway rauc-hawkbit-updater[215]: 60% Copying image to rootfs.1
+
+[ 222.564364] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195554",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 60% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 222.813288] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 222.901618] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 222.927457] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 223.761383] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 61% Copying image to rootfs.1
+
+[ 223.766599] gateway rauc-hawkbit-updater[215]: 61% Copying image to rootfs.1
+
+[ 223.799542] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195555",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 61% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 225.036828] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 62% Copying image to rootfs.1
+
+[ 225.037855] gateway rauc-hawkbit-updater[215]: 62% Copying image to rootfs.1
+
+[ 225.039491] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195557",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 62% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 230.014864] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 63% Copying image to rootfs.1
+
+[ 230.015912] gateway rauc-hawkbit-updater[215]: 63% Copying image to rootfs.1
+
+[ 230.017727] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195602",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 63% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 233.963875] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 234.231327] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 234.239700] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 235.869929] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 64% Copying image to rootfs.1
+
+[ 235.870904] gateway rauc-hawkbit-updater[215]: 64% Copying image to rootfs.1
+
+[ 235.928535] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195608",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 64% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 240.377174] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 65% Copying image to rootfs.1
+
+[ 240.389116] gateway rauc-hawkbit-updater[215]: 65% Copying image to rootfs.1
+
+[ 240.797721] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195612",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 65% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 245.635290] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 245.988948] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 246.002789] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 66% Copying image to rootfs.1
+
+[ 246.013674] gateway rauc-hawkbit-updater[215]: 66% Copying image to rootfs.1
+
+[ 246.044341] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195618",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 66% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 246.270603] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 247.659479] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 67% Copying image to rootfs.1
+
+[ 247.676513] gateway rauc-hawkbit-updater[215]: 67% Copying image to rootfs.1
+
+[ 247.891541] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195619",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 67% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 250.106821] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 68% Copying image to rootfs.1
+
+[ 250.293058] gateway rauc-hawkbit-updater[215]: 68% Copying image to rootfs.1
+
+[ 250.328423] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195622",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 68% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 251.146542] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 69% Copying image to rootfs.1
+
+[ 251.161897] gateway rauc-hawkbit-updater[215]: 69% Copying image to rootfs.1
+
+[ 251.359797] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195623",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 69% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 252.478395] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 70% Copying image to rootfs.1
+
+[ 252.489326] gateway rauc-hawkbit-updater[215]: 70% Copying image to rootfs.1
+
+[ 252.511626] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195624",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 70% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 253.605905] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 71% Copying image to rootfs.1
+
+[ 253.624090] gateway rauc-hawkbit-updater[215]: 71% Copying image to rootfs.1
+
+[ 253.847886] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195625",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 71% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 255.417825] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 72% Copying image to rootfs.1
+
+[ 255.428558] gateway rauc-hawkbit-updater[215]: 72% Copying image to rootfs.1
+
+[ 255.452662] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195627",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 72% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 256.147623] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 256.163555] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 73% Copying image to rootfs.1
+
+[ 256.175734] gateway rauc-hawkbit-updater[215]: 73% Copying image to rootfs.1
+
+[ 256.209785] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195628",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 73% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 256.257939] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 256.548305] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 257.430323] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 74% Copying image to rootfs.1
+
+[ 257.443675] gateway rauc-hawkbit-updater[215]: 74% Copying image to rootfs.1
+
+[ 257.654817] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195629",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 74% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 258.591304] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 75% Copying image to rootfs.1
+
+[ 258.592045] gateway rauc-hawkbit-updater[215]: 75% Copying image to rootfs.1
+
+[ 258.783143] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195630",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 75% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 259.957113] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 76% Copying image to rootfs.1
+
+[ 259.966082] gateway rauc-hawkbit-updater[215]: 76% Copying image to rootfs.1
+
+[ 259.997709] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195632",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 76% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 261.141003] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 77% Copying image to rootfs.1
+
+[ 261.359817] gateway rauc-hawkbit-updater[215]: 77% Copying image to rootfs.1
+
+[ 261.389047] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195633",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 77% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 262.742517] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 78% Copying image to rootfs.1
+
+[ 262.759296] gateway rauc-hawkbit-updater[215]: 78% Copying image to rootfs.1
+
+[ 262.990778] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195634",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 78% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 264.475831] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 79% Copying image to rootfs.1
+
+[ 264.484885] gateway rauc-hawkbit-updater[215]: 79% Copying image to rootfs.1
+
+[ 264.551663] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195636",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 79% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 265.411539] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 80% Copying image to rootfs.1
+
+[ 265.428363] gateway rauc-hawkbit-updater[215]: 80% Copying image to rootfs.1
+
+[ 265.466384] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195637",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 80% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 266.756878] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 81% Copying image to rootfs.1
+
+[ 266.999477] gateway rauc-hawkbit-updater[215]: 81% Copying image to rootfs.1
+
+[ 267.201797] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195639",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 81% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 267.922114] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 268.210593] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 268.250842] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 269.154897] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 82% Copying image to rootfs.1
+
+[ 269.176381] gateway rauc-hawkbit-updater[215]: 82% Copying image to rootfs.1
+
+[ 269.436611] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195641",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 82% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 270.712671] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 83% Copying image to rootfs.1
+
+[ 270.919818] gateway rauc-hawkbit-updater[215]: 83% Copying image to rootfs.1
+
+[ 270.969492] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195643",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 83% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 272.338337] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 84% Copying image to rootfs.1
+
+[ 272.350616] gateway rauc-hawkbit-updater[215]: 84% Copying image to rootfs.1
+
+[ 272.401824] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195644",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 84% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 273.620755] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 85% Copying image to rootfs.1
+
+[ 273.876934] gateway rauc-hawkbit-updater[215]: 85% Copying image to rootfs.1
+
+[ 273.918951] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195646",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 85% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 275.386455] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 86% Copying image to rootfs.1
+
+[ 275.398534] gateway rauc-hawkbit-updater[215]: 86% Copying image to rootfs.1
+
+[ 275.471666] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195647",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 86% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 276.249529] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 87% Copying image to rootfs.1
+
+[ 276.261813] gateway rauc-hawkbit-updater[215]: 87% Copying image to rootfs.1
+
+[ 276.305496] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195648",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 87% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 277.838547] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 88% Copying image to rootfs.1
+
+[ 277.849864] gateway rauc-hawkbit-updater[215]: 88% Copying image to rootfs.1
+
+[ 277.928439] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195650",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 88% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 278.962536] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 89% Copying image to rootfs.1
+
+[ 278.973804] gateway rauc-hawkbit-updater[215]: 89% Copying image to rootfs.1
+
+[ 279.002509] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 279.014982] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195651",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 89% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 279.495459] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 279.528520] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 280.634716] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 90% Copying image to rootfs.1
+
+[ 280.641061] gateway rauc-hawkbit-updater[215]: 90% Copying image to rootfs.1
+
+[ 280.920508] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195653",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 90% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 281.957412] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 91% Copying image to rootfs.1
+
+[ 281.973411] gateway rauc-hawkbit-updater[215]: 91% Copying image to rootfs.1
+
+[ 282.013573] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195654",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 91% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 283.243302] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 92% Copying image to rootfs.1
+
+[ 283.254241] gateway rauc-hawkbit-updater[215]: 92% Copying image to rootfs.1
+
+[ 283.285462] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195655",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 92% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 284.518417] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 93% Copying image to rootfs.1
+
+[ 284.529389] gateway rauc-hawkbit-updater[215]: 93% Copying image to rootfs.1
+
+[ 284.551548] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195656",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 93% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 285.084785] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 94% Copying image to rootfs.1
+
+[ 285.095752] gateway rauc-hawkbit-updater[215]: 94% Copying image to rootfs.1
+
+[ 285.128401] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195657",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 94% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 286.341370] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 95% Copying image to rootfs.1
+
+[ 286.353380] gateway rauc-hawkbit-updater[215]: 95% Copying image to rootfs.1
+
+[ 286.375588] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195658",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 95% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 287.346503] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 96% Copying image to rootfs.1
+
+[ 287.360433] gateway rauc-hawkbit-updater[215]: 96% Copying image to rootfs.1
+
+[ 287.569571] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195659",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 96% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 288.869943] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 97% Copying image to rootfs.1
+
+[ 288.881167] gateway rauc-hawkbit-updater[215]: 97% Copying image to rootfs.1
+
+[ 288.915369] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195701",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 97% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 290.152570] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 290.244480] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 98% Copying image to rootfs.1
+
+[ 290.449820] gateway rauc-hawkbit-updater[215]: 98% Copying image to rootfs.1
+
+[ 290.452379] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 290.454877] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195702",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 98% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 290.463845] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 295.779101] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 99% Copying image to rootfs.1
+
+[ 295.970107] gateway rauc-hawkbit-updater[215]: 99% Copying image to rootfs.1
+
+[ 295.979460] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195708",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 99% Copying image to rootfs.1"
+
+ ]
+
+ }
+
+ }
+
+[ 301.831774] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 301.864153] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 301.866128] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 317.886738] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 319.096516] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 319.241993] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 333.253645] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 343.535261] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : {
+
+ "deploymentBase" : {
+
+ "href" : "https://10.0.2.2:8443/DEFAULT/controller/v1/gw-0a7b1c2d/deploymentBase/1"
+
+ }
+
+ }
+
+ }
+
+[ 347.656525] gateway rauc-hawkbit-updater[215]: Deployment 1 is already in progress.
+
+[ 350.802540] gateway rauc[204]: Updating slot rootfs.1 status
+
+[ 350.946142] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 99% Copying image to rootfs.1 done.
+
+[ 350.981590] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: Updating slot rootfs.1 done
+
+[ 350.991731] gateway rauc-hawkbit-updater[215]: 99% Copying image to rootfs.1 done.
+
+[ 351.006714] gateway rauc[204]: Marking target slot rootfs.1 as bootable (active/primary)...
+
+[ 351.010719] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: All slots updated
+
+[ 351.062014] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195803",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 99% Copying image to rootfs.1 done."
+
+ ]
+
+ }
+
+ }
+
+[ 351.793558] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 99% Updating slots done.
+
+[ 351.794358] gateway rauc-hawkbit-updater[215]: 99% Updating slots done.
+
+[ 351.795837] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195804",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ " 99% Updating slots done."
+
+ ]
+
+ }
+
+ }
+
+[ 353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
+
+[ 353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
+
+[ 353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
+
+[ 353.345376] gateway rauc[264]: ## Warning: Unknown environment variable access method 'w'
+
+[ 353.626606] gateway rauc[204]: Marked slot rootfs.1 as active
+
+[ 354.934572] gateway rauc[204]: Installation 162243ec succeeded
+
+[ 355.010812] gateway rauc[204]: installing /data/rauc-hawkbit-updater/bundle.raucb: finished
+
+[ 355.024694] gateway rauc[204]: installing `/data/rauc-hawkbit-updater/bundle.raucb` succeeded
+
+[ 355.193242] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : 100% Installing done.
+
+[ 355.234051] gateway rauc-hawkbit-updater[215]: 100% Installing done.
+
+[ 355.363938] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195807",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "100% Installing done."
+
+ ]
+
+ }
+
+ }
+
+[ 356.053748] gateway rauc-hawkbit-updater[215]: Installing: /data/rauc-hawkbit-updater/bundle.raucb : idle
+
+[ 356.078447] gateway rauc-hawkbit-updater[215]: idle
+
+[ 356.111538] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195808",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "none"
+
+ },
+
+ "execution" : "proceeding",
+
+ "details" : [
+
+ "idle"
+
+ ]
+
+ }
+
+ }
+
+[ 356.350716] gateway rauc-hawkbit-updater[215]: Software bundle installed successfully.
+
+[ 356.501588] gateway rauc-hawkbit-updater[215]: Request body: {
+
+ "id" : "1",
+
+ "time" : "20261124T195808",
+
+ "status" : {
+
+ "result" : {
+
+ "finished" : "success"
+
+ },
+
+ "execution" : "closed",
+
+ "details" : [
+
+ "Software bundle installed successfully."
+
+ ]
+
+ }
+
+ }
+
+[ 358.000391] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 358.444584] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : { }
+
+ }
+
+[ 358.546046] gateway rauc-hawkbit-updater[215]: No new software.
+
+[ 371.543780] gateway rauc-hawkbit-updater[215]: Checking for new software...
+
+[ 371.560625] gateway rauc-hawkbit-updater[215]: Response body: {
+
+ "config" : {
+
+ "polling" : {
+
+ "sleep" : "00:00:10"
+
+ }
+
+ },
+
+ "_links" : { }
+
+ }
+
+[ 371.590259] gateway rauc-hawkbit-updater[215]: No new software.

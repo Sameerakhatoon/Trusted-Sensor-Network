@@ -22,17 +22,17 @@ reproduced here; rule numbers refer to the published documents.
 ### Language and build
 
 - C11. Spec section 9 names `-std=c11`; `gatewayd/CMakeLists.txt` sets
-  `CMAKE_C_EXTENSIONS ON` (so `-std=gnu11`) for `signalfd`, `accept4` and
-  `getgrouplist`. Prefer defining `_GNU_SOURCE` in the files that need it
-  and returning to `-std=c11`.
+ `CMAKE_C_EXTENSIONS ON` (so `-std=gnu11`) for `signalfd`, `accept4` and
+ `getgrouplist`. Prefer defining `_GNU_SOURCE` in the files that need it
+ and returning to `-std=c11`.
 - Flags (spec section 9), as `CMakeLists.txt` sets them today:
-  `-Wall -Wextra -Wconversion -Wshadow -Wformat=2 -fstack-protector-strong
-  -fPIE -pie -Wl,-z,relro,-z,now`, plus `-D_FORTIFY_SOURCE=2` outside Debug
-  builds. Two differences from the spec: `-Werror` is added only with the
-  `GATEWAYD_WERROR` option, and `-Wno-sign-conversion` relaxes
-  `-Wconversion`. CI should build with `GATEWAYD_WERROR=ON`.
+ `-Wall -Wextra -Wconversion -Wshadow -Wformat=2 -fstack-protector-strong
+ -fPIE -pie -Wl,-z,relro,-z,now`, plus `-D_FORTIFY_SOURCE=2` outside Debug
+ builds. Two differences from the spec: `-Werror` is added only with the
+ `GATEWAYD_WERROR` option, and `-Wno-sign-conversion` relaxes
+ `-Wconversion`. CI should build with `GATEWAYD_WERROR=ON`.
 - Host builds can add ASan and UBSan (`GATEWAYD_SANITIZE`), coverage
-  (`GATEWAYD_COVERAGE`) and libFuzzer (`GATEWAYD_FUZZ`, no targets yet).
+ (`GATEWAYD_COVERAGE`) and libFuzzer (`GATEWAYD_FUZZ`, no targets yet).
 
 ### Rules adopted
 
@@ -52,18 +52,18 @@ reproduced here; rule numbers refer to the published documents.
 ### Rules relaxed for Linux user space
 
 - Dynamic memory is allowed at start-up and for the SQLite store; the RAM
-  ring and per-node tables are allocated once.
+ ring and per-node tables are allocated once.
 - The C standard library and POSIX are used freely; MISRA's restrictions on
-  `<stdio.h>` and `errno` do not fit a daemon.
+ `<stdio.h>` and `errno` do not fit a daemon.
 
 ### Layout and naming
 
 - Kernel-like layout: tabs, braces on the same line for control
-  statements, a 100-column target. The spec asks for a committed
-  `.clang-format`; it is not in the repo yet (T-SA-01 not started), and some
-  lines in `gatewayd/src/` are longer than 100 columns today.
+ statements, a 100-column target. The spec asks for a committed
+ `.clang-format`; it is not in the repo yet (T-SA-01 not started), and some
+ lines in `gatewayd/src/` are longer than 100 columns today.
 - Lower-case `snake_case` names; module prefix on public functions
-  (`uds_`, `upd_`, `store_`, `imgverify_`).
+ (`uds_`, `upd_`, `store_`, `imgverify_`).
 - SPDX header on every file.
 
 ### Analysis and tests
@@ -80,13 +80,13 @@ Kernel code follows the kernel's own rules, not MISRA:
 
 - `Documentation/process/coding-style.rst` and `submitting-patches.rst`.
 - `scripts/checkpatch.pl --strict` on every patch and on the out-of-tree
-  drivers (T-SA-03).
+ drivers (T-SA-03).
 - `make W=1`, sparse (`C=1`) and `scripts/kernel-doc -none` clean on the new
-  files (T-SA-05); `dt_binding_check` for the binding (T-SA-04).
+ files (T-SA-05); `dt_binding_check` for the binding (T-SA-04).
 - KASAN, lockdep and KFENCE runs on the debug kernel (DBG-K-04).
 - Patches are produced with `git format-patch` from a kernel worktree by
-  `tools/kernel-series.sh`; subjects use the kernel's
-  `subsystem: summary` form; every patch carries `Signed-off-by` (DCO).
+ `tools/kernel-series.sh`; subjects use the kernel's
+ `subsystem: summary` form; every patch carries `Signed-off-by` (DCO).
 
 Why the split: upstream reviewers judge kernel code by kernel rules, and an
 upstream series written to MISRA would be rejected. User-space code that
@@ -96,7 +96,7 @@ never leaves this repo benefits from the stricter embedded rules.
 
 - POSIX `sh`, `set -eu`, no bashisms; external input quoted.
 - Keys and other secrets only from environment variables; fail closed when
-  absent (BSP-BR-07).
+ absent (BSP-BR-07).
 - shellcheck is planned (T-SA-08), not run yet.
 
 ## 4. Commits
